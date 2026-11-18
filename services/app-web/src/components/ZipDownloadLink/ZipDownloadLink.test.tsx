@@ -87,7 +87,7 @@ it('renews expired ZIP links only via the authorized parent query, without an S3
         'https://example.com/zip?X-Amz-Date=20200101T000000Z&X-Amz-Expires=900&X-Amz-Signature=secret'
     const zipPackage = {
         id: 'zip-id',
-        createdAt: new Date(),
+        createdAt: new Date().toISOString(),
         s3URL: 's3://bucket/zips/contracts/zip-id',
         sha256: 'hash',
         s3Key: 'zips/contracts/zip-id',
