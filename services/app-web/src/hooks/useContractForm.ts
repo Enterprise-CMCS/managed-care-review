@@ -13,6 +13,7 @@ import {
     UnlockedContract,
     UpdateContractDraftRevisionInput,
     ContractPackageSubmission,
+    type EbContractor,
 } from '../gen/gqlClient'
 import {
     wrapApolloResult,
@@ -160,7 +161,7 @@ const useContractForm = (contractID?: string): UseContractForm => {
 
         // Related contractor details are returned for display, but are not editable.
         const formData = { ...input.formData } as typeof input.formData & {
-            ebContractor?: { id: string } | null
+            ebContractor?: EbContractor | null
             __typename?: string
         }
         // Preserve the selection when saving form data returned by a query.
