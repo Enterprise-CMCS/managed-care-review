@@ -8,7 +8,6 @@ import {
     UnlockContractDocument,
     FetchContractDocument,
     FetchContractWithQuestionsDocument,
-    IndexContractsStrippedDocument,
 } from '../../gen/gqlClient'
 import { useMutation } from '@apollo/client/react'
 import { useFormik } from 'formik'
@@ -314,9 +313,6 @@ export const UnlockSubmitModal = ({
                 ].includes(modalType) &&
                 summaryPath
             ) {
-                await client.refetchQueries({
-                    include: [IndexContractsStrippedDocument],
-                })
                 await navigate(summaryPath)
             } else {
                 await client.refetchQueries({
