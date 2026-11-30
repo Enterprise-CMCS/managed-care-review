@@ -6,6 +6,7 @@ import {
     Contract,
     SubmitContractDocument,
     UnlockContractDocument,
+    FetchContractDocument,
     FetchContractWithQuestionsDocument,
     IndexContractsStrippedDocument,
 } from '../../gen/gqlClient'
@@ -282,12 +283,15 @@ export const UnlockSubmitModal = ({
         if (result instanceof Error && result.cause === 'EMAIL_ERROR') {
             modalRef.current?.toggleModal(undefined, false)
 
+            // The mutation errored after saving, so refetch to replace the cached pre-submit status
+            await client.refetchQueries({
+                include: [
+                    FetchContractDocument,
+                    FetchContractWithQuestionsDocument,
+                ],
+            })
             if (modalType !== 'UNLOCK_CONTRACT' && summaryPath) {
                 await navigate(summaryPath)
-            } else {
-                await client.refetchQueries({
-                    include: [FetchContractWithQuestionsDocument],
-                })
             }
         } else if (result instanceof Error) {
             setModalAlert({

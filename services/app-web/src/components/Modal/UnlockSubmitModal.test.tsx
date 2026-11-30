@@ -10,6 +10,11 @@ import {
 import { UnlockSubmitModal } from './UnlockSubmitModal'
 import { renderWithProviders } from '../../testHelpers'
 import { Location } from 'react-router-dom'
+import { ApolloClient } from '@apollo/client'
+import {
+    FetchContractDocument,
+    FetchContractWithQuestionsDocument,
+} from '../../gen/gqlClient'
 import {
     submitContractMockError,
     submitContractMockSuccess,
@@ -98,8 +103,18 @@ describe('UnlockSubmitModal', () => {
                 )
             )
         })
-        it('redirects if submission succeeds, but failed sending emails', async () => {
+        it('refetches the contract, then redirects if submission succeeds, but failed sending emails', async () => {
             let testLocation: Location
+            // Record where the user is when the refetch runs, it must happen before the redirect
+            let pathnameAtRefetch: string | undefined
+            const refetchSpy = vi
+                .spyOn(ApolloClient.prototype, 'refetchQueries')
+                .mockImplementation(() => {
+                    pathnameAtRefetch = testLocation.pathname
+                    return Promise.resolve([]) as unknown as ReturnType<
+                        ApolloClient['refetchQueries']
+                    >
+                })
             const modalRef = createRef<ModalRef>()
             const handleOpen = () =>
                 modalRef.current?.toggleModal(undefined, true)
@@ -144,6 +159,16 @@ describe('UnlockSubmitModal', () => {
                     `/submissions/health-plan/${mockContractPackageDraft().id}`
                 )
             )
+            expect(refetchSpy).toHaveBeenCalledWith({
+                include: [
+                    FetchContractDocument,
+                    FetchContractWithQuestionsDocument,
+                ],
+            })
+            expect(pathnameAtRefetch).toBe(
+                `submissions/${mockContractPackageDraft().id}/review-and-submit`
+            )
+            refetchSpy.mockRestore()
         })
         it('displays modal alert banner error if submit api request fails', async () => {
             const modalRef = createRef<ModalRef>()
