@@ -165,20 +165,6 @@ export const Landing = (): React.ReactElement => {
                                             </li>
                                         </ul>
                                     </li>
-                                    {ilosFlag && (
-                                        <li>
-                                            In Lieu of Services (ILOS) actuarial
-                                            reports
-                                            <ul>
-                                                <li>
-                                                    States submit their final
-                                                    ILOS cost percentage report
-                                                    (ILOS actuarial report)
-                                                    submission.
-                                                </li>
-                                            </ul>
-                                        </li>
-                                    )}
                                     {enrollmentBrokerFlag && (
                                         <li>
                                             Enrollment Broker (EB) submissions,
@@ -202,6 +188,29 @@ export const Landing = (): React.ReactElement => {
                                         </li>
                                     )}
                                 </ol>
+
+                                {ilosFlag && (
+                                    <>
+                                        <h5 className="margin-bottom-0">
+                                            MC-Review also accepts
+                                        </h5>
+                                        <ol className={styles.detailsList}>
+                                            <li>
+                                                In Lieu of Services (ILOS)
+                                                actuarial reports
+                                                <ul>
+                                                    <li>
+                                                        States submit their
+                                                        final ILOS cost
+                                                        percentage report (ILOS
+                                                        actuarial report)
+                                                        submission.
+                                                    </li>
+                                                </ul>
+                                            </li>
+                                        </ol>
+                                    </>
+                                )}
 
                                 <h5 className="margin-bottom-0">
                                     Not accepted by MC-Review at this time

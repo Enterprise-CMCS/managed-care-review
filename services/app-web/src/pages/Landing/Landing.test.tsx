@@ -75,6 +75,7 @@ describe('Landing', () => {
         expect(
             screen.getByText(/In Lieu of Services \(ILOS\) actuarial reports/)
         ).toBeInTheDocument()
+        expect(screen.getByText('MC-Review also accepts')).toBeInTheDocument()
     })
 
     it('hides ILOS content when ilos-submissions flag is off', async () => {
