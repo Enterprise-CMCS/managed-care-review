@@ -1998,8 +1998,6 @@ type ContractFormData {
     ebAmendmentNumber: String
     "The state-assigned Enrollment Broker contract identifier"
     ebStateContractIdentifier: String
-    "The ID of the selected Enrollment Broker contractor"
-    ebContractorID: String
     "The selected contractor details from the reference table (read-only)."
     ebContractor: EBContractor
 }
