@@ -78,7 +78,7 @@ const mockGqlContractDraftRevisionFormDataInput = (
               },
           ]
 
-    return {
+    const input = {
         programIDs: [programIDs[0]],
         populationCovered: 'MEDICAID',
         submissionType: 'CONTRACT_ONLY',
@@ -114,7 +114,9 @@ const mockGqlContractDraftRevisionFormDataInput = (
         contractDocuments: contractDocs,
         supportingDocuments: supportingDocs,
         stateContacts: stateContacts,
-    }
+    } as ContractDraftRevisionFormDataInput & { ebContractor?: unknown }
+    delete input.ebContractor
+    return input
 }
 
 // Draft form data input for an ILOS submission. Only the fields an ILOS

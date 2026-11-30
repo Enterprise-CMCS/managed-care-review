@@ -6,6 +6,11 @@ schema {
 scalar JSON
 
 type Query {
+    "Enrollment Broker contractors; deprecated entries are excluded unless explicitly requested."
+    fetchEBContractors(
+        input: FetchEBContractorsInput!
+    ): FetchEBContractorsPayload!
+
     """
     fetchCurrentUser returns user information for the currently logged in User
 
@@ -2000,6 +2005,10 @@ type ContractFormData {
     ebAmendmentNumber: String
     "The state-assigned Enrollment Broker contract identifier"
     ebStateContractIdentifier: String
+    "The ID of the selected Enrollment Broker contractor"
+    ebContractorID: String
+    "The selected contractor details from the reference table (read-only)."
+    ebContractor: EBContractor
 
     # ILOS submission fields only
     "ILOS report documents uploaded by the state. Always [] on other submission types"
@@ -2679,6 +2688,7 @@ type ContractFormDataStripped {
     Options are MCO, PIHP, PAHP, and PCCM
     """
     managedCareEntities: [ManagedCareEntity!]!
+
     "Start of the rating period covered by the ILOS submission. Only set on ILOS submissions"
     ilosRateDateStart: Date
     "End of the rating period covered by the ILOS submission. Only set on ILOS submissions"
@@ -3381,6 +3391,8 @@ input ContractDraftRevisionFormDataInput {
     ebAmendmentNumber: String
     "The state-assigned Enrollment Broker contract identifier"
     ebStateContractIdentifier: String
+    "The ID of the selected Enrollment Broker contractor"
+    ebContractorID: String
 
     #   ILOS submission fields only
     "ILOS report documents uploaded by the state"
@@ -3679,6 +3691,25 @@ type RateOverrideType {
     updatedBy: AdminUser
     description: String!
     overrides: RateOverrideDataType!
+}
+
+type EBContractor {
+    id: ID!
+    name: String!
+    isDeprecated: Boolean!
+}
+
+type EBContractorEdge {
+    node: EBContractor!
+}
+
+input FetchEBContractorsInput {
+    includeDeprecated: Boolean = false
+}
+
+type FetchEBContractorsPayload {
+    totalCount: Int!
+    edges: [EBContractorEdge!]!
 }
 
 enum UploadFileType {

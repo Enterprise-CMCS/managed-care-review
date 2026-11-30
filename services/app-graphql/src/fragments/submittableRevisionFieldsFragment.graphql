@@ -95,6 +95,12 @@ fragment submittableRevisionsFieldsFragment on SubmittableRevision {
             ebPreviousAmendmentInMCReview
             ebAmendmentNumber
             ebStateContractIdentifier
+            ebContractorID
+            ebContractor {
+                id
+                name
+                isDeprecated
+            }
 
             # ILOS submission fields only
             ilosDocuments {

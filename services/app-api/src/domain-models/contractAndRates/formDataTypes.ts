@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ebContractorSchema } from '../EBContractorType'
 import { statusSchema } from './statusType'
 
 const populationCoveredSchema = z.union([
@@ -225,6 +226,10 @@ const genericContractFormDataSchema = z.object({
     ebPreviousAmendmentInMCReview: preprocessNulls(z.boolean().optional()),
     ebAmendmentNumber: preprocessNulls(z.string().optional()),
     ebStateContractIdentifier: preprocessNulls(z.string().optional()),
+    ebContractor: preprocessNulls(ebContractorSchema.optional()),
+    ebContractorID: preprocessNulls(z.string().optional()),
+    ebLinkedBaseContractID: preprocessNulls(z.string().optional()),
+    ebLinkedPreviousAmendmentID: preprocessNulls(z.string().optional()),
 
     // ILOS submission fields only. Optional here so health plan and EQRO form
     // data is unchanged (the keys are simply absent). ilosContractFormDataSchema
@@ -613,21 +618,34 @@ const submittableRateFormDataSchema = genericRateFormDataSchema.extend({
         genericRateFormDataSchema.shape.certifyingActuaryContacts.nonempty(),
 })
 
-const draftContractFormDataBaseSchema = contractFormDataSchema.extend({
-    contractType: preprocessNulls(contractTypeSchema.optional()),
-    submissionDescription: preprocessNulls(z.string().optional()),
-    eqroNewContractor: z.boolean().optional().nullish(),
-    eqroProvisionMcoNewOptionalActivity: z.boolean().optional().nullish(),
-    eqroProvisionNewMcoEqrRelatedActivities: z.boolean().optional().nullish(),
-    eqroProvisionChipEqrRelatedActivities: z.boolean().optional().nullish(),
-    eqroProvisionMcoEqrOrRelatedActivities: z.boolean().optional().nullish(),
+const draftContractFormDataBaseSchema = contractFormDataSchema
+    .omit({
+        ebContractor: true,
+        ebLinkedBaseContractID: true,
+        ebLinkedPreviousAmendmentID: true,
+    })
+    .extend({
+        contractType: preprocessNulls(contractTypeSchema.optional()),
+        submissionDescription: preprocessNulls(z.string().optional()),
+        eqroNewContractor: z.boolean().optional().nullish(),
+        eqroProvisionMcoNewOptionalActivity: z.boolean().optional().nullish(),
+        eqroProvisionNewMcoEqrRelatedActivities: z
+            .boolean()
+            .optional()
+            .nullish(),
+        eqroProvisionChipEqrRelatedActivities: z.boolean().optional().nullish(),
+        eqroProvisionMcoEqrOrRelatedActivities: z
+            .boolean()
+            .optional()
+            .nullish(),
 
-    ebNewContractor: z.boolean().optional().nullish(),
-    ebBaseContractInMCReview: z.boolean().optional().nullish(),
-    ebPreviousAmendmentInMCReview: z.boolean().optional().nullish(),
-    ebAmendmentNumber: z.string().optional().nullish(),
-    ebStateContractIdentifier: z.string().optional().nullish(),
-})
+        ebNewContractor: z.boolean().optional().nullish(),
+        ebBaseContractInMCReview: z.boolean().optional().nullish(),
+        ebPreviousAmendmentInMCReview: z.boolean().optional().nullish(),
+        ebAmendmentNumber: z.string().optional().nullish(),
+        ebStateContractIdentifier: z.string().optional().nullish(),
+        ebContractorID: z.string().optional().nullish(),
+    })
 
 // The store write type for a draft update of any submission type. It is derived from the
 // base so the per-type draft schemas (health plan below, eqroContractFormDataSchema,

@@ -351,6 +351,7 @@ function prismaUpdateContractFormDataFromDomain(
         ebStateContractIdentifier: nullify(
             contractFormData.ebStateContractIdentifier
         ),
+        ebContractorID: nullify(contractFormData.ebContractorID),
         // ILOS submission fields only. ilosExternalRates are managed by
         // updateDraftContractRates, so they are intentionally left alone here.
         ilosRateDateStart: nullify(contractFormData.ilosRateDateStart),
