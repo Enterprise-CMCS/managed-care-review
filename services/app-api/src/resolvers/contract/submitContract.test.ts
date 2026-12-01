@@ -2824,11 +2824,15 @@ describe('submitContract', () => {
             const server = await constructTestPostgresServer({
                 s3Client: mockS3,
             })
-            const expectedEBFields = mockEBContractFormData()
+            const { ebContractorID, ...ebAnswers } = mockEBContractFormData()
+            const expectedEBFields = {
+                ...ebAnswers,
+                ebContractor: expect.objectContaining({ id: ebContractorID }),
+            }
             const draft = await createAndUpdateTestEBContract(
                 server,
                 'FL',
-                expectedEBFields
+                mockEBContractFormData()
             )
             expect(draft.draftRevision?.formData).toEqual(
                 expect.objectContaining(expectedEBFields)

@@ -2842,7 +2842,6 @@ function mockContractFormData(
         ebAmendmentNumber: null,
         ebStateContractIdentifier: null,
         ebContractor: null,
-        ebContractorID: null,
         eqroNewContractor: null,
         eqroProvisionMcoNewOptionalActivity: null,
         eqroProvisionNewMcoEqrRelatedActivities: null,
@@ -2873,7 +2872,6 @@ function mockEBContractPackageDraft(partial?: Partial<Contract>): Contract {
                     name: 'ALIGHT SOLUTIONS CARIBE Inc.',
                     isDeprecated: false,
                 },
-                ebContractorID: '161a7110-e8fc-43d3-b859-8c75f4680a3b',
             }),
         }),
         ...partial,
@@ -2881,12 +2879,21 @@ function mockEBContractPackageDraft(partial?: Partial<Contract>): Contract {
 }
 
 function mockUpdateContractDraftRevisionInput(
-    partial?: Partial<ContractDraftRevisionFormDataInput>
+    partial?: Partial<
+        ContractDraftRevisionFormDataInput &
+            Pick<ContractFormData, 'ebContractor'>
+    >
 ): ContractDraftRevisionFormDataInput {
     const {
         __typename, // strip out __typename. arguments could contain them, but input type errors when present
         ...formData
     } = partial ?? ({} as any)
+    if (
+        formData.ebContractorID === undefined &&
+        formData.ebContractor !== undefined
+    ) {
+        formData.ebContractorID = formData.ebContractor?.id ?? null
+    }
     delete formData.ebContractor
 
     const contractDocuments: GenericDocumentInput[] = partial?.contractDocuments
