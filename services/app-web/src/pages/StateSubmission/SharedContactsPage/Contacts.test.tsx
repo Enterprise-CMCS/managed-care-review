@@ -1,6 +1,6 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 
-import { Route, Routes } from 'react-router-dom'
+import { Location, Route, Routes } from 'react-router-dom'
 import { RoutesRecord } from '@mc-review/constants'
 import { renderWithProviders } from '../../../testHelpers/jestHelpers'
 import { Contacts } from './index'
@@ -8,8 +8,16 @@ import userEvent from '@testing-library/user-event'
 import {
     fetchCurrentUserMock,
     fetchContractMockSuccess,
+    mockContractPackageDraft,
     mockContractPackageUnlockedWithUnlockedType,
 } from '@mc-review/mocks'
+import {
+    UpdateContractDraftRevisionDocument,
+    type Contract,
+    type UpdateContractDraftRevisionMutation,
+    type UpdateContractDraftRevisionMutationVariables,
+} from '../../../gen/gqlClient'
+import type { MockLink } from '@apollo/client/testing'
 
 describe('Contacts', () => {
     it('renders without errors', async () => {
@@ -624,6 +632,242 @@ describe('Contacts', () => {
                     screen.getByText('Review and submit')
                 ).toBeInTheDocument()
             })
+        })
+    })
+    describe('ILOS submissions', () => {
+        // A new ILOS draft with one empty state contact, as a state user sees it on first visit
+        const ilosDraft = (): Contract => {
+            const draft = mockContractPackageDraft()
+            return {
+                ...draft,
+                id: '15',
+                contractSubmissionType: 'ILOS',
+                draftRevision: {
+                    ...draft.draftRevision!,
+                    formData: {
+                        ...draft.draftRevision!.formData,
+                        stateContacts: [],
+                    },
+                },
+            }
+        }
+
+        // Accepts any save of this draft whose first contact has the given first name
+        const updateIlosContactsMock = (
+            contract: Contract,
+            givenName: string
+        ): MockLink.MockedResponse<UpdateContractDraftRevisionMutation> => ({
+            request: {
+                query: UpdateContractDraftRevisionDocument,
+                variables: (
+                    vars: UpdateContractDraftRevisionMutationVariables
+                ) =>
+                    vars.input.contractID === contract.id &&
+                    vars.input.formData.stateContacts[0]?.givenName ===
+                        givenName,
+            },
+            result: {
+                data: {
+                    updateContractDraftRevision: { contract },
+                },
+            },
+        })
+
+        const renderIlosContacts = ({
+            contract = ilosDraft(),
+            extraMocks = [],
+            onLocation,
+        }: {
+            contract?: Contract
+            extraMocks?: MockLink.MockedResponse[]
+            onLocation?: (location: Location) => Location
+        } = {}) =>
+            renderWithProviders(
+                <Routes>
+                    <Route
+                        path={RoutesRecord.SUBMISSIONS_CONTACTS}
+                        element={<Contacts />}
+                    />
+                </Routes>,
+                {
+                    apolloProvider: {
+                        mocks: [
+                            fetchCurrentUserMock({ statusCode: 200 }),
+                            fetchContractMockSuccess({ contract }),
+                            ...extraMocks,
+                        ],
+                    },
+                    routerProvider: {
+                        route: '/submissions/ilos/15/edit/contacts',
+                    },
+                    featureFlags: {
+                        'contact-data-model-update': true,
+                        'ilos-submissions': true,
+                    },
+                    location: onLocation,
+                }
+            )
+
+        const fillInContact = async () => {
+            await userEvent.type(screen.getByLabelText('First name'), 'Ada')
+            await userEvent.type(screen.getByLabelText('Last name'), 'Lovelace')
+            await userEvent.type(
+                screen.getByLabelText('Title/Role'),
+                'ILOS program lead'
+            )
+            await userEvent.type(
+                screen.getByLabelText('Email'),
+                'ada.lovelace@state.gov'
+            )
+        }
+
+        it('renders the contact fields from the contact data model', async () => {
+            renderIlosContacts()
+
+            await screen.findByTestId('state-contacts')
+            expect(
+                screen.getByRole('heading', { name: 'State contacts' })
+            ).toBeInTheDocument()
+            expect(screen.getByText('State contacts 1')).toBeInTheDocument()
+            expect(screen.getByLabelText('First name')).toBeInTheDocument()
+            expect(screen.getByLabelText('Last name')).toBeInTheDocument()
+            expect(screen.getByLabelText('Suffix')).toBeInTheDocument()
+            expect(screen.getByLabelText('Title/Role')).toBeInTheDocument()
+            expect(screen.getByLabelText('Email')).toBeInTheDocument()
+            expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+        })
+
+        it('shows the ILOS steps, with Contacts current and earlier steps complete', async () => {
+            renderIlosContacts()
+            await screen.findByTestId('state-contacts')
+
+            const stepIndicator = document.querySelector(
+                '.usa-step-indicator'
+            ) as HTMLElement
+            const steps = within(stepIndicator).getAllByRole('listitem')
+
+            expect(steps.map((step) => step.textContent)).toEqual([
+                expect.stringContaining('ILOS actuarial report'),
+                expect.stringContaining('Associated rate certifications'),
+                expect.stringContaining('Contacts'),
+                expect.stringContaining('Review and submit'),
+            ])
+            expect(steps[0]).toHaveClass(
+                'usa-step-indicator__segment--complete'
+            )
+            expect(steps[1]).toHaveClass(
+                'usa-step-indicator__segment--complete'
+            )
+            expect(steps[2]).toHaveClass('usa-step-indicator__segment--current')
+            expect(steps[3]).not.toHaveClass(
+                'usa-step-indicator__segment--complete'
+            )
+            expect(steps[3]).not.toHaveClass(
+                'usa-step-indicator__segment--current'
+            )
+            expect(
+                within(stepIndicator).queryByText(
+                    /Contract details|Rate details|Attestations|Supporting documents/
+                )
+            ).not.toBeInTheDocument()
+        })
+
+        it('shows errors on required fields only, and greys out Continue until they are filled in', async () => {
+            renderIlosContacts()
+            await screen.findByTestId('state-contacts')
+
+            const continueButton = screen.getByRole('button', {
+                name: 'Continue',
+            })
+            expect(continueButton).not.toHaveAttribute('aria-disabled')
+
+            await userEvent.click(continueButton)
+
+            // Each message shows in the error summary and next to the field
+            await waitFor(() => {
+                expect(
+                    screen.getAllByText('You must provide a first name')
+                ).toHaveLength(2)
+                expect(
+                    screen.getAllByText('You must provide a last name')
+                ).toHaveLength(2)
+                expect(
+                    screen.getAllByText('You must provide a title/role')
+                ).toHaveLength(2)
+                expect(
+                    screen.getAllByText('You must provide an email address')
+                ).toHaveLength(2)
+                expect(continueButton).toHaveAttribute('aria-disabled', 'true')
+            })
+            // Suffix is optional, so it never shows an error
+            expect(screen.queryByText(/suffix/i, { selector: 'a' })).toBeNull()
+            expect(screen.getByLabelText('Suffix')).not.toHaveClass(
+                'usa-input--error'
+            )
+
+            await fillInContact()
+
+            await waitFor(() => {
+                expect(continueButton).not.toHaveAttribute('aria-disabled')
+            })
+        })
+
+        it('adds another state contact', async () => {
+            renderIlosContacts()
+            await screen.findByTestId('state-contacts')
+
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'Add another state contact',
+                })
+            )
+
+            expect(
+                await screen.findByText('State contacts 2')
+            ).toBeInTheDocument()
+            expect(screen.getAllByLabelText('First name')).toHaveLength(2)
+            expect(screen.getAllByLabelText('First name')[1]).toHaveFocus()
+            expect(
+                screen.getByRole('button', { name: 'Remove contact' })
+            ).toBeInTheDocument()
+        })
+
+        it('goes back to Associated rate certifications', async () => {
+            let testLocation: Location | undefined
+            renderIlosContacts({
+                onLocation: (location) => (testLocation = location),
+            })
+            await screen.findByTestId('state-contacts')
+
+            await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+            await waitFor(() =>
+                expect(testLocation?.pathname).toBe(
+                    '/submissions/ilos/15/edit/associated-rate-certifications'
+                )
+            )
+        })
+
+        it('saves the contacts and continues to Review and submit', async () => {
+            const contract = ilosDraft()
+            let testLocation: Location | undefined
+            renderIlosContacts({
+                contract,
+                extraMocks: [updateIlosContactsMock(contract, 'Ada')],
+                onLocation: (location) => (testLocation = location),
+            })
+            await screen.findByTestId('state-contacts')
+
+            await fillInContact()
+            await userEvent.click(
+                screen.getByRole('button', { name: 'Continue' })
+            )
+
+            await waitFor(() =>
+                expect(testLocation?.pathname).toBe(
+                    '/submissions/ilos/15/edit/review-and-submit'
+                )
+            )
         })
     })
 })
