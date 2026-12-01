@@ -183,7 +183,7 @@ describe('ILOS submission type', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Start' }))
 
         expect(
-            await screen.findByTestId('ilos-submission-details-placeholder')
+            await screen.findByTestId('ILOSActuarialReport')
         ).toBeInTheDocument()
         expect(testLocation?.pathname).toBe(
             generatePath(RoutesRecord.SUBMISSIONS_NEW_SUBMISSION_FORM, {
