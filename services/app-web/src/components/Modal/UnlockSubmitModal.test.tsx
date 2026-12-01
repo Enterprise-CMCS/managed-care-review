@@ -102,6 +102,11 @@ describe('UnlockSubmitModal', () => {
                     `/submissions/health-plan/${mockContractPackageDraft().id}`
                 )
             )
+            await waitFor(() =>
+                expect(testLocation.search).toBe(
+                    '?showTempSubmissionSuccessBanner=true'
+                )
+            )
         })
         it('refetches the contract, then redirects if submission succeeds, but failed sending emails', async () => {
             let testLocation: Location
@@ -157,6 +162,11 @@ describe('UnlockSubmitModal', () => {
             await waitFor(() =>
                 expect(testLocation.pathname).toBe(
                     `/submissions/health-plan/${mockContractPackageDraft().id}`
+                )
+            )
+            await waitFor(() =>
+                expect(testLocation.search).toBe(
+                    '?showTempSubmissionSuccessBanner=true'
                 )
             )
             expect(refetchSpy).toHaveBeenCalledWith({
@@ -289,6 +299,11 @@ describe('UnlockSubmitModal', () => {
             await waitFor(() =>
                 expect(testLocation.pathname).toBe(
                     `/submissions/health-plan/${mockContractPackageDraft().id}`
+                )
+            )
+            await waitFor(() =>
+                expect(testLocation.search).toBe(
+                    '?showTempSubmissionSuccessBanner=true'
                 )
             )
         })
@@ -823,6 +838,7 @@ describe('UnlockSubmitModal', () => {
                     `/submissions/health-plan/${mockContractPackageDraft().id}`
                 )
             )
+            await waitFor(() => expect(testLocation.search).toBe(''))
         })
     })
 })

@@ -278,6 +278,17 @@ export const UnlockSubmitModal = ({
                   )
                 : undefined
 
+        // Only an initial submit shows the temporary success banner on the summary page, resubmits do not
+        const isInitialSubmit = [
+            'SUBMIT_CONTRACT',
+            'SUBMIT_CHIP_ONLY',
+            'SUBMIT_EQRO_CONTRACT',
+        ].includes(modalType)
+        const postSubmitPath =
+            summaryPath && isInitialSubmit
+                ? `${summaryPath}?showTempSubmissionSuccessBanner=true`
+                : summaryPath
+
         //Allow submitting/unlocking to continue on EMAIL_ERROR.
         if (result instanceof Error && result.cause === 'EMAIL_ERROR') {
             modalRef.current?.toggleModal(undefined, false)
@@ -289,8 +300,8 @@ export const UnlockSubmitModal = ({
                     FetchContractWithQuestionsDocument,
                 ],
             })
-            if (modalType !== 'UNLOCK_CONTRACT' && summaryPath) {
-                await navigate(summaryPath)
+            if (modalType !== 'UNLOCK_CONTRACT' && postSubmitPath) {
+                await navigate(postSubmitPath)
             }
         } else if (result instanceof Error) {
             setModalAlert({
@@ -311,9 +322,9 @@ export const UnlockSubmitModal = ({
                     'SUBMIT_CHIP_ONLY',
                     'SUBMIT_EQRO_CONTRACT',
                 ].includes(modalType) &&
-                summaryPath
+                postSubmitPath
             ) {
-                await navigate(summaryPath)
+                await navigate(postSubmitPath)
             } else {
                 await client.refetchQueries({
                     include: [FetchContractWithQuestionsDocument],
