@@ -50,12 +50,14 @@ describe('EBSubmissionForm', () => {
         expect(
             await screen.findByTestId('eb-submission-form-page')
         ).toBeInTheDocument()
-        expect(screen.getByTestId('contractDetails')).toBeInTheDocument()
+        expect(await screen.findByTestId('contractDetails')).toBeInTheDocument()
 
         await waitFor(() =>
             testNavigate('/submissions/eb/12/edit/associated-contracts')
         )
-        expect(screen.getByTestId('associatedContracts')).toBeInTheDocument()
+        expect(
+            await screen.findByTestId('associatedContracts')
+        ).toBeInTheDocument()
 
         await waitFor(() => testNavigate('/submissions/eb/12/edit/contacts'))
         expect(
