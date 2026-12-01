@@ -35,7 +35,7 @@ export const ILOSActuarialReportFormSchema = () =>
                     schema: Yup.DateSchema
                 ) => {
                     const startDate = dayjs(ilosRateDateStart)
-                    return startDate.isValid()
+                    return ilosRateDateStart && startDate.isValid()
                         ? schema.min(
                               startDate.add(1, 'day'),
                               'The end date must come after the start date'

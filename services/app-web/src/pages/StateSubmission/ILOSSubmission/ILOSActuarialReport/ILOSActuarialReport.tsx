@@ -276,9 +276,17 @@ export const ILOSActuarialReport = ({
                                     <ErrorSummary
                                         // ProgramSelect is a react-select combobox, so its key needs a # prefix for the summary link to reach it
                                         errors={renameKey(
-                                            errors,
-                                            'programIDs',
-                                            '#programIDs'
+                                            renameKey(
+                                                renameKey(
+                                                    errors,
+                                                    'programIDs',
+                                                    '#programIDs'
+                                                ),
+                                                'ilosRateDateStart',
+                                                '#ilosRateDateStart'
+                                            ),
+                                            'ilosRateDateEnd',
+                                            '#ilosRateDateEnd'
                                         )}
                                         headingRef={errorSummaryHeadingRef}
                                     />
@@ -480,7 +488,8 @@ export const ILOSActuarialReport = ({
                                     setFocusErrorSummaryHeading(true)
                                 }}
                                 saveAsDraftOnClick={async () => {
-                                    await handleFormSubmit(
+                                            setSubmitting(true)
+                                            await handleFormSubmit(
                                         values,
                                         setSubmitting,
                                         { type: 'SAVE_AS_DRAFT' }
