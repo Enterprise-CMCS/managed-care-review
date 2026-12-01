@@ -74,8 +74,13 @@ describe('State user can view submissions', () => {
             cy.url({ timeout: 10_000 }).should('contain', submissionId)
             cy.findByTestId('submission-summary').should('exist')
             cy.findByRole('heading', {
+                level: 1,
                 name: new RegExp(`Minnesota Submission ID | ${submissionName}`),
             }).should('exist')
+            // Initial submit shows the temporary success banner
+            cy.findByTestId('submissionSuccessBanner')
+                .should('exist')
+                .and('contain.text', `${submissionName} was sent to CMS`)
             cy.findAllByText('Submitted').should('exist')
             cy.findByText('Rate details').should('exist')
             cy.findByText('New rate certification').should('exist')

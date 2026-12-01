@@ -18,6 +18,7 @@ export function SubmissionSuccessBanner({
     return (
         <AccessibleAlertBanner
             type="success"
+            role="status"
             headingLevel="h4"
             heading={heading}
             validation={true}
