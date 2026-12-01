@@ -144,7 +144,7 @@
         "@types/react-dom": "^19.3.0",
         "@types/uuid": "^11.0.0",
         "@vitest/coverage-v8": "^4.1.7",
-        "@vitest/ui": "^4.1.7",
+        "@vitest/ui": "^5.1.2",
         "classnames": "^2.2.6",
         "cypress": "^15.20.1",
         "jest-launchdarkly-mock": "^2.2.1",
