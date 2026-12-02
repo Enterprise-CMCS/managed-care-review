@@ -301,6 +301,8 @@ export const ILOSAssociatedRateCertifications = ({
                                     if (previousPath) navigate(previousPath)
                                 }}
                                 saveAsDraftOnClick={async () => {
+                                    // Save as draft skips the Formik submit, so the page actions are locked here
+                                    setSubmitting(true)
                                     await handleFormSubmit(
                                         { rateForms },
                                         setSubmitting,
