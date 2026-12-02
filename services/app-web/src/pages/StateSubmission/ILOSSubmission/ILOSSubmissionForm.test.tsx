@@ -51,10 +51,7 @@ describe('ILOSSubmissionForm', () => {
         )
 
         expect(
-            await screen.findByTestId('ilos-submission-form-page')
-        ).toBeInTheDocument()
-        expect(
-            screen.getByTestId('ilos-submission-details-placeholder')
+            await screen.findByTestId('ILOSActuarialReport')
         ).toBeInTheDocument()
 
         await waitFor(() =>
