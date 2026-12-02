@@ -196,6 +196,8 @@ export const LinkRateSelect = ({
                 heading: label,
             })
             if (autofill) {
+                // Forget the cleared rate, so picking it again fetches it and fills the form
+                setSelectedRateID(null)
                 const emptyRateForm = convertGQLRateToRateForm(getKey)
                 // put already selected fields back in place
                 emptyRateForm.ratePreviouslySubmitted = 'YES'
