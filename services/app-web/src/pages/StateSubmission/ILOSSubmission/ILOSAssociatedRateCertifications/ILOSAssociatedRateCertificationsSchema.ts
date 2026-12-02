@@ -45,8 +45,9 @@ const ILOSAssociatedRateCertificationsSchema = Yup.object().shape({
                                 [rateDateStart]: [Date | undefined],
                                 endDateSchema: Yup.DateSchema
                             ) => {
+                                // dayjs reads a missing start date as today, so the start date is checked first
                                 const startDate = dayjs(rateDateStart)
-                                return startDate.isValid()
+                                return rateDateStart && startDate.isValid()
                                     ? endDateSchema.min(
                                           startDate.add(1, 'day'),
                                           'The end date must come after the start date'

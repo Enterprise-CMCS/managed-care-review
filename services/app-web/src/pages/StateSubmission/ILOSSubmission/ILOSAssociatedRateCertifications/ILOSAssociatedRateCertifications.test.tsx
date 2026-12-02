@@ -465,6 +465,8 @@ describe('ILOSAssociatedRateCertifications', () => {
             const errorSummary = await screen.findByTestId('error-summary')
             // One in the summary, one inline under the date field
             expect(screen.getAllByText(error)).toHaveLength(2)
+            // No other error, such as an end date error for a missing start date
+            expect(within(errorSummary).getAllByRole('link')).toHaveLength(1)
             expect(
                 screen.getByRole('button', { name: 'Continue' })
             ).toHaveAttribute('aria-disabled', 'true')
