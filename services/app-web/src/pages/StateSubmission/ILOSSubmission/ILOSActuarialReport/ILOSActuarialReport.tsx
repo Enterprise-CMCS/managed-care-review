@@ -397,7 +397,6 @@ export const ILOSActuarialReport = ({
                                         name="programIDs"
                                         inputId="programIDs"
                                         programIDs={values.programIDs}
-                                        contractProgramsOnly
                                         aria-label="Programs this report covers (required)"
                                         label="Programs this report covers"
                                     />
@@ -488,8 +487,8 @@ export const ILOSActuarialReport = ({
                                     setFocusErrorSummaryHeading(true)
                                 }}
                                 saveAsDraftOnClick={async () => {
-                                            setSubmitting(true)
-                                            await handleFormSubmit(
+                                    setSubmitting(true)
+                                    await handleFormSubmit(
                                         values,
                                         setSubmitting,
                                         { type: 'SAVE_AS_DRAFT' }
