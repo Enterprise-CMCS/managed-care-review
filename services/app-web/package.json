@@ -120,9 +120,9 @@
         "yup": "^1.7.1"
     },
     "devDependencies": {
-        "@aws-sdk/client-amplify": "^3.1175.0",
-        "@aws-sdk/client-s3": "^3.1175.0",
-        "@aws-sdk/s3-request-presigner": "^3.1175.0",
+        "@aws-sdk/client-amplify": "^3.1179.0",
+        "@aws-sdk/client-s3": "^3.1179.0",
+        "@aws-sdk/s3-request-presigner": "^3.1179.0",
         "@chromatic-com/storybook": "^5.2.1",
         "@peculiar/webcrypto": "^2.0.0",
         "@storybook/addon-a11y": "^10.6.9",
@@ -143,8 +143,8 @@
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
         "@types/uuid": "^11.0.0",
-        "@vitest/coverage-v8": "^4.1.7",
-        "@vitest/ui": "^4.1.7",
+        "@vitest/coverage-v8": "^5.1.2",
+        "@vitest/ui": "^5.1.2",
         "classnames": "^2.2.6",
         "cypress": "^15.20.1",
         "jest-launchdarkly-mock": "^2.2.1",
@@ -158,6 +158,6 @@
         "vite-plugin-graphql-loader": "^5.1.1",
         "vite-plugin-static-copy": "^4.1.1",
         "vite-plugin-svgr": "^5.2.0",
-        "vitest": "^4.1.11"
+        "vitest": "^5.1.2"
     }
 }

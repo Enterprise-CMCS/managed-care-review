@@ -1,4 +1,7 @@
-import type { ContractDraftRevisionFormDataInput } from '../gen/gqlServer'
+import type {
+    ContractDraftRevisionFormDataInput,
+    ContractFormData,
+} from '../gen/gqlServer'
 import type { ContractFormDataType } from '../domain-models'
 import { must } from './assertionHelpers'
 import { findStatePrograms } from '../postgres'
@@ -6,7 +9,10 @@ import { defaultFloridaProgram } from './gqlHelpers'
 // This mock is used for Graphql Input types
 const mockGqlContractDraftRevisionFormDataInput = (
     stateCode?: string,
-    formDataInput?: Partial<ContractDraftRevisionFormDataInput>
+    formDataInput?: Partial<
+        ContractDraftRevisionFormDataInput &
+            Pick<ContractFormData, 'ebContractor'>
+    >
 ): ContractDraftRevisionFormDataInput => {
     // Tests often spread fetched form data into this mock. ilosExternalRates is output-only:
     // external rates are managed through updateDraftContractRates so they share one position
@@ -114,7 +120,15 @@ const mockGqlContractDraftRevisionFormDataInput = (
         contractDocuments: contractDocs,
         supportingDocuments: supportingDocs,
         stateContacts: stateContacts,
-    } as ContractDraftRevisionFormDataInput & { ebContractor?: unknown }
+    } as ContractDraftRevisionFormDataInput & {
+        ebContractor?: ContractFormData['ebContractor']
+    }
+    if (
+        input.ebContractorID === undefined &&
+        input.ebContractor !== undefined
+    ) {
+        input.ebContractorID = input.ebContractor?.id ?? null
+    }
     delete input.ebContractor
     return input
 }

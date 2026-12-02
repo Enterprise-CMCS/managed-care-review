@@ -108,7 +108,6 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 eqroProvisionChipEqrRelatedActivities: null,
                 eqroProvisionMcoEqrOrRelatedActivities: null,
                 ebContractor: null,
-                ebContractorID: null,
                 ebNewContractor: null,
                 ebBaseContractInMCReview: null,
                 ebPreviousAmendmentInMCReview: null,
@@ -665,7 +664,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                         )
                     ).toEqual(expect.arrayContaining([expected]))
                 }
-                expect(draft.draftRevision?.formData.ebContractorID).toBe(
+                expect(draft.draftRevision?.formData.ebContractor?.id).toBe(
                     contractor.id
                 )
                 expect(draft.draftRevision).not.toHaveProperty('ebContractor')
@@ -673,18 +672,35 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     expected
                 )
                 const fetched = await fetchTestContract(server, draft.id)
-                expect(fetched.draftRevision?.formData.ebContractorID).toBe(
+                expect(fetched.draftRevision?.formData.ebContractor?.id).toBe(
                     contractor.id
+                )
+                expect(fetched.draftRevision?.formData).not.toHaveProperty(
+                    'ebContractorID'
                 )
                 expect(fetched.draftRevision).not.toHaveProperty('ebContractor')
                 expect(fetched.draftRevision?.formData.ebContractor).toEqual(
                     expected
                 )
 
+                // Saving a fetched form must retain the selection from ebContractor.id.
+                const saved = await updateTestContractDraftRevision(
+                    server,
+                    draft.id,
+                    fetched.draftRevision?.updatedAt,
+                    mockGqlContractDraftRevisionFormDataInput(
+                        fetched.stateCode,
+                        fetched.draftRevision?.formData
+                    )
+                )
+                expect(saved.draftRevision?.formData.ebContractor).toEqual(
+                    expected
+                )
+
                 const submitted = await submitTestContract(server, draft.id)
                 expect(
                     submitted.packageSubmissions[0].contractRevision.formData
-                        .ebContractorID
+                        .ebContractor?.id
                 ).toBe(contractor.id)
                 expect(
                     submitted.packageSubmissions[0].contractRevision
@@ -788,13 +804,18 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 })
             )
 
+            const { ebContractorID, ...expectedAnswers } = ebFields
+            const expectedFormData = {
+                ...expectedAnswers,
+                ebContractor: expect.objectContaining({ id: ebContractorID }),
+            }
             expect(updated.contractSubmissionType).toBe('ENROLLMENT_BROKER')
             expect(updated.draftRevision?.formData).toEqual(
-                expect.objectContaining(ebFields)
+                expect.objectContaining(expectedFormData)
             )
             const fetched = await fetchTestContract(server, draft.id)
             expect(fetched.draftRevision?.formData).toEqual(
-                expect.objectContaining(ebFields)
+                expect.objectContaining(expectedFormData)
             )
         })
 
@@ -826,7 +847,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                         ebPreviousAmendmentInMCReview: null,
                         ebAmendmentNumber: null,
                         ebStateContractIdentifier: null,
-                        ebContractorID: null,
+                        ebContractor: null,
                     })
                 )
             }
