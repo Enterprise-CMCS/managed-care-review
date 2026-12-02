@@ -144,8 +144,8 @@ export const ILOSAssociatedRateFields = ({
                             initialValue={rateForm.linkRateSelect}
                             label={LINK_RATE_QUESTION}
                             alreadySelected={selectedRateIDs}
-                            // The dropdown fetches the picked rate certification and hands it back, the same
-                            // as the health plan rate details page. Clearing it hands back an empty rate.
+                            // The dropdown fetches the picked rate certification
+                            // and hands it back. Clearing it hands back an empty rate.
                             autofill={(linkedRate) =>
                                 resetRateForm({
                                     key: rateForm.key,
