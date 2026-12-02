@@ -1,29 +1,61 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { Location, Route, Routes } from 'react-router-dom'
 import { GraphQLError } from 'graphql'
 import type { Mock } from 'vitest'
 import type { ApolloLink } from '@apollo/client'
+import selectEvent from 'react-select-event'
 import { RoutesRecord } from '@mc-review/constants'
 import {
     fetchContractMockSuccess,
     fetchCurrentUserMock,
     mockContractPackageDraft,
 } from '@mc-review/mocks'
-import { renderWithProviders } from '../../../../testHelpers'
+import {
+    getExternalInputFromDateRange,
+    renderWithProviders,
+    TEST_PDF_FILE,
+} from '../../../../testHelpers'
 import {
     CreateContractDocument,
     CreateContractMutation,
     CreateContractMutationVariables,
+    UpdateContractDraftRevisionDocument,
+    UpdateContractDraftRevisionMutation,
 } from '../../../../gen/gqlClient'
 import { ILOSActuarialReport } from './ILOSActuarialReport'
 import { Header } from '../../../../components/Header'
 import { NewSubmissionForm } from '../../SharedSubmissionComponents/NewSubmissionForm/NewSubmissionForm'
 
-const ilosDraft = mockContractPackageDraft({
-    id: 'ilos-draft-123',
-    contractSubmissionType: 'ILOS',
-})
+// An ILOS draft with every field on the first page saved
+const ilosDraft = (() => {
+    const draft = mockContractPackageDraft({
+        id: 'ilos-draft-123',
+        contractSubmissionType: 'ILOS',
+    })
+    if (!draft.draftRevision) {
+        throw new Error('mockContractPackageDraft returned no draftRevision')
+    }
+    draft.draftRevision.formData = {
+        ...draft.draftRevision.formData,
+        ilosRateDateStart: new Date('2023-07-01'),
+        ilosRateDateEnd: new Date('2024-06-30'),
+        ilosDocuments: [
+            {
+                __typename: 'GenericDocument',
+                id: 'ilos-report',
+                name: 'ilos-report.pdf',
+                s3URL: 's3://bucketname/key/ilos-report.pdf',
+                s3BucketName: 'bucketname',
+                s3Key: 'key/ilos-report.pdf',
+                sha256: 'fakesha',
+                dateAdded: new Date('2024-02-17'),
+                downloadURL: 'https://fakes3.com/key/ilos-report.pdf',
+            },
+        ],
+    }
+    return draft
+})()
 
 // Where Save & Continue should land for the draft above
 const ASSOCIATED_RATE_CERTIFICATIONS_PATH =
@@ -44,24 +76,73 @@ const createContractFailure: ApolloLink.Result<CreateContractMutation> = {
     errors: [new GraphQLError('Error attempting to submit.')],
 }
 
-// The input the placeholder page is expected to send to createContract
+const updateContractSuccess: ApolloLink.Result<UpdateContractDraftRevisionMutation> =
+    {
+        data: { updateContractDraftRevision: { contract: ilosDraft } },
+    }
+
+const updateContractMock = {
+    request: {
+        query: UpdateContractDraftRevisionDocument,
+        variables: () => true,
+    },
+    result: updateContractSuccess,
+}
+
+// PMAP is one of the default mock user's state (MN) programs
+const PMAP_ID = 'd95394e5-44d1-45df-8151-1cc1ee66f100'
+
+// The input the page should send to createContract after fillOutValidForm
 const expectedCreateInput = {
     input: {
         contractSubmissionType: 'ILOS',
         submissionType: 'CONTRACT_AND_RATES',
         contractType: 'BASE',
-        programIDs: [],
-        submissionDescription: 'Placeholder ILOS submission',
-        ilosRateDateStart: '2025-01-01',
-        ilosRateDateEnd: '2025-12-31',
+        submissionDescription: '',
+        programIDs: [PMAP_ID],
+        ilosRateDateStart: '2023-07-01',
+        ilosRateDateEnd: '2024-06-30',
         ilosDocuments: [
             {
-                name: 'placeholder-ilos-report.pdf',
-                s3URL: 's3://bucketname/key/placeholder-ilos-report.pdf',
-                sha256: 'placeholder-sha256',
+                name: 'testFile.pdf',
+                s3URL: expect.stringContaining('testFile.pdf'),
+                sha256: expect.stringMatching(/.+/),
             },
         ],
     },
+}
+
+// Uploads a PDF, picks PMAP, and enters a valid rating period
+const fillOutValidForm = async () => {
+    await userEvent.upload(await screen.findByLabelText('Upload documents'), [
+        TEST_PDF_FILE,
+    ])
+    await waitFor(() =>
+        expect(screen.getByTestId('file-input-preview-image')).not.toHaveClass(
+            'is-loading'
+        )
+    )
+
+    const programSelect = screen.getByRole('combobox', {
+        name: 'Programs this report covers (required)',
+    })
+    selectEvent.openMenu(programSelect)
+    await selectEvent.select(programSelect, 'PMAP')
+
+    // The date inputs listen for input events; set each full date in one event
+    // so per-keystroke re-renders can't drop or reorder characters
+    const startDateInput = getExternalInputFromDateRange(
+        screen.getAllByLabelText('Start date')
+    )
+    fireEvent.input(startDateInput, { target: { value: '07/01/2023' } })
+    const endDateInput = getExternalInputFromDateRange(
+        screen.getAllByLabelText('End date')
+    )
+    fireEvent.input(endDateInput, { target: { value: '06/30/2024' } })
+
+    // Fail here, not later, if a date didn't take
+    expect(startDateInput).toHaveValue('07/01/2023')
+    expect(endDateInput).toHaveValue('06/30/2024')
 }
 
 // A createContract mock that matches any variables and records every call,
@@ -120,17 +201,6 @@ describe('ILOSActuarialReport', () => {
             }
         )
 
-    it('renders the placeholder with Save & Continue', async () => {
-        renderPage()
-
-        expect(
-            await screen.findByTestId('ilos-submission-details-placeholder')
-        ).toBeInTheDocument()
-        expect(
-            screen.getByRole('button', { name: 'Save & Continue' })
-        ).toBeInTheDocument()
-    })
-
     it('renders the ILOS steps with the first step current', async () => {
         renderPage()
 
@@ -186,14 +256,15 @@ describe('ILOSActuarialReport', () => {
     })
 
     describe('Save & Continue', () => {
-        it('creates an ILOS draft with the placeholder input', async () => {
+        it('creates an ILOS draft with the values entered', async () => {
             const createContractResult: CreateContractResultFn = vi.fn(
                 () => createContractSuccess
             )
             renderNewILOSSubmission(createContractResult)
 
+            await fillOutValidForm()
             await userEvent.click(
-                await screen.findByRole('button', { name: 'Save & Continue' })
+                screen.getByRole('button', { name: 'Save & Continue' })
             )
 
             await waitFor(() =>
@@ -211,8 +282,9 @@ describe('ILOSActuarialReport', () => {
                 (location) => (testLocation = location)
             )
 
+            await fillOutValidForm()
             await userEvent.click(
-                await screen.findByRole('button', { name: 'Save & Continue' })
+                screen.getByRole('button', { name: 'Save & Continue' })
             )
 
             expect(
@@ -234,9 +306,11 @@ describe('ILOSActuarialReport', () => {
                 (location) => (testLocation = location)
             )
 
+            await fillOutValidForm()
+
             // First attempt fails: banner shows and the user stays on the page
             await userEvent.click(
-                await screen.findByRole('button', { name: 'Save & Continue' })
+                screen.getByRole('button', { name: 'Save & Continue' })
             )
 
             expect(await screen.findByText('System error')).toBeInTheDocument()
@@ -247,7 +321,9 @@ describe('ILOSActuarialReport', () => {
             const retryButton = await screen.findByRole('button', {
                 name: 'Save & Continue',
             })
-            expect(retryButton).not.toHaveAttribute('aria-disabled', 'true')
+            await waitFor(() =>
+                expect(retryButton).not.toHaveAttribute('aria-disabled', 'true')
+            )
 
             // Retry succeeds with the same input and navigates on
             await userEvent.click(retryButton)
@@ -291,7 +367,9 @@ describe('ILOSActuarialReport', () => {
                         mocks: [
                             fetchCurrentUserMock({ statusCode: 200 }),
                             fetchContractMockSuccess({ contract: ilosDraft }),
+                            fetchContractMockSuccess({ contract: ilosDraft }),
                             createContractSpyMock(createContractResult),
+                            updateContractMock,
                         ],
                     },
                     routerProvider: {
