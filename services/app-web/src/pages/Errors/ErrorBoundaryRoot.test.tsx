@@ -4,7 +4,7 @@ import { ErrorBoundaryRoot } from './ErrorBoundaryRoot'
 import { screen, waitFor } from '@testing-library/react'
 import { fetchCurrentUserMock } from '@mc-review/mocks'
 import * as tracingHelper from '@mc-review/otel'
-import { expect, vi } from 'vitest'
+import { vi } from 'vitest'
 
 describe('Error boundary tests', () => {
     let originalError: typeof console.error
