@@ -131,11 +131,13 @@ const getAccountId = (envVar: string, stage: string): string => {
     return accountId
 }
 
+export const PERSISTENT_STAGES: readonly string[] = ['dev', 'val', 'qa', 'prod']
+
 /**
  * Detect if stage is a review environment
  */
 export function isReviewEnvironment(stage: string): boolean {
-    return !['dev', 'val', 'prod', 'qa'].includes(stage)
+    return !PERSISTENT_STAGES.includes(stage)
 }
 
 /**
