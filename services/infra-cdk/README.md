@@ -113,7 +113,18 @@ AWS_REGION=us-east-1 STAGE_NAME=dev pnpm cdk diff sdp-api-dev-cdk --app 'pnpm ts
 AWS_REGION=us-east-1 STAGE_NAME=dev pnpm cdk deploy sdp-api-dev-cdk --app 'pnpm tsx bin/sdp-api.ts'
 ```
 
-After deploy, open **Secrets Manager** in the target account and region, select the existing secret, and choose **Retrieve secret value → Edit**. Replace the initial `{}` with the credential JSON expected by the SDP integration. QA and Val share an account but have separate secrets. Rotate values in Secrets Manager; don't put credentials in CDK, Git, or Lambda environment variables.
+After deploy, open **Secrets Manager** in the target account and region, select the existing secret, and choose **Retrieve secret value → Edit**. Replace the initial `{}` with a single JSON object using these keys and the values issued for that stage:
+
+```json
+{
+    "token-domain": "<SDP domain used to obtain tokens>",
+    "api-domain": "<SDP domain used to fetch submissions>",
+    "client-id": "<issued client ID>",
+    "client-secret": "<issued client secret>"
+}
+```
+
+Keep the token domain and API domain separate: the client authenticates with the token service before making requests to the SDP API. QA and Val share an account but have separate secrets. Update values in Secrets Manager; don't put credentials in CDK, Git, or Lambda environment variables.
 
 This stack doesn't wire up a caller. Deploy and populate the Dev secret once before testing the integration in a PR. Review apps use the Dev AWS account, so the review App API role can read `sdp-api-credentials-dev-cdk` with its existing IAM permission; no per-PR secret is created. For a live review check, configure the server-side caller to use that secret name and the Dev SDP URL. Never pass the credential to the browser. This shares the Dev credential with code running in review App API Lambdas, so use only credentials approved for non-production testing.
 
