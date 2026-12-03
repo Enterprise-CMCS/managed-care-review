@@ -299,6 +299,15 @@ jobs:
           stage-name: dev
           use-cdk-role: 'true'
 
+      - name: Deploy SDP API stack
+        working-directory: services/infra-cdk
+        env:
+          STAGE_NAME: dev
+        run: |
+          pnpm cdk deploy sdp-api-dev-cdk \
+            --app 'pnpm tsx bin/sdp-api.ts' \
+            --require-approval never
+
       - name: Deploy Network stack
         working-directory: services/infra-cdk
         env:

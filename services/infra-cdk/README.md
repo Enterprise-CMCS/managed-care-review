@@ -104,33 +104,20 @@ The `api-gateway-account-<stage>-cdk` stack owns the single API Gateway CloudWat
 
 Each App API stack still owns its REST API, stage, WAF association, and stage-specific access-log group. Removing QA does not modify the shared baseline or any Val application resource.
 
-## External SDP API integration
+## SDP API credentials
 
-Deploy `sdp-api-<stage>-cdk` separately from the application stacks. It creates `sdp-api-credentials-<stage>-cdk` for `dev`, `val`, `qa`, and `prod` only. For example, from `services/infra-cdk` with credentials for the Dev AWS account:
-
-```bash
-AWS_REGION=us-east-1 STAGE_NAME=dev pnpm cdk diff sdp-api-dev-cdk --app 'pnpm tsx bin/sdp-api.ts'
-AWS_REGION=us-east-1 STAGE_NAME=dev pnpm cdk deploy sdp-api-dev-cdk --app 'pnpm tsx bin/sdp-api.ts'
-```
-
-After deploy, open **Secrets Manager** in the target account and region, select the existing secret, and choose **Retrieve secret value → Edit**. Replace the initial `{}` with a single JSON object using these keys and the values issued for that stage:
+- **Deploy:** The manual Dev workflow provisions `sdp-api-credentials-dev-cdk`. Promote (CDK) provisions `sdp-api-credentials-<stage>-cdk` for Dev, Val, QA, and Prod.
+- **Store:** In Secrets Manager, open the stage's secret and choose **Retrieve secret value → Edit**. Replace `{}` with the JSON below, using the values issued for that stage. Enter real values only in Secrets Manager.
+- **Retrieve:** Authorized backend roles can read their stage's secret. PR review App API roles have read-only access to the shared Dev secret; they get no per-PR secret.
 
 ```json
 {
-    "token-domain": "<SDP domain used to obtain tokens>",
-    "api-domain": "<SDP domain used to fetch submissions>",
+    "token-domain": "<domain used to obtain tokens>",
+    "api-domain": "<domain used to fetch SDP submissions>",
     "client-id": "<issued client ID>",
     "client-secret": "<issued client secret>"
 }
 ```
-
-Keep the token domain and API domain separate: the client authenticates with the token service before making requests to the SDP API. QA and Val share an account but have separate secrets. Update values in Secrets Manager; don't put credentials in CDK, Git, or Lambda environment variables.
-
-This stack doesn't wire up a caller. Deploy and populate the Dev secret once before testing the integration in a PR. Review apps use the Dev AWS account, so the review App API role can read `sdp-api-credentials-dev-cdk` with its existing IAM permission; no per-PR secret is created. For a live review check, configure the server-side caller to use that secret name and the Dev SDP URL. Never pass the credential to the browser. This shares the Dev credential with code running in review App API Lambdas, so use only credentials approved for non-production testing.
-
-The review exception is read-only (`GetSecretValue` and `DescribeSecret`) and applies only to the Dev SDP secret. The cross-stage guard relies on IAM role tags; untagged roles still rely on their own IAM permissions. Cypress should still stub the dashboard's backend response rather than call the live SDP API.
-
-The secret and its policy are retained if the stack is removed. If rebuilding that stage, adopt the retained resources or coordinate credential reprovisioning before deploying a stack with the same secret name. SDP infrastructure tests live in `test/sdp-api.test.ts`.
 
 ## VPC Prerequisites
 
