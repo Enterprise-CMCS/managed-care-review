@@ -50,8 +50,6 @@ $mcr-single-page-width: 40rem; // based on figma - however, 40rem is also media 
         font-weight: bold;
     }
 
-    // Ignoring lint issues for spinner-size, due to bug in stylelint https://github.com/stylelint/stylelint/issues/8727
-    // stylelint-disable-next-line nesting-selector-no-missing-scoping-root
     &[class^='usa-form'] {
         min-width: 100%;
         max-width: 100%;
@@ -102,8 +100,6 @@ $mcr-single-page-width: 40rem; // based on figma - however, 40rem is also media 
         margin-top: 0;
     }
 
-    // Ignoring lint issues for spinner-size, due to bug in stylelint https://github.com/stylelint/stylelint/issues/8727
-    // stylelint-disable-next-line nesting-selector-no-missing-scoping-root
     &[class^='usa-form'] {
         min-width: 100%;
         max-width: 100%;
