@@ -56,6 +56,9 @@ import type { ErrorLike } from '@apollo/client'
 import { useMutation, useQuery } from '@apollo/client/react'
 
 export type FormikRateForm = {
+    // Identifies this rate certification on the page while the page is open, never saved.
+    // Keeps its fields with it when a rate certification above it is removed
+    key: string
     id?: string // no id if its a new rate
     status?: HealthPlanPackageStatus // need to track status to know if this is a direct child or linked rate
     rateCertificationName?: string // need to know rate name if this rate is a linked rate
@@ -398,9 +401,15 @@ const RateDetails = ({
                 Object.entries(rateError).forEach(([field, value]) => {
                     if (typeof value === 'string') {
                         // select dropdown component error messages needs a # proceeding the key name because this is the only way to be able to link to react-select based components. See comments in ErrorSummaryMessage component.
+                        // The date picker keeps its name on a hidden input, so date fields are linked by ID too.
                         const errorKey =
                             field === 'rateProgramIDs' ||
-                            field === 'linkRateSelect'
+                            field === 'linkRateSelect' ||
+                            field === 'rateDateStart' ||
+                            field === 'rateDateEnd' ||
+                            field === 'effectiveDateStart' ||
+                            field === 'effectiveDateEnd' ||
+                            field === 'rateDateCertified'
                                 ? `#rateForms.${index}.${field}`
                                 : `rateForms.${index}.${field}`
                         errorObject[errorKey] = value
@@ -564,7 +573,7 @@ const RateDetails = ({
                                                 {rateForms.map(
                                                     (rateForm, index = 0) => (
                                                         <SectionCard
-                                                            key={index}
+                                                            key={rateForm.key}
                                                         >
                                                             <h3
                                                                 className={
@@ -587,7 +596,7 @@ const RateDetails = ({
                                                                             index
                                                                         }
                                                                         autofill={(
-                                                                            rateForm: FormikRateForm,
+                                                                            updatedRateForm: FormikRateForm,
                                                                             autoFillLoading?:
                                                                                 | boolean
                                                                                 | undefined,
@@ -608,9 +617,12 @@ const RateDetails = ({
                                                                                     autoFillError
                                                                                 )
 
+                                                                            // The rate certification keeps its key when its fields are replaced
+                                                                            updatedRateForm.key =
+                                                                                rateForm.key
                                                                             return replace(
                                                                                 index,
-                                                                                rateForm
+                                                                                updatedRateForm
                                                                             )
                                                                         }}
                                                                         shouldValidate={
@@ -667,7 +679,7 @@ const RateDetails = ({
                                                                         type="button"
                                                                         unstyled
                                                                         className={
-                                                                            styles.removeContactBtn
+                                                                            styles.removeRateBtn
                                                                         }
                                                                         onClick={() => {
                                                                             remove(
@@ -778,6 +790,8 @@ const RateDetails = ({
                                         displayAsStandaloneRate
                                             ? () => undefined
                                             : async () => {
+                                                  // Save as draft skips the Formik submit, so the page actions are locked here
+                                                  setSubmitting(true)
                                                   await handlePageAction(
                                                       rateForms,
                                                       setSubmitting,

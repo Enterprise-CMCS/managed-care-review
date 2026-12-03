@@ -67,6 +67,9 @@ describe('EBSubmissionForm', () => {
         await waitFor(() =>
             testNavigate('/submissions/eb/12/edit/review-and-submit')
         )
-        expect(await screen.findByText('Review and submit')).toBeInTheDocument()
+        // The Contacts step indicator also has the text "Review and submit", so wait for the page heading
+        expect(
+            await screen.findByRole('heading', { name: 'Review and submit' })
+        ).toBeInTheDocument()
     })
 })

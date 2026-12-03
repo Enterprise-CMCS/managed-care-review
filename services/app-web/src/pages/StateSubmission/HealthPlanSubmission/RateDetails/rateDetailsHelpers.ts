@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid'
 import {
     formatActuaryContactsForForm,
     formatAddtlActuaryContactsForForm,
@@ -151,6 +152,7 @@ const convertIndexRatesGQLRateToRateForm = (
     const isFilledIn = rateForm && isRatePartiallyFilled(rateForm)
 
     return {
+        key: uuidv4(),
         id: rate?.id,
         status: rate?.status,
         rateCertificationName: rateForm?.rateCertificationName ?? undefined,
@@ -213,6 +215,7 @@ const convertGQLRateToRateForm = (
     const isFilledIn = rateForm && isRatePartiallyFilled(rateForm)
 
     return {
+        key: uuidv4(),
         id: rate?.id,
         status: rate?.status,
         rateCertificationName: rateForm?.rateCertificationName ?? undefined,
