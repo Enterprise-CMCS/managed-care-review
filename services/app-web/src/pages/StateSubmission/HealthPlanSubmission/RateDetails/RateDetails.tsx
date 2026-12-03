@@ -679,7 +679,7 @@ const RateDetails = ({
                                                                         type="button"
                                                                         unstyled
                                                                         className={
-                                                                            styles.removeContactBtn
+                                                                            styles.removeRateBtn
                                                                         }
                                                                         onClick={() => {
                                                                             remove(

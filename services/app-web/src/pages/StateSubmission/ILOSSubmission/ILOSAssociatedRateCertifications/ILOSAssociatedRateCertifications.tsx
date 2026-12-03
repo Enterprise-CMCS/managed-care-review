@@ -252,7 +252,7 @@ export const ILOSAssociatedRateCertifications = ({
                                                                     type="button"
                                                                     unstyled
                                                                     className={
-                                                                        styles.removeContactBtn
+                                                                        styles.removeRateBtn
                                                                     }
                                                                     onClick={() => {
                                                                         remove(
