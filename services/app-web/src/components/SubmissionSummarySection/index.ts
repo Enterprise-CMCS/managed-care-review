@@ -13,7 +13,4 @@ export {
     EQROSubmissionTypeSummarySection,
 } from './SubmissionTypeSummarySection'
 export { UploadedDocumentsTable } from './UploadedDocumentsTable'
-export {
-    ILOSActuarialReportSummarySection,
-    ILOSAssociatedRatesSummarySection,
-} from './ILOSSummarySections'
+export { ILOSActuarialReportSummarySection } from './ILOSSummarySections'

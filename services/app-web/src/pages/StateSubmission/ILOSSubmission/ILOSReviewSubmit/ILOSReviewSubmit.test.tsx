@@ -9,7 +9,7 @@ import {
     mockContractPackageDraft,
     submitContractMockSuccess,
 } from '@mc-review/mocks'
-import { Contract, ContractFormData, Rate } from '../../../../gen/gqlClient'
+import { Contract, ContractFormData } from '../../../../gen/gqlClient'
 import { renderWithProviders } from '../../../../testHelpers'
 import { ILOSReviewSubmit } from './ILOSReviewSubmit'
 
@@ -42,44 +42,14 @@ const mockILOSFormData = (
         ...overrides,
     })
 
-// A submitted rate from another submission, associated with the ILOS submission
-const mockLinkedRate = (): Rate => {
-    const childRate = mockContractPackageDraft().draftRates![0]
-    const revision = childRate.draftRevision!
-    return {
-        ...childRate,
-        id: 'linked-rate-id',
-        parentContractID: 'another-contract-id',
-        status: 'SUBMITTED',
-        consolidatedStatus: 'SUBMITTED',
-        draftRevision: null,
-        revisions: [
-            {
-                ...revision,
-                id: 'linked-rate-revision-id',
-                rateID: 'linked-rate-id',
-                formData: {
-                    ...revision.formData,
-                    rateType: 'NEW',
-                    rateCertificationName:
-                        'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
-                },
-            },
-        ],
-    }
-}
-
 const mockILOSContract = (
-    {
-        draftRates = [mockLinkedRate()],
-        ...contractOverrides
-    }: Partial<Contract> = {},
+    contractOverrides: Partial<Contract> = {},
     formDataOverrides?: Partial<ContractFormData>
 ): Contract => {
     const contract = mockContractPackageDraft({
         id: CONTRACT_ID,
         contractSubmissionType: 'ILOS',
-        draftRates,
+        draftRates: [],
         ...contractOverrides,
     })
     contract.draftRevision!.formData = mockILOSFormData(formDataOverrides)
@@ -207,66 +177,15 @@ describe('ILOSReviewSubmit', () => {
         ).toHaveAttribute('href', `/submissions/ilos/${CONTRACT_ID}/edit/type`)
     })
 
-    it('shows each associated rate using the contract and rates pattern', async () => {
+    it('does not show an associated rate certification section', async () => {
         renderPage()
         await screen.findByTestId('ilos-review-submit')
 
-        const section = document.getElementById('rateDetails') as HTMLElement
+        expect(document.getElementById('rateDetails')).not.toBeInTheDocument()
         expect(
-            within(section).getByRole('heading', {
-                level: 2,
-                name: 'Associated rate certification',
+            screen.queryByRole('heading', {
+                name: /Associated rate certification|Rate details/,
             })
-        ).toBeInTheDocument()
-        expect(
-            within(section).getByRole('heading', {
-                level: 3,
-                name: 'Rate ID: MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
-            })
-        ).toBeInTheDocument()
-        expect(
-            within(section).getByText('New rate certification')
-        ).toBeInTheDocument()
-        expect(
-            within(section).queryByText('Rate control name')
-        ).not.toBeInTheDocument()
-
-        expect(
-            within(section).getByRole('link', { name: /Edit/ })
-        ).toHaveAttribute(
-            'href',
-            `/submissions/ilos/${CONTRACT_ID}/edit/associated-rate-certifications`
-        )
-    })
-
-    it('shows the rate control name when no rates were associated', async () => {
-        renderPage({
-            contract: mockILOSContract(
-                { draftRates: [] },
-                {
-                    ilosExternalRates: [
-                        {
-                            __typename: 'ILOSExternalRate',
-                            id: 'external-rate-1',
-                            rateControlName: 'MN-RATE-CONTROL-2024-001',
-                            rateDateStart: null,
-                            rateDateEnd: null,
-                            position: 0,
-                        },
-                    ],
-                }
-            ),
-        })
-        await screen.findByTestId('ilos-review-submit')
-
-        const section = document.getElementById('rateDetails') as HTMLElement
-        const externalRate = within(section).getByTestId('ilos-external-rate')
-        expect(externalRate).toHaveTextContent('Rate control name')
-        expect(externalRate).toHaveTextContent('MN-RATE-CONTROL-2024-001')
-        expect(
-            within(section).queryByText(
-                'You must add a rate certification before you can resubmit.'
-            )
         ).not.toBeInTheDocument()
     })
 
