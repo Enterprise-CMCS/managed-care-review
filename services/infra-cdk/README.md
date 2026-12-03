@@ -28,6 +28,7 @@ infra-cdk/
 │   ├── network.ts
 │   ├── oidc.ts
 │   ├── postgres.ts
+│   ├── sdp-api.ts
 │   ├── uploads.ts
 │   └── virus-scanning.ts
 ├── lib/
@@ -53,6 +54,7 @@ infra-cdk/
 - **Virus-Scanning** - GuardDuty malware protection
 - **Lambda-Layers** - Prisma layers for Lambda functions
 - **GitHub-OIDC** - GitHub Actions authentication
+- **SDP-API** - Standalone credentials for the external SDP integration
 
 ## Key Commands
 
@@ -101,6 +103,21 @@ For every affected stage:
 The `api-gateway-account-<stage>-cdk` stack owns the single API Gateway CloudWatch logging role allowed per AWS account and region. Promote deploys one baseline in each Dev, Val, and Prod account. QA shares Val's AWS account and therefore uses `api-gateway-account-val-cdk`; QA does not create or own account-level Val resources.
 
 Each App API stack still owns its REST API, stage, WAF association, and stage-specific access-log group. Removing QA does not modify the shared baseline or any Val application resource.
+
+## SDP API credentials
+
+- **Deploy:** The manual Dev workflow provisions `sdp-api-credentials-dev-cdk`. Promote (CDK) provisions `sdp-api-credentials-<stage>-cdk` for Dev, Val, QA, and Prod.
+- **Store:** In Secrets Manager, open the stage's secret and choose **Retrieve secret value → Edit**. Replace `{}` with the JSON below, using the values issued for that stage. Enter real values only in Secrets Manager.
+- **Retrieve:** Authorized backend roles can read their stage's secret. PR review App API roles have read-only access to the shared Dev secret; they get no per-PR secret.
+
+```json
+{
+    "token-domain": "<domain used to obtain tokens>",
+    "api-domain": "<domain used to fetch SDP submissions>",
+    "client-id": "<issued client ID>",
+    "client-secret": "<issued client secret>"
+}
+```
 
 ## VPC Prerequisites
 
