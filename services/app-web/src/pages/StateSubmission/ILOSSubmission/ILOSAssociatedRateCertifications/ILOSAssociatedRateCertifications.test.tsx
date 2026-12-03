@@ -477,7 +477,7 @@ describe('ILOSAssociatedRateCertifications', () => {
                 within(errorSummary).getByRole('link', { name: error })
             )
             expect(
-                document.querySelector(`[id="rateForms.0.${field}"]`)
+                document.getElementById(`rateForms.0.${field}`)
             ).toHaveFocus()
         }
     )
@@ -535,13 +535,10 @@ describe('ILOSAssociatedRateCertifications', () => {
                     contract: ilosDraftMock(),
                     updatedRates: [{ type: 'LINK', rateID: 'test-id-123' }],
                 }),
-                // The additional rate certification has no answer, so it is saved as an external rate
+                // The additional rate certification has no answer, so it is left out of the save
                 updateDraftContractRatesMockSuccess({
                     contract: ilosDraftMock(),
-                    updatedRates: [
-                        { type: 'LINK', rateID: 'test-id-123' },
-                        externalRateInput({}),
-                    ],
+                    updatedRates: [{ type: 'LINK', rateID: 'test-id-123' }],
                 }),
             ],
             onLocation: (location) => (testLocation = location),
@@ -602,10 +599,9 @@ describe('ILOSAssociatedRateCertifications', () => {
                             rateDateStart: '2025-01-01',
                             rateDateEnd: '2026-06-30',
                         }),
+                        // The external rate whose answer was picked again has nothing
+                        // filled in, so it is left out and removed from the draft
                         { type: 'LINK', rateID: 'test-id-124' },
-                        // The external rate whose answer was picked again is sent
-                        // without the saved ID or the saved fields
-                        externalRateInput({}),
                     ],
                 }),
             ],

@@ -107,12 +107,30 @@ describe('convertILOSRatesToRateForms', () => {
 })
 
 describe('generateILOSUpdatedRates', () => {
-    it('leaves out a Yes answer without a rate certification picked', () => {
+    it('leaves out rate certifications with nothing filled in, except a saved external rate', () => {
         expect(
             generateILOSUpdatedRates([
                 rateForm({ rateSubmittedViaMCReview: 'YES' }),
+                rateForm({ rateSubmittedViaMCReview: undefined }),
+                rateForm({ rateSubmittedViaMCReview: 'NO' }),
+                // A saved external rate with every field cleared is sent empty
+                rateForm({
+                    rateSubmittedViaMCReview: 'NO',
+                    externalRateID: 'external-1',
+                    rateControlName: '  ',
+                }),
             ])
-        ).toEqual([])
+        ).toEqual([
+            {
+                type: 'EXTERNAL',
+                externalRate: {
+                    id: 'external-1',
+                    rateControlName: undefined,
+                    rateDateStart: undefined,
+                    rateDateEnd: undefined,
+                },
+            },
+        ])
     })
 
     it('keeps the page order across linked and external rates', () => {

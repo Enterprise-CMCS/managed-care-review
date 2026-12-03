@@ -111,7 +111,7 @@ const convertILOSRatesToRateForms = (
 /**
  * Builds the updatedRates list for updateDraftContractRates mutation from the ILOS associated rate form.
  * @param rateForms The form's rate certifications in page order
- * @returns A LINK entry for each Yes answer with a picked rate certification, and an EXTERNAL entry for each No or unanswered one. A Yes answer without a picked rate certification is left out
+ * @returns A LINK or EXTERNAL entry for each rate certification with data. One with nothing filled in is left out unless it was an existing external rate
  */
 const generateILOSUpdatedRates = (
     rateForms: ILOSAssociatedRateForm[]
@@ -129,13 +129,25 @@ const generateILOSUpdatedRates = (
             })
         }
 
-        if (rateForm.rateSubmittedViaMCReview !== 'YES') {
+        // check for inputs before saving data, we don't want to save empty
+        // external rates. If external ID exists, this means this was an existing
+        // external rate, we let them save empty external rate in this instance.
+        const rateControlName = rateForm.rateControlName.trim()
+        const hasExternalRateData =
+            rateForm.externalRateID ||
+            rateControlName !== '' ||
+            rateForm.rateDateStart !== '' ||
+            rateForm.rateDateEnd !== ''
+
+        if (
+            rateForm.rateSubmittedViaMCReview !== 'YES' &&
+            hasExternalRateData
+        ) {
             updatedRates.push({
                 type: 'EXTERNAL',
                 externalRate: {
                     id: rateForm.externalRateID,
-                    rateControlName:
-                        rateForm.rateControlName.trim() || undefined,
+                    rateControlName: rateControlName || undefined,
                     rateDateStart: formatFormDateForGQL(rateForm.rateDateStart),
                     rateDateEnd: formatFormDateForGQL(rateForm.rateDateEnd),
                 },
