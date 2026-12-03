@@ -8,6 +8,7 @@ import {
     UnlockContractDocument,
     FetchContractWithQuestionsDocument,
     IndexContractsStrippedDocument,
+    IndexIlosSubmissionsStrippedDocument,
 } from '../../gen/gqlClient'
 import { useMutation } from '@apollo/client/react'
 import { useFormik } from 'formik'
@@ -16,7 +17,7 @@ import { Modal } from './Modal'
 import { PoliteErrorMessage } from '../PoliteErrorMessage'
 import * as Yup from 'yup'
 import { GenericApiErrorProps } from '../Banner/GenericApiErrorBanner/GenericApiErrorBanner'
-import { ERROR_MESSAGES } from '@mc-review/constants'
+import { ERROR_MESSAGES, RoutesRecord } from '@mc-review/constants'
 import {
     submitMutationWrapper,
     unlockMutationWrapper,
@@ -39,6 +40,8 @@ type ModalTypes =
     | 'RESUBMIT_CHIP_ONLY'
     | 'UNLOCK_CONTRACT'
     | 'SUBMIT_EQRO_CONTRACT'
+    | 'SUBMIT_ILOS_CONTRACT'
+    | 'RESUBMIT_ILOS_CONTRACT'
 
 type UnlockSubmitModalProps = {
     submissionData: Rate | Contract
@@ -146,7 +149,41 @@ const modalValueDictionary: Record<ModalTypes, ModalValueType> = {
         errorSuggestion: ERROR_MESSAGES.submit_error_suggestion,
         modalDescription: EQROModalDescription,
     },
+    SUBMIT_ILOS_CONTRACT: {
+        modalHeading: 'Ready to submit?',
+        onSubmitText: 'Submit',
+        modalDescription:
+            'Submitting this ILOS actuarial report will send it to CMS to begin their review.',
+        errorHeading: ERROR_MESSAGES.submit_error_heading,
+        errorSuggestion: ERROR_MESSAGES.submit_error_suggestion,
+    },
+    RESUBMIT_ILOS_CONTRACT: {
+        modalHeading: 'Summarize changes',
+        onSubmitText: 'Resubmit',
+        modalDescription:
+            "When you resubmit, this ILOS actuarial report will be sent to CMS for review and you won't be able to make further changes.",
+        inputHint: 'Provide summary of all changes made to this submission',
+        unlockSubmitModalInputValidation:
+            'You must provide a summary of changes',
+        errorHeading: ERROR_MESSAGES.resubmit_error_heading,
+    },
 } satisfies Record<ModalTypes, ModalValueType>
+
+const SUBMIT_CONTRACT_MODAL_TYPES: ModalTypes[] = [
+    'SUBMIT_CONTRACT',
+    'SUBMIT_CHIP_ONLY',
+    'SUBMIT_EQRO_CONTRACT',
+    'SUBMIT_ILOS_CONTRACT',
+    'RESUBMIT_CONTRACT',
+    'RESUBMIT_CHIP_ONLY',
+    'RESUBMIT_EQRO_CONTRACT',
+    'RESUBMIT_ILOS_CONTRACT',
+]
+
+const ILOS_MODAL_TYPES: ModalTypes[] = [
+    'SUBMIT_ILOS_CONTRACT',
+    'RESUBMIT_ILOS_CONTRACT',
+]
 
 export const UnlockSubmitModal = ({
     submissionData,
@@ -163,6 +200,12 @@ export const UnlockSubmitModal = ({
     const navigate = useNavigate()
 
     const modalValues: ModalValueType = modalValueDictionary[modalType]
+
+    // ILOS submissions are listed on their own dashboard tab
+    const isILOSModal = ILOS_MODAL_TYPES.includes(modalType)
+    const submittedDashboardPath = isILOSModal
+        ? RoutesRecord.DASHBOARD_ILOS
+        : RoutesRecord.DASHBOARD_SUBMISSIONS
 
     const modalFormInitialValues = {
         unlockSubmitModalInput: '',
@@ -197,6 +240,7 @@ export const UnlockSubmitModal = ({
         'SUBMIT_CHIP_ONLY',
         'SUBMIT_RATE',
         'SUBMIT_EQRO_CONTRACT',
+        'SUBMIT_ILOS_CONTRACT',
     ].includes(modalType)
 
     const prevSubmitting = usePrevious(isSubmitting)
@@ -234,6 +278,7 @@ export const UnlockSubmitModal = ({
             case 'SUBMIT_CONTRACT':
             case 'SUBMIT_CHIP_ONLY':
             case 'SUBMIT_EQRO_CONTRACT':
+            case 'SUBMIT_ILOS_CONTRACT':
                 result = await submitMutationWrapper(
                     submitContract,
                     submissionData.id,
@@ -249,6 +294,7 @@ export const UnlockSubmitModal = ({
                 )
                 break
             case 'RESUBMIT_EQRO_CONTRACT':
+            case 'RESUBMIT_ILOS_CONTRACT':
                 result = await submitMutationWrapper(
                     submitContract,
                     submissionData.id,
@@ -275,7 +321,7 @@ export const UnlockSubmitModal = ({
 
             if (modalType !== 'UNLOCK_CONTRACT' && submissionName) {
                 await navigate(
-                    `/dashboard/submissions?justSubmitted=${submissionName}`
+                    `${submittedDashboardPath}?justSubmitted=${submissionName}`
                 )
             } else {
                 await client.refetchQueries({
@@ -293,22 +339,19 @@ export const UnlockSubmitModal = ({
         } else {
             modalRef.current?.toggleModal(undefined, false)
             if (
-                [
-                    'RESUBMIT_CONTRACT',
-                    'RESUBMIT_CHIP_ONLY',
-                    'RESUBMIT_EQRO_CONTRACT',
-                    'SUBMIT_CONTRACT',
-                    'SUBMIT_CHIP_ONLY',
-                    'SUBMIT_EQRO_CONTRACT',
-                ].includes(modalType) &&
+                SUBMIT_CONTRACT_MODAL_TYPES.includes(modalType) &&
                 submissionName &&
                 submissionData.__typename === 'Contract'
             ) {
                 await client.refetchQueries({
-                    include: [IndexContractsStrippedDocument],
+                    include: [
+                        isILOSModal
+                            ? IndexIlosSubmissionsStrippedDocument
+                            : IndexContractsStrippedDocument,
+                    ],
                 })
                 await navigate(
-                    `/dashboard/submissions?justSubmitted=${submissionName}&contractType=${submissionData.contractSubmissionType}&id=${submissionData.id}`
+                    `${submittedDashboardPath}?justSubmitted=${submissionName}&contractType=${submissionData.contractSubmissionType}&id=${submissionData.id}`
                 )
             } else {
                 await client.refetchQueries({
