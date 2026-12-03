@@ -50,9 +50,11 @@ const generateErrorSummaryErrors = (
         if (!rateError) return
         Object.entries(rateError).forEach(([field, value]) => {
             if (typeof value !== 'string') return
-            // A react-select field is linked by ID, which ErrorSummary reads from a key starting with #
+            // react-select and the date picker keep their name on a hidden input, so these fields are linked by ID, which ErrorSummary reads from a key starting with #
             const errorKey =
-                field === 'linkRateSelect'
+                field === 'linkRateSelect' ||
+                field === 'rateDateStart' ||
+                field === 'rateDateEnd'
                     ? `#${fieldNamePrefix(index)}.${field}`
                     : `${fieldNamePrefix(index)}.${field}`
             errorObject[errorKey] = value

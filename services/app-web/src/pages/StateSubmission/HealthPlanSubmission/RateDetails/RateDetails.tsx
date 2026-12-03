@@ -401,9 +401,15 @@ const RateDetails = ({
                 Object.entries(rateError).forEach(([field, value]) => {
                     if (typeof value === 'string') {
                         // select dropdown component error messages needs a # proceeding the key name because this is the only way to be able to link to react-select based components. See comments in ErrorSummaryMessage component.
+                        // The date picker keeps its name on a hidden input, so date fields are linked by ID too.
                         const errorKey =
                             field === 'rateProgramIDs' ||
-                            field === 'linkRateSelect'
+                            field === 'linkRateSelect' ||
+                            field === 'rateDateStart' ||
+                            field === 'rateDateEnd' ||
+                            field === 'effectiveDateStart' ||
+                            field === 'effectiveDateEnd' ||
+                            field === 'rateDateCertified'
                                 ? `#rateForms.${index}.${field}`
                                 : `rateForms.${index}.${field}`
                         errorObject[errorKey] = value

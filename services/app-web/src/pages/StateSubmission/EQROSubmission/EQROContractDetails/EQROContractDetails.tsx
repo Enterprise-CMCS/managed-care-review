@@ -236,7 +236,12 @@ export const EQROContractDetails = ({
         const errorsObject: { [field: string]: string } = {}
         Object.entries(errors).forEach(([field, value]) => {
             if (typeof value === 'string') {
-                errorsObject[field] = value
+                // The date picker keeps its name on a hidden input, so date fields are linked by ID, which ErrorSummary reads from a key starting with #
+                const errorKey =
+                    field === 'contractDateStart' || field === 'contractDateEnd'
+                        ? `#${field}`
+                        : field
+                errorsObject[errorKey] = value
             }
             if (Array.isArray(value) && Array.length > 0) {
                 Object.entries(value).forEach(

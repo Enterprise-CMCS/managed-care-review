@@ -472,12 +472,12 @@ describe('ILOSAssociatedRateCertifications', () => {
             ).toHaveAttribute('aria-disabled', 'true')
             expect(testLocation?.pathname).toBe(PAGE_URL)
 
-            // The summary message moves focus to the date picker input that holds the field name
+            // The summary message moves focus to the visible date picker input
             await user.click(
                 within(errorSummary).getByRole('link', { name: error })
             )
             expect(
-                document.querySelector(`[name="rateForms.0.${field}"]`)
+                document.querySelector(`[id="rateForms.0.${field}"]`)
             ).toHaveFocus()
         }
     )
