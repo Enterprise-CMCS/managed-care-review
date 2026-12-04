@@ -86,6 +86,7 @@ import {
     fetchS3DownloadURLResolver,
 } from './documents/sharedS3Objects'
 import { fetchAllStateProgramsResolver } from './statePrograms'
+import { fetchEBContractorsResolver } from './ebContractors/fetchEBContractors'
 
 export function configureResolvers(
     store: Store,
@@ -100,6 +101,7 @@ export function configureResolvers(
         DateTime: GraphQLDateTime,
         JSON: GraphQLJSON,
         Query: {
+            fetchEBContractors: fetchEBContractorsResolver(store),
             fetchCurrentUser: fetchCurrentUserResolver(),
             fetchDocument: fetchDocumentResolver(store, s3Client),
             fetchUploadScanStatus: fetchUploadScanStatusResolver(s3Client),

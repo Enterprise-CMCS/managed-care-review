@@ -315,6 +315,15 @@ jobs:
           stage-name: dev
           use-cdk-role: 'true'
 
+      - name: Deploy SDP API stack
+        working-directory: services/infra-cdk
+        env:
+          STAGE_NAME: dev
+        run: |
+          pnpm cdk deploy sdp-api-dev-cdk \
+            --app 'pnpm tsx bin/sdp-api.ts' \
+            --require-approval never
+
       - name: Deploy Network stack
         working-directory: services/infra-cdk
         env:
@@ -706,6 +715,15 @@ jobs:
           stage-name: val
           use-cdk-role: 'true'
 
+      - name: Deploy SDP API stack
+        working-directory: services/infra-cdk
+        env:
+          STAGE_NAME: val
+        run: |
+          pnpm cdk deploy sdp-api-val-cdk \
+            --app 'pnpm tsx bin/sdp-api.ts' \
+            --require-approval never
+
       - name: Deploy Network stack
         working-directory: services/infra-cdk
         env:
@@ -1070,6 +1088,15 @@ jobs:
           account-id: ${{ secrets.QA_AWS_ACCOUNT_ID }}
           stage-name: qa
           use-cdk-role: 'true'
+
+      - name: Deploy SDP API stack
+        working-directory: services/infra-cdk
+        env:
+          STAGE_NAME: qa
+        run: |
+          pnpm cdk deploy sdp-api-qa-cdk \
+            --app 'pnpm tsx bin/sdp-api.ts' \
+            --require-approval never
 
       - name: Deploy Network stack
         working-directory: services/infra-cdk
@@ -1458,6 +1485,15 @@ jobs:
           account-id: ${{ secrets.PROD_AWS_ACCOUNT_ID }}
           stage-name: prod
           use-cdk-role: 'true'
+
+      - name: Deploy SDP API stack
+        working-directory: services/infra-cdk
+        env:
+          STAGE_NAME: prod
+        run: |
+          pnpm cdk deploy sdp-api-prod-cdk \
+            --app 'pnpm tsx bin/sdp-api.ts' \
+            --require-approval never
 
       - name: Deploy Network stack
         working-directory: services/infra-cdk
