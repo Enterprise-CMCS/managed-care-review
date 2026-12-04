@@ -245,7 +245,7 @@ describe('ILOSReviewSubmit', () => {
         expect(draftRow).not.toHaveTextContent('N/A')
     })
 
-    it('shows each associated rate using the contract and rates pattern', async () => {
+    it('shows each linked rate with its title and documents only', async () => {
         renderPage()
         await screen.findByTestId('ilos-review-submit')
 
@@ -253,21 +253,54 @@ describe('ILOSReviewSubmit', () => {
         expect(
             within(section).getByRole('heading', {
                 level: 2,
-                name: 'Associated rate certification',
+                name: 'Associated rate certifications',
             })
         ).toBeInTheDocument()
+
+        const linkedRate = within(section).getByTestId('ilos-linked-rate')
         expect(
-            within(section).getByRole('heading', {
+            within(linkedRate).getByRole('heading', {
                 level: 3,
                 name: 'Rate ID: MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
             })
-        ).toBeInTheDocument()
+        ).toHaveTextContent(
+            'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201'
+        )
+        // State users have no access to rate summaries, so the title is not a link
         expect(
-            within(section).getByText('New rate certification')
-        ).toBeInTheDocument()
-        expect(
-            within(section).queryByText('Rate control name')
+            within(linkedRate).queryByRole('link', {
+                name: /MCR-MN-0003-SNBC-RATE/,
+            })
         ).not.toBeInTheDocument()
+
+        const rateCertTable = within(linkedRate).getByRole('table', {
+            name: /Rate certification/,
+        })
+        expect(
+            await within(rateCertTable).findByText('rate certification')
+        ).toBeInTheDocument()
+        expect(
+            within(rateCertTable).getByRole('columnheader', {
+                name: 'Date added',
+            })
+        ).toBeInTheDocument()
+
+        const supportingTable = within(linkedRate).getByRole('table', {
+            name: /Rate supporting documents/,
+        })
+        expect(
+            await within(supportingTable).findByText('rateSupporting1')
+        ).toBeInTheDocument()
+        expect(
+            within(supportingTable).getAllByText('Rate supporting').length
+        ).toBeGreaterThan(0)
+
+        // The design shows documents only, not the rate detail fields
+        ;[
+            'Rates this rate certification covers',
+            'Rate certification type',
+            'Certifying actuary',
+        ].forEach((label) => expect(linkedRate).not.toHaveTextContent(label))
 
         expect(
             within(section).getByRole('link', { name: /Edit/ })
@@ -277,7 +310,7 @@ describe('ILOSReviewSubmit', () => {
         )
     })
 
-    it('shows the rate control name when no rates were associated', async () => {
+    it('shows each external rate with a generated title, control name and rating period', async () => {
         renderPage({
             contract: mockILOSContract(
                 { draftRates: [] },
@@ -287,8 +320,8 @@ describe('ILOSReviewSubmit', () => {
                             __typename: 'ILOSExternalRate',
                             id: 'external-rate-1',
                             rateControlName: 'MN-RATE-CONTROL-2024-001',
-                            rateDateStart: null,
-                            rateDateEnd: null,
+                            rateDateStart: new Date('2024-01-01'),
+                            rateDateEnd: new Date('2024-12-31'),
                             position: 0,
                         },
                     ],
@@ -299,13 +332,139 @@ describe('ILOSReviewSubmit', () => {
 
         const section = document.getElementById('rateDetails') as HTMLElement
         const externalRate = within(section).getByTestId('ilos-external-rate')
-        expect(externalRate).toHaveTextContent('Rate control name')
-        expect(externalRate).toHaveTextContent('MN-RATE-CONTROL-2024-001')
+
         expect(
-            within(section).queryByText(
-                'You must add a rate certification before you can resubmit.'
+            within(externalRate).getByRole('heading', {
+                level: 3,
+                name: 'MCR-MN-20240101-20241231-EXTERNAL',
+            })
+        ).toBeInTheDocument()
+        // External rates have no rate summary, so nothing in the card links
+        expect(within(externalRate).queryByRole('link')).not.toBeInTheDocument()
+
+        expect(
+            within(externalRate).getByTestId('rateControlName-0')
+        ).toHaveTextContent('Control nameMN-RATE-CONTROL-2024-001')
+        expect(
+            within(externalRate).getByTestId('externalRatingPeriod-0')
+        ).toHaveTextContent('Rating period01/01/2024 - 12/31/2024')
+    })
+
+    it('shows Not provided when an external rate has no control name', async () => {
+        renderPage({
+            contract: mockILOSContract(
+                { draftRates: [] },
+                {
+                    ilosExternalRates: [
+                        {
+                            __typename: 'ILOSExternalRate',
+                            id: 'external-rate-1',
+                            rateControlName: null,
+                            rateDateStart: new Date('2024-01-01'),
+                            rateDateEnd: new Date('2024-12-31'),
+                            position: 0,
+                        },
+                    ],
+                }
+            ),
+        })
+        await screen.findByTestId('ilos-review-submit')
+
+        expect(screen.getByTestId('rateControlName-0')).toHaveTextContent(
+            'Control nameNot provided'
+        )
+    })
+
+    it('flags a missing external rating period on a draft', async () => {
+        renderPage({
+            contract: mockILOSContract(
+                { draftRates: [] },
+                {
+                    ilosExternalRates: [
+                        {
+                            __typename: 'ILOSExternalRate',
+                            id: 'external-rate-1',
+                            rateControlName: 'MN-RATE-CONTROL-2024-001',
+                            rateDateStart: new Date('2024-01-01'),
+                            rateDateEnd: null,
+                            position: 0,
+                        },
+                    ],
+                }
+            ),
+        })
+        await screen.findByTestId('ilos-review-submit')
+
+        const externalRate = screen.getByTestId('ilos-external-rate')
+        expect(
+            within(externalRate).getByRole('heading', {
+                level: 3,
+                name: 'External rate certification',
+            })
+        ).toBeInTheDocument()
+        expect(
+            within(screen.getByTestId('externalRatingPeriod-0')).getByText(
+                /You must provide this information/
             )
-        ).not.toBeInTheDocument()
+        ).toBeInTheDocument()
+    })
+
+    it('lists linked and external rates in the order the state entered them', async () => {
+        const linkedRate = { ...mockLinkedRate(), ratePosition: 1 }
+        renderPage({
+            contract: mockILOSContract(
+                { draftRates: [linkedRate] },
+                {
+                    ilosExternalRates: [
+                        {
+                            __typename: 'ILOSExternalRate',
+                            id: 'external-rate-2',
+                            rateControlName: 'SECOND-EXTERNAL',
+                            rateDateStart: new Date('2025-01-01'),
+                            rateDateEnd: new Date('2025-12-31'),
+                            position: 2,
+                        },
+                        {
+                            __typename: 'ILOSExternalRate',
+                            id: 'external-rate-1',
+                            rateControlName: 'FIRST-EXTERNAL',
+                            rateDateStart: new Date('2024-01-01'),
+                            rateDateEnd: new Date('2024-12-31'),
+                            position: 0,
+                        },
+                    ],
+                }
+            ),
+        })
+        await screen.findByTestId('ilos-review-submit')
+
+        const section = document.getElementById('rateDetails') as HTMLElement
+        // Each rate card's title is the first heading in the card
+        const titles = Array.from(
+            section.querySelectorAll(
+                '[data-testid="ilos-linked-rate"], [data-testid="ilos-external-rate"]'
+            )
+        ).map((card) => card.querySelector('h3')?.textContent)
+        expect(titles).toEqual([
+            'MCR-MN-20240101-20241231-EXTERNAL',
+            'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
+            'MCR-MN-20250101-20251231-EXTERNAL',
+        ])
+    })
+
+    it('asks for a rate certification when none were added', async () => {
+        renderPage({
+            contract: mockILOSContract(
+                { draftRates: [] },
+                { ilosExternalRates: [] }
+            ),
+        })
+        await screen.findByTestId('ilos-review-submit')
+
+        const section = document.getElementById('rateDetails') as HTMLElement
+        expect(section).toHaveTextContent(
+            'You must add a rate certification before you can submit.'
+        )
     })
 
     it('shows the state contacts section', async () => {
