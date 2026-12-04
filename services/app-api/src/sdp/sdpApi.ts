@@ -130,6 +130,9 @@ function configureSdpApi({
             },
             'submission search'
         )
+        if (response.status === 401 && connection === currentConnection) {
+            connection = undefined
+        }
         await response.body?.cancel().catch(() => undefined)
         return response
     }
@@ -139,9 +142,6 @@ function configureSdpApi({
             const currentConnection = await getConnection()
             let response = await search(state, currentConnection)
             if (response.status === 401) {
-                if (connection === currentConnection) {
-                    connection = undefined
-                }
                 response = await search(state, await getConnection())
             }
 

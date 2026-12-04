@@ -92,19 +92,29 @@ describe('SDP API', () => {
         })
     })
 
-    it('refreshes after a 401 and retries the search only once', async () => {
+    it('retries the search once after a 401 and discards a rejected replacement token', async () => {
         const fetchMock = vi
             .spyOn(globalThis, 'fetch')
             .mockResolvedValueOnce(Response.json({ access_token: 'token-one' }))
             .mockResolvedValueOnce(new Response(null, { status: 401 }))
             .mockResolvedValueOnce(Response.json({ access_token: 'token-two' }))
             .mockResolvedValueOnce(new Response(null, { status: 401 }))
+            .mockResolvedValueOnce(
+                Response.json({ access_token: 'token-three' })
+            )
+            .mockResolvedValueOnce(new Response())
         const api = configureSdpApi(config)!
 
         await expect(api.searchSubmissions('GA')).rejects.toThrow('HTTP 401')
         expect(fetchMock).toHaveBeenCalledTimes(4)
         expect(fetchMock.mock.calls[3][1]?.headers).toEqual({
             Authorization: 'Bearer token-two',
+        })
+
+        await expect(api.searchSubmissions('GA')).resolves.toBeUndefined()
+        expect(fetchMock).toHaveBeenCalledTimes(6)
+        expect(fetchMock.mock.calls[5][1]?.headers).toEqual({
+            Authorization: 'Bearer token-three',
         })
     })
 
