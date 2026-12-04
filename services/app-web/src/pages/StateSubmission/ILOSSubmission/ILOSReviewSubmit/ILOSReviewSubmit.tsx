@@ -17,6 +17,7 @@ import {
 import {
     ContactsSummarySection,
     ILOSActuarialReportSummarySection,
+    ILOSAssociatedRatesSummarySection,
 } from '../../../../components/SubmissionSummarySection'
 import {
     ModalOpenButton,
@@ -36,7 +37,8 @@ import { getSubmissionPath } from '../../../../routeHelpers'
 import styles from './ILOSReviewSubmit.module.scss'
 
 // Review and submit page for the ILOS submission form. Summarizes the ILOS
-// actuarial report and state contacts, then submits through the submit modal.
+// actuarial report, associated rate certifications and state contacts, then
+// submits through the submit modal.
 export const ILOSReviewSubmit = (): React.ReactElement => {
     const navigate = useNavigate()
     const { id } = useRouteParams()
@@ -118,6 +120,16 @@ export const ILOSReviewSubmit = (): React.ReactElement => {
                     contract={contract}
                     isStateUser={isStateUser}
                     editNavigateTo={getPath('SUBMISSIONS_TYPE')}
+                    explainMissingData
+                />
+                <ILOSAssociatedRatesSummarySection
+                    contract={contract}
+                    isStateUser={isStateUser}
+                    submissionName={submissionName}
+                    statePrograms={statePrograms}
+                    editNavigateTo={getPath(
+                        'SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS'
+                    )}
                     explainMissingData
                 />
                 <ContactsSummarySection
