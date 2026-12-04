@@ -97,7 +97,7 @@
         "dayjs": "^1.11.23",
         "focus-trap-react": "^10.2.3",
         "formik": "^2.4.9",
-        "graphql": "^16.14.2",
+        "graphql": "^17.1.0",
         "jotai": "^3.0.2",
         "jotai-location": "^0.6.2",
         "jsdom": "^31.0.1",
