@@ -23,6 +23,8 @@ export function SubmissionSuccessBanner({
         if (contractType === 'HEALTH_PLAN') {
             return 'To make edits, ask your DMCO lead analyst to unlock your submission.'
         }
+        // No message or "View submission summary" link for other types.
+        // ILOS has no submission summary page yet, so its link would 404.
         return null
     }
 
