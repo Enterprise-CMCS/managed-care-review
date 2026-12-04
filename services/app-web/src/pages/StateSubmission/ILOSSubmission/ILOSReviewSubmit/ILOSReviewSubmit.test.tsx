@@ -53,6 +53,7 @@ const mockILOSContract = (
         ...contractOverrides,
     })
     contract.draftRevision!.formData = mockILOSFormData(formDataOverrides)
+    contract.draftRevision!.updatedAt = new Date('2026-12-01T18:00:00Z')
     return contract
 }
 
@@ -146,10 +147,7 @@ describe('ILOSReviewSubmit', () => {
         expect(programs).toHaveTextContent('Programs this report covers')
         expect(programs).toHaveTextContent('SNBC')
         expect(programs).toHaveTextContent('PMAP')
-
-        expect(
-            within(section).getByTestId('ilosRatingPeriod')
-        ).toHaveTextContent('01/01/2024 to 12/31/2024')
+        expect(section).not.toHaveTextContent('ILOS rating period')
 
         expect(
             within(section).getByRole('heading', {
@@ -175,6 +173,49 @@ describe('ILOSReviewSubmit', () => {
         expect(
             within(section).getByRole('link', { name: /Edit/ })
         ).toHaveAttribute('href', `/submissions/ilos/${CONTRACT_ID}/edit/type`)
+    })
+
+    it('shows the date added for each document, using the draft save date before submission', async () => {
+        renderPage({
+            contract: mockILOSContract(
+                {},
+                {
+                    ilosDocuments: [
+                        {
+                            __typename: 'GenericDocument',
+                            id: 'ilos-doc-1',
+                            name: 'ilos-cost-report.pdf',
+                            s3URL: 's3://bucketname/key/ilos-cost-report.pdf',
+                            sha256: 'fakesha',
+                            dateAdded: new Date('2026-11-30T18:00:00Z'),
+                        },
+                        {
+                            __typename: 'GenericDocument',
+                            id: 'ilos-doc-2',
+                            name: 'ilos-exhibits.xlsx',
+                            s3URL: 's3://bucketname/key/ilos-exhibits.xlsx',
+                            sha256: 'fakesha2',
+                            dateAdded: null,
+                        },
+                    ],
+                }
+            ),
+        })
+        await screen.findByTestId('ilos-review-submit')
+
+        const table = screen.getByRole('table', {
+            name: /ILOS actuarial report/,
+        })
+        const savedRow = (
+            await within(table).findByText('ilos-cost-report.pdf')
+        ).closest('tr') as HTMLElement
+        expect(savedRow).toHaveTextContent('11/30/2026')
+
+        const draftRow = within(table)
+            .getByText('ilos-exhibits.xlsx')
+            .closest('tr') as HTMLElement
+        expect(draftRow).toHaveTextContent('12/01/2026')
+        expect(draftRow).not.toHaveTextContent('N/A')
     })
 
     it('does not show an associated rate certification section', async () => {
