@@ -186,6 +186,17 @@ void describe('AppApiStack compatibility', () => {
                 serviceName: 'app-api',
             })
             const template = Template.fromStack(stack)
+            template.hasResourceProperties('AWS::Lambda::Function', {
+                FunctionName: `app-api-${stage}-cdk-graphql`,
+                Environment: {
+                    Variables: {
+                        SDP_API_SECRET_NAME:
+                            stage === 'dev'
+                                ? 'sdp-api-credentials-dev-cdk' // pragma: allowlist secret
+                                : Match.absent(),
+                    },
+                },
+            })
             const apiId = logicalId(stack, stack.apiGateway)
             const graphqlId = Object.keys(
                 template.findResources('AWS::ApiGateway::Resource', {

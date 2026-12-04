@@ -109,6 +109,7 @@ Each App API stack still owns its REST API, stage, WAF association, and stage-sp
 - **Deploy:** The manual Dev workflow provisions `sdp-api-credentials-dev-cdk`. Promote (CDK) provisions `sdp-api-credentials-<stage>-cdk` for Dev, Val, QA, and Prod.
 - **Store:** In Secrets Manager, open the stage's secret and choose **Retrieve secret value → Edit**. Replace `{}` with the JSON below, using the values issued for that stage. Enter real values only in Secrets Manager.
 - **Retrieve:** Authorized backend roles can read their stage's secret. PR review App API roles have read-only access to the shared Dev secret; they get no per-PR secret.
+- **Runtime configuration:** The Dev App API GraphQL Lambda receives the secret name in `SDP_API_SECRET_NAME` for runtime lookup.
 
 ```json
 {

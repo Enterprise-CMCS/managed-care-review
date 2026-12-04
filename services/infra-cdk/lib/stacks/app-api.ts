@@ -553,7 +553,12 @@ export class AppApiStack extends BaseStack {
             {
                 timeout: Duration.seconds(30), // Extended timeout for GraphQL operations
                 memorySize: 1024,
-                environment,
+                environment: {
+                    ...environment,
+                    ...(this.stage === 'dev' && {
+                        SDP_API_SECRET_NAME: 'sdp-api-credentials-dev-cdk', // pragma: allowlist secret
+                    }),
+                },
                 role,
                 vpc: this.vpc,
                 vpcSubnets: {
