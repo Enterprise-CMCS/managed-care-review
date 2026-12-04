@@ -1143,11 +1143,18 @@ describe('unlockContract', () => {
                         context: { user: mockUser() },
                         s3Client: mockS3,
                     })
-                    const expectedEBFields = mockEBContractFormData()
+                    const { ebContractorID, ...ebAnswers } =
+                        mockEBContractFormData()
+                    const expectedEBFields = {
+                        ...ebAnswers,
+                        ebContractor: expect.objectContaining({
+                            id: ebContractorID,
+                        }),
+                    }
                     const draft = await createAndUpdateTestEBContract(
                         stateServer,
                         'FL',
-                        expectedEBFields
+                        mockEBContractFormData()
                     )
                     const submitted = await submitTestContract(
                         stateServer,

@@ -36,7 +36,7 @@ describe('ILOSSubmissionForm', () => {
                         fetchContractWithQuestionsMockSuccess({
                             contract: mockContract,
                         }),
-                        // The ILOS actuarial report, Contacts and Review and submit pages each fetch the draft
+                        // The ILOS actuarial report page, Associated rate certifications and Contacts each fetch the draft
                         fetchContractMockSuccess({ contract: mockContract }),
                         fetchContractMockSuccess({ contract: mockContract }),
                         fetchContractMockSuccess({ contract: mockContract }),

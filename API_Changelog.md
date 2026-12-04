@@ -10,9 +10,9 @@
     - Results are ordered by name, then ID.
     - Available to authenticated users, including State users, and OAuth clients with the `client_credentials` grant.
     - Returns `FORBIDDEN` for OAuth clients without read access and `INTERNAL_SERVER_ERROR` if the database lookup fails.
-- Nullable `ebContractorID` String field added to `ContractFormData` and `ContractDraftRevisionFormDataInput` to store the selected Enrollment Broker contractor ID.
-    - Returned in contract revision form data and preserved through submission, unlock, and resubmission.
-- Nullable, read-only `ebContractor: EBContractor` added to `ContractFormData`, returning details for the selected contractor alongside its ID. It is included in contract reads, excluded from draft mutation inputs, and ignored by revision diffs; selection changes are tracked through `ebContractorID`.
+- Nullable `ebContractorID` String field added to `ContractDraftRevisionFormDataInput` to save the selected Enrollment Broker contractor. Contract reads expose the ID only as `formData.ebContractor.id`.
+    - The selected contractor is preserved through submission, unlock, and resubmission.
+- Nullable, read-only `ebContractor: EBContractor` added to `ContractFormData`, returning the selected contractor’s ID, name, and deprecation status. It is included in contract reads, excluded from draft mutation inputs, and ignored by revision diffs; selection changes are tracked through `ebContractorID`.
 
 #### Updated
 - `updateContractDraftRevision` validates non-null `ebContractorID` values against the contractor table.

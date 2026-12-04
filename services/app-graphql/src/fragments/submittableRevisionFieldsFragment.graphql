@@ -95,7 +95,6 @@ fragment submittableRevisionsFieldsFragment on SubmittableRevision {
             ebPreviousAmendmentInMCReview
             ebAmendmentNumber
             ebStateContractIdentifier
-            ebContractorID
             ebContractor {
                 id
                 name
