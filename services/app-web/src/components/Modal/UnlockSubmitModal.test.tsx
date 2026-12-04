@@ -10,6 +10,11 @@ import {
 import { UnlockSubmitModal } from './UnlockSubmitModal'
 import { renderWithProviders } from '../../testHelpers'
 import { Location } from 'react-router-dom'
+import { ApolloClient } from '@apollo/client'
+import {
+    FetchContractDocument,
+    FetchContractWithQuestionsDocument,
+} from '../../gen/gqlClient'
 import {
     submitContractMockError,
     submitContractMockSuccess,
@@ -34,7 +39,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="SUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -64,7 +68,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="SUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -95,24 +98,34 @@ describe('UnlockSubmitModal', () => {
             )
 
             await waitFor(() =>
-                expect(testLocation.pathname).toBe(`/dashboard/submissions`)
+                expect(testLocation.pathname).toBe(
+                    `/submissions/health-plan/${mockContractPackageDraft().id}`
+                )
             )
-
             await waitFor(() =>
                 expect(testLocation.search).toBe(
-                    `?justSubmitted=Test-Submission&contractType=HEALTH_PLAN&id=${mockContractPackageDraft().id}`
+                    '?showTempSubmissionSuccessBanner=true'
                 )
             )
         })
-        it('redirects if submission succeeds, but failed sending emails', async () => {
+        it('refetches the contract, then redirects if submission succeeds, but failed sending emails', async () => {
             let testLocation: Location
+            // Record where the user is when the refetch runs, it must happen before the redirect
+            let pathnameAtRefetch: string | undefined
+            const refetchSpy = vi
+                .spyOn(ApolloClient.prototype, 'refetchQueries')
+                .mockImplementation(() => {
+                    pathnameAtRefetch = testLocation.pathname
+                    return Promise.resolve([]) as unknown as ReturnType<
+                        ApolloClient['refetchQueries']
+                    >
+                })
             const modalRef = createRef<ModalRef>()
             const handleOpen = () =>
                 modalRef.current?.toggleModal(undefined, true)
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="SUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -147,13 +160,25 @@ describe('UnlockSubmitModal', () => {
             )
 
             await waitFor(() =>
-                expect(testLocation.pathname).toBe(`/dashboard/submissions`)
+                expect(testLocation.pathname).toBe(
+                    `/submissions/health-plan/${mockContractPackageDraft().id}`
+                )
             )
             await waitFor(() =>
                 expect(testLocation.search).toBe(
-                    `?justSubmitted=Test-Submission`
+                    '?showTempSubmissionSuccessBanner=true'
                 )
             )
+            expect(refetchSpy).toHaveBeenCalledWith({
+                include: [
+                    FetchContractDocument,
+                    FetchContractWithQuestionsDocument,
+                ],
+            })
+            expect(pathnameAtRefetch).toBe(
+                `submissions/${mockContractPackageDraft().id}/review-and-submit`
+            )
+            refetchSpy.mockRestore()
         })
         it('displays modal alert banner error if submit api request fails', async () => {
             const modalRef = createRef<ModalRef>()
@@ -162,7 +187,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="SUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -207,7 +231,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="SUBMIT_CHIP_ONLY"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -236,7 +259,7 @@ describe('UnlockSubmitModal', () => {
             ).toHaveTextContent('Submit')
         })
 
-        it('redirects to dashboard if CHIP-only submission succeeds', async () => {
+        it('redirects to submission summary if CHIP-only submission succeeds', async () => {
             let testLocation: Location
             const modalRef = createRef<ModalRef>()
             const handleOpen = () =>
@@ -244,7 +267,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="SUBMIT_CHIP_ONLY"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -275,12 +297,13 @@ describe('UnlockSubmitModal', () => {
             )
 
             await waitFor(() =>
-                expect(testLocation.pathname).toBe(`/dashboard/submissions`)
+                expect(testLocation.pathname).toBe(
+                    `/submissions/health-plan/${mockContractPackageDraft().id}`
+                )
             )
-
             await waitFor(() =>
                 expect(testLocation.search).toBe(
-                    `?justSubmitted=Test-Submission&contractType=HEALTH_PLAN&id=${mockContractPackageDraft().id}`
+                    '?showTempSubmissionSuccessBanner=true'
                 )
             )
         })
@@ -294,7 +317,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="RESUBMIT_CHIP_ONLY"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -329,7 +351,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="RESUBMIT_CHIP_ONLY"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -598,7 +619,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="RESUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -635,7 +655,6 @@ describe('UnlockSubmitModal', () => {
                     submissionData={mockContractPackageDraft({
                         contractSubmissionType: 'EQRO',
                     })}
-                    submissionName="Test-Submission"
                     modalType="RESUBMIT_EQRO_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -669,7 +688,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="RESUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -697,7 +715,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="RESUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -774,7 +791,6 @@ describe('UnlockSubmitModal', () => {
             renderWithProviders(
                 <UnlockSubmitModal
                     submissionData={mockContractPackageDraft()}
-                    submissionName="Test-Submission"
                     modalType="RESUBMIT_CONTRACT"
                     modalRef={modalRef}
                     setIsSubmitting={mockSetIsSubmitting}
@@ -818,14 +834,11 @@ describe('UnlockSubmitModal', () => {
             )
 
             await waitFor(() =>
-                expect(testLocation.pathname).toBe(`/dashboard/submissions`)
-            )
-
-            await waitFor(() =>
-                expect(testLocation.search).toBe(
-                    `?justSubmitted=Test-Submission&contractType=HEALTH_PLAN&id=${mockContractPackageDraft().id}`
+                expect(testLocation.pathname).toBe(
+                    `/submissions/health-plan/${mockContractPackageDraft().id}`
                 )
             )
+            await waitFor(() => expect(testLocation.search).toBe(''))
         })
     })
 })
