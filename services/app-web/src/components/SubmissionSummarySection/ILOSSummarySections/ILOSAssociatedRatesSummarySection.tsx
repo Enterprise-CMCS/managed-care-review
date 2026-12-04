@@ -92,9 +92,10 @@ export const ILOSAssociatedRatesSummarySection = ({
         ...(getVisibleLatestRateRevisions(contract, isEditing) ?? []).map(
             (rateRevision): PositionedRate => ({
                 kind: 'LINKED',
-                position:
-                    linkedRatePositions.get(rateRevision.rateID) ??
-                    Number.MAX_SAFE_INTEGER,
+                position: isEditing
+                    ? (linkedRatePositions.get(rateRevision.rateID) ??
+                      Number.MAX_SAFE_INTEGER)
+                    : (rateRevision.ratePosition ?? Number.MAX_SAFE_INTEGER),
                 rateRevision,
             })
         ),
