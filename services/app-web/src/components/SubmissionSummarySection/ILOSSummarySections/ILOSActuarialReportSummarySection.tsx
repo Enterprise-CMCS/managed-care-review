@@ -2,7 +2,6 @@ import React from 'react'
 import { getVisibleLatestContractFormData } from '@mc-review/submissions'
 import { Contract, UnlockedContract } from '../../../gen/gqlClient'
 import { DataDetail } from '../../DataDetail'
-import { DocumentHeader } from '../../DocumentHeader/DocumentHeader'
 import { SectionCard } from '../../SectionCard'
 import { SectionHeader } from '../../SectionHeader'
 import { GenericErrorPage } from '../../../pages/Errors/GenericErrorPage'
@@ -66,13 +65,10 @@ export const ILOSActuarialReportSummarySection = ({
                     children={programNames}
                 />
             </dl>
-            {/* ILOS documents are not zipped by the API yet, so no download link */}
-            <DocumentHeader
+            <SectionHeader
                 header="Uploaded documents"
-                type="CONTRACT"
-                documentZipPackages={undefined}
-                documentCount={documents.length}
-                renderZipLink={false}
+                headingLevel="h3"
+                hideBorderBottom
             />
             <UploadedDocumentsTable
                 documents={documents}

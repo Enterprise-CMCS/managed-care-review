@@ -169,7 +169,7 @@ const modalValueDictionary: Record<ModalTypes, ModalValueType> = {
     },
 } satisfies Record<ModalTypes, ModalValueType>
 
-const SUBMIT_CONTRACT_MODAL_TYPES: ModalTypes[] = [
+const CONTRACT_SUBMIT_AND_RESUBMIT_MODAL_TYPES: ModalTypes[] = [
     'SUBMIT_CONTRACT',
     'SUBMIT_CHIP_ONLY',
     'SUBMIT_EQRO_CONTRACT',
@@ -339,7 +339,7 @@ export const UnlockSubmitModal = ({
         } else {
             modalRef.current?.toggleModal(undefined, false)
             if (
-                SUBMIT_CONTRACT_MODAL_TYPES.includes(modalType) &&
+                CONTRACT_SUBMIT_AND_RESUBMIT_MODAL_TYPES.includes(modalType) &&
                 submissionName &&
                 submissionData.__typename === 'Contract'
             ) {
