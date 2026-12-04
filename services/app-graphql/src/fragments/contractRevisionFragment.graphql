@@ -99,6 +99,20 @@ fragment contractRevisionFragment on ContractRevision {
             name
             isDeprecated
         }
+
+        # ILOS submission fields only
+        ilosDocuments {
+            ...genericDocumentFragment
+        }
+        ilosRateDateStart
+        ilosRateDateEnd
+        ilosExternalRates {
+            id
+            rateControlName
+            rateDateStart
+            rateDateEnd
+            position
+        }
     }
 
     documentZipPackages {

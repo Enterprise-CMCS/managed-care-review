@@ -86,6 +86,9 @@ const useContractForm = (contractID?: string): UseContractForm => {
             contractType,
             contractSubmissionType,
             managedCareEntities,
+            ilosRateDateStart,
+            ilosRateDateEnd,
+            ilosDocuments,
         } = input
         try {
             const createResult = await createFormData({
@@ -99,6 +102,10 @@ const useContractForm = (contractID?: string): UseContractForm => {
                         contractType,
                         contractSubmissionType,
                         managedCareEntities,
+                        // ILOS only; the API requires these on create for ILOS
+                        ilosRateDateStart,
+                        ilosRateDateEnd,
+                        ilosDocuments,
                     },
                 },
             })
@@ -134,6 +141,12 @@ const useContractForm = (contractID?: string): UseContractForm => {
         input: UpdateContractDraftRevisionInput
     ): Promise<Contract | Error> => {
         setShowPageErrorMessage(false)
+        // Form pages spread fetched ContractFormData into this input. ilosExternalRates is
+        // output-only, external rates are managed through updateDraftContractRates, so drop
+        // it before sending the mutation.
+        if ('ilosExternalRates' in input.formData) {
+            delete input.formData.ilosExternalRates
+        }
         if (
             input.formData.contractDocuments &&
             input.formData.contractDocuments.length > 0
@@ -148,6 +161,14 @@ const useContractForm = (contractID?: string): UseContractForm => {
         ) {
             input.formData.supportingDocuments = documentsInput(
                 input.formData.supportingDocuments
+            )
+        }
+        if (
+            input.formData.ilosDocuments &&
+            input.formData.ilosDocuments.length > 0
+        ) {
+            input.formData.ilosDocuments = documentsInput(
+                input.formData.ilosDocuments
             )
         }
         if (

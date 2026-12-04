@@ -8,6 +8,7 @@ const ROUTES = [
     'DASHBOARD',
     'DASHBOARD_SUBMISSIONS',
     'DASHBOARD_RATES',
+    'DASHBOARD_ILOS',
     'GRAPHQL_EXPLORER',
     'HELP',
     'CONTACT_US',
@@ -35,6 +36,7 @@ const ROUTES = [
     'SUBMISSIONS_EDIT_TOP_LEVEL',
     'SUBMISSIONS_CONTRACT_DETAILS',
     'SUBMISSIONS_ASSOCIATED_CONTRACTS',
+    'SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS',
     'SUBMISSIONS_RATE_DETAILS',
     'SUBMISSIONS_CONTACTS',
     'SUBMISSIONS_DOCUMENTS',
@@ -64,6 +66,7 @@ const ContractSubmissionTypeRecord = {
     HEALTH_PLAN: 'health-plan',
     EQRO: 'eqro',
     ENROLLMENT_BROKER: 'eb',
+    ILOS: 'ilos',
     SDP: 'sdp'
 } as const
 type ContractSubmissionTypeRecordKeys =
@@ -83,6 +86,7 @@ const RoutesRecord: Record<RouteT, string> = {
     DASHBOARD: '/dashboard',
     DASHBOARD_SUBMISSIONS: '/dashboard/submissions',
     DASHBOARD_RATES: '/dashboard/rate-reviews',
+    DASHBOARD_ILOS: '/dashboard/ilos',
     GRAPHQL_EXPLORER: '/dev/graphql-explorer',
     RESOURCES: '/resources',
     HELP: '/resources/help',
@@ -116,6 +120,8 @@ const RoutesRecord: Record<RouteT, string> = {
         '/submissions/:contractSubmissionType/:id/edit/contract-details',
     SUBMISSIONS_ASSOCIATED_CONTRACTS:
         '/submissions/:contractSubmissionType/:id/edit/associated-contracts',
+    SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS:
+        '/submissions/:contractSubmissionType/:id/edit/associated-rate-certifications',
     SUBMISSIONS_RATE_DETAILS:
         '/submissions/:contractSubmissionType/:id/edit/rate-details',
     SUBMISSIONS_CONTACTS:
@@ -164,6 +170,7 @@ const RoutesRecord: Record<RouteT, string> = {
 // Constants for releated descendant routes
 const DASHBOARD_ROUTES: RouteTWithUnknown[] = [
     'DASHBOARD_RATES',
+    'DASHBOARD_ILOS',
     'DASHBOARD_SUBMISSIONS',
 ]
 
@@ -192,6 +199,13 @@ const EB_SUBMISSION_FORM_ROUTES: RouteTWithUnknown[] = [
     'SUBMISSIONS_REVIEW_SUBMIT',
 ]
 
+const ILOS_SUBMISSION_FORM_ROUTES: RouteTWithUnknown[] = [
+    'SUBMISSIONS_TYPE',
+    'SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS',
+    'SUBMISSIONS_CONTACTS',
+    'SUBMISSIONS_REVIEW_SUBMIT',
+]
+
 const STATE_SUBMISSION_FORM_ROUTES_WITHOUT_SUPPORTING_DOCS: RouteTWithUnknown[] =
     [
         'SUBMISSIONS_TYPE',
@@ -212,6 +226,7 @@ const QUESTION_RESPONSE_SHOW_SIDEBAR_ROUTES: RouteTWithUnknown[] = [
     'SUBMISSIONS_SUMMARY',
     'SUBMISSIONS_TYPE',
     'SUBMISSIONS_CONTRACT_DETAILS',
+    'SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS',
     'SUBMISSIONS_RATE_DETAILS',
     'SUBMISSIONS_CONTACTS',
     'SUBMISSIONS_DOCUMENTS',
@@ -252,6 +267,7 @@ const SUBMISSION_PAGE_HEADING_ROUTES: RouteTWithUnknown[] = [
     'SUBMISSIONS',
     'SUBMISSIONS_TYPE',
     'SUBMISSIONS_CONTRACT_DETAILS',
+    'SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS',
     'SUBMISSIONS_RATE_DETAILS',
     'SUBMISSIONS_CONTACTS',
     'SUBMISSIONS_DOCUMENTS',
@@ -309,6 +325,7 @@ const PageTitlesRecord: Record<RouteT | 'UNKNOWN_ROUTE', string> = {
     CREATE_OAUTH_CLIENT: 'Create OAuth client',
     DASHBOARD: 'Dashboard',
     DASHBOARD_RATES: 'Rate review dashboard',
+    DASHBOARD_ILOS: 'ILOS dashboard',
     DASHBOARD_SUBMISSIONS: 'Dashboard',
     RATES_SUMMARY: 'Rate summary',
     RATES_SUMMARY_QUESTIONS_AND_ANSWERS: 'Q&A',
@@ -323,6 +340,8 @@ const PageTitlesRecord: Record<RouteT | 'UNKNOWN_ROUTE', string> = {
     SUBMISSIONS_TYPE: 'Submission type',
     SUBMISSIONS_CONTRACT_DETAILS: 'Contract details',
     SUBMISSIONS_ASSOCIATED_CONTRACTS: 'Associated contracts',
+    SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS:
+        'Associated rate certifications',
     SUBMISSIONS_RATE_DETAILS: 'Rate details',
     SUBMISSIONS_CONTACTS: 'Contacts',
     SUBMISSIONS_DOCUMENTS: 'Supporting documents',
@@ -360,6 +379,7 @@ const PageHeadingsRecord: Partial<Record<RouteTWithUnknown, string>> = {
     ROOT: 'Submissions dashboard',
     DASHBOARD_SUBMISSIONS: '',
     DASHBOARD_RATES: '',
+    DASHBOARD_ILOS: '',
     SUBMISSIONS_NEW: '',
     SUBMISSIONS_NEW_SUBMISSION_FORM: '',
     MCR_SETTINGS: PageTitlesRecord.MCR_SETTINGS,
@@ -380,6 +400,7 @@ export {
     STATE_SUBMISSION_SUMMARY_ROUTES,
     EQRO_SUBMISSION_FORM_ROUTES,
     EB_SUBMISSION_FORM_ROUTES,
+    ILOS_SUBMISSION_FORM_ROUTES,
     QUESTION_RESPONSE_SHOW_SIDEBAR_ROUTES,
     DASHBOARD_ROUTES,
     CMS_WORKFLOW_FORM_ROUTES,

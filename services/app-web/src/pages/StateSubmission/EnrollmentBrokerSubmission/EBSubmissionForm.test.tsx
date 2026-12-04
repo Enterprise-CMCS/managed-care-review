@@ -5,7 +5,7 @@ import {
     fetchContractWithQuestionsMockSuccess,
     fetchContractMockSuccess,
 } from '@mc-review/mocks'
-import { act, screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { NavigateFunction, Routes, Route } from 'react-router-dom'
 import { renderWithProviders } from '../../../testHelpers'
 import { SubmissionSideNav } from '../../SubmissionSideNav'
@@ -52,23 +52,24 @@ describe('EBSubmissionForm', () => {
         ).toBeInTheDocument()
         expect(screen.getByTestId('contractDetails')).toBeInTheDocument()
 
-        await act(async () => {
-            await testNavigate('/submissions/eb/12/edit/associated-contracts')
-        })
+        await waitFor(() =>
+            testNavigate('/submissions/eb/12/edit/associated-contracts')
+        )
         expect(
             await screen.findByTestId('associatedContracts')
         ).toBeInTheDocument()
 
-        await act(async () => {
-            await testNavigate('/submissions/eb/12/edit/contacts')
-        })
+        await waitFor(() => testNavigate('/submissions/eb/12/edit/contacts'))
         expect(
             await screen.findByRole('heading', { name: 'State contacts' })
         ).toBeInTheDocument()
 
-        await act(async () => {
-            await testNavigate('/submissions/eb/12/edit/review-and-submit')
-        })
-        expect(await screen.findByText('Review and submit')).toBeInTheDocument()
+        await waitFor(() =>
+            testNavigate('/submissions/eb/12/edit/review-and-submit')
+        )
+        // The Contacts step indicator also has the text "Review and submit", so wait for the page heading
+        expect(
+            await screen.findByRole('heading', { name: 'Review and submit' })
+        ).toBeInTheDocument()
     })
 })
