@@ -20,7 +20,7 @@
     },
     "dependencies": {
         "@apollo/client": "^4.1.7",
-        "@apollo/server": "^5.5.2",
+        "@apollo/server": "^5.5.3",
         "@as-integrations/aws-lambda": "^4.0.1",
         "@aws-sdk/client-cognito-identity-provider": "^3.1181.0",
         "@aws-sdk/client-lambda": "^3.1181.0",
