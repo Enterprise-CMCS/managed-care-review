@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import {
     fetchCurrentUserMock,
     mockContractPackageSubmitted,
@@ -18,6 +18,7 @@ describe('ILOSAssociatedRatesSummarySection', () => {
             <ILOSAssociatedRatesSummarySection
                 contract={contract}
                 isStateUser={false}
+                submissionName="MCR-ILOS-MN-0005"
             />,
             {
                 apolloProvider: {
@@ -31,7 +32,14 @@ describe('ILOSAssociatedRatesSummarySection', () => {
             }
         )
 
-        const linkedRate = await screen.findByTestId('ilos-linked-rate')
+        // Linked rates are drawn by RateDetailsSummarySection, one card per revision
+        const linkedRate = await waitFor(() => {
+            const card = document.getElementById(
+                `rate-details-${rateRevision.id}`
+            )
+            expect(card).toBeInTheDocument()
+            return card as HTMLElement
+        })
         const titleLink = await within(linkedRate).findByRole('link', {
             name: rateRevision.formData.rateCertificationName ?? '',
         })

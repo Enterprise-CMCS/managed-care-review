@@ -59,6 +59,8 @@ export type RateDetailsSummarySectionProps = {
     onDocumentError?: (error: true) => void
     explainMissingData?: boolean
     revisionDiff?: RevisionDiffFragmentFragment // present only on the latest resubmission when tags should display
+    headerText?: string // Section heading, defaults to 'Rate details'
+    additionalRates?: React.ReactNode // Rates kept outside MC-Review (ILOS external rates), shown after the rates above
 }
 
 export type SharedRateCertDisplay = {
@@ -82,6 +84,8 @@ export const RateDetailsSummarySection = ({
     onDocumentError,
     explainMissingData,
     revisionDiff,
+    headerText = 'Rate details',
+    additionalRates,
 }: RateDetailsSummarySectionProps): React.ReactElement => {
     const { loggedInUser } = useAuth()
     const { revisionVersion } = useParams()
@@ -249,7 +253,7 @@ export const RateDetailsSummarySection = ({
     return (
         <SectionCard id="rateDetails" className={styles.summarySection}>
             <SectionHeader
-                header="Rate details"
+                header={headerText}
                 editNavigateTo={editNavigateTo}
                 hideBorderTop
                 hideBorderBottom
@@ -659,9 +663,11 @@ export const RateDetailsSummarySection = ({
                           </SectionCard>
                       )
                   })
-                : (isSubmitted || isStateUser) && (
+                : !additionalRates &&
+                  (isSubmitted || isStateUser) && (
                       <DataDetailMissingField requiredText={noRatesMessage()} />
                   )}
+            {additionalRates}
             {withdrawnRateRevisions.length > 0 &&
                 withdrawnRateRevisions.map((rateRev) => (
                     <SectionCard

@@ -4,7 +4,6 @@ import { hasCMSUserPermissions } from '@mc-review/helpers'
 import {
     getVisibleLatestContractFormData,
     getVisibleLatestRateRevisions,
-    RateRevisionWithIsLinked,
 } from '@mc-review/submissions'
 import {
     Contract,
@@ -12,27 +11,19 @@ import {
     UnlockedContract,
 } from '../../../gen/gqlClient'
 import { useAuth } from '../../../contexts/AuthContext'
-import { DataDetail, DataDetailMissingField } from '../../DataDetail'
+import { DataDetail } from '../../DataDetail'
 import { MultiColumnGrid } from '../../MultiColumnGrid'
 import { SectionCard } from '../../SectionCard'
-import { SectionHeader } from '../../SectionHeader'
-import { ILOSLinkedRateDetails } from './ILOSLinkedRateDetails'
+import { RateDetailsSummarySection } from '../RateDetailsSummarySection'
 import styles from '../SubmissionSummarySection.module.scss'
 
 export type ILOSAssociatedRatesSummarySectionProps = {
     contract: Contract | UnlockedContract
     isStateUser: boolean
+    submissionName: string
     editNavigateTo?: string
     explainMissingData?: boolean
 }
-
-type PositionedRate =
-    | {
-          kind: 'LINKED'
-          position: number
-          rateRevision: RateRevisionWithIsLinked
-      }
-    | { kind: 'EXTERNAL'; position: number; externalRate: IlosExternalRate }
 
 // e.g. "07/01/2023 - 06/30/2024"
 const formatRatingPeriod = (rate: IlosExternalRate): string | undefined =>
@@ -54,19 +45,11 @@ const externalRateTitle = (
 
 /**
  * Associated rate certifications section for ILOS.
- *
- * Shows every rate on the ILOS submission in the order the state entered them:
- * - Rates associated from MC-Review: the same details and documents shown for
- *   a rate on a health plan submission (see ILOSLinkedRateDetails)
- * - Rates outside MC-Review (external rates): a generated title, the control
- *   name and the rating period the state entered
- *
- * Linked rate titles link to the rate summary for CMS users only, since state
- * users have no access to rate summaries. External rate titles never link.
  */
 export const ILOSAssociatedRatesSummarySection = ({
     contract,
     isStateUser,
+    submissionName,
     editNavigateTo,
     explainMissingData,
 }: ILOSAssociatedRatesSummarySectionProps): React.ReactElement => {
@@ -78,70 +61,39 @@ export const ILOSAssociatedRatesSummarySection = ({
 
     const formData = getVisibleLatestContractFormData(contract, isStateUser)
 
-    // The draft knows each linked rate's place in the list. A linked rate
-    // without a position goes after the positioned rates.
-    const linkedRatePositions = new Map(
-        (contract.draftRates ?? []).map((rate) => [
-            rate.id,
-            rate.ratePosition ?? Number.MAX_SAFE_INTEGER,
-        ])
+    // The draft knows each linked rate's place in the list; a submitted
+    // revision carries its own. A rate without a position goes last.
+    const draftRatePositions = new Map(
+        (contract.draftRates ?? []).map((rate) => [rate.id, rate.ratePosition])
+    )
+    const linkedRateRevisions = [
+        ...(getVisibleLatestRateRevisions(contract, isEditing) ?? []),
+    ].sort((a, b) => {
+        const position = (rateRevision: typeof a) =>
+            (isEditing
+                ? draftRatePositions.get(rateRevision.rateID)
+                : rateRevision.ratePosition) ?? Number.MAX_SAFE_INTEGER
+        return position(a) - position(b)
+    })
+
+    const externalRates = [...(formData?.ilosExternalRates ?? [])].sort(
+        (a, b) => a.position - b.position
     )
 
-    const rates: PositionedRate[] = [
-        ...(getVisibleLatestRateRevisions(contract, isEditing) ?? []).map(
-            (rateRevision): PositionedRate => ({
-                kind: 'LINKED',
-                position: isEditing
-                    ? (linkedRatePositions.get(rateRevision.rateID) ??
-                      Number.MAX_SAFE_INTEGER)
-                    : (rateRevision.ratePosition ?? Number.MAX_SAFE_INTEGER),
-                rateRevision,
-            })
-        ),
-        ...(formData?.ilosExternalRates ?? []).map(
-            (externalRate): PositionedRate => ({
-                kind: 'EXTERNAL',
-                position: externalRate.position,
-                externalRate,
-            })
-        ),
-    ].sort((a, b) => a.position - b.position)
-
-    return (
-        <SectionCard id="rateDetails" className={styles.summarySection}>
-            <SectionHeader
-                header="Associated rate certifications"
-                editNavigateTo={editNavigateTo}
-                hideBorderTop
-                headingLevel="h2"
-            />
-            {rates.length === 0 && explainMissingData && (
-                <DataDetailMissingField requiredText="You must add a rate certification before you can submit." />
-            )}
-            {rates.map((rate, index) =>
-                rate.kind === 'LINKED' ? (
-                    <ILOSLinkedRateDetails
-                        key={rate.rateRevision.id}
-                        rateRevision={rate.rateRevision}
-                        statePrograms={contract.state.programs}
-                        linkTitle={isCMSUser}
-                        // Same rule as health plan rates: the zip link shows on
-                        // the current submitted version, never while editing
-                        renderZipLink={
-                            (isSubmitted || isCMSUser) && !editNavigateTo
-                        }
-                    />
-                ) : (
+    const externalRateCards =
+        externalRates.length > 0 ? (
+            <>
+                {externalRates.map((externalRate, index) => (
                     <SectionCard
-                        id={`ilos-external-rate-${rate.externalRate.id}`}
-                        key={rate.externalRate.id}
+                        id={`ilos-external-rate-${externalRate.id}`}
+                        key={externalRate.id}
                         data-testid="ilos-external-rate"
                     >
                         <div className={styles.rateNameContainer}>
                             <h3 className={styles.rateName}>
                                 {externalRateTitle(
                                     contract.stateCode,
-                                    rate.externalRate
+                                    externalRate
                                 )}
                             </h3>
                         </div>
@@ -151,7 +103,7 @@ export const ILOSAssociatedRatesSummarySection = ({
                                     id={`rateControlName-${index}`}
                                     label="Control name"
                                     children={
-                                        rate.externalRate.rateControlName ||
+                                        externalRate.rateControlName ||
                                         'Not provided'
                                     }
                                 />
@@ -159,15 +111,25 @@ export const ILOSAssociatedRatesSummarySection = ({
                                     id={`externalRatingPeriod-${index}`}
                                     label="Rating period"
                                     explainMissingData={explainMissingData}
-                                    children={formatRatingPeriod(
-                                        rate.externalRate
-                                    )}
+                                    children={formatRatingPeriod(externalRate)}
                                 />
                             </MultiColumnGrid>
                         </dl>
                     </SectionCard>
-                )
-            )}
-        </SectionCard>
+                ))}
+            </>
+        ) : undefined
+
+    return (
+        <RateDetailsSummarySection
+            contract={contract}
+            rateRevisions={linkedRateRevisions}
+            headerText="Associated rate certifications"
+            submissionName={submissionName}
+            statePrograms={contract.state.programs}
+            editNavigateTo={editNavigateTo}
+            explainMissingData={explainMissingData}
+            additionalRates={externalRateCards}
+        />
     )
 }

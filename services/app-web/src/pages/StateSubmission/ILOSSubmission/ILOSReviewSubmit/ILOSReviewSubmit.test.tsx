@@ -39,6 +39,8 @@ const mockILOSFormData = (
             },
         ],
         ilosExternalRates: [],
+        // The ILOS form never asks the D-SNP question
+        dsnpContract: null,
         ...overrides,
     })
 
@@ -251,7 +253,11 @@ describe('ILOSReviewSubmit', () => {
             })
         ).toBeInTheDocument()
 
-        const linkedRate = within(section).getByTestId('ilos-linked-rate')
+        // Linked rates are drawn by RateDetailsSummarySection, as on health plan pages
+        const linkedRate = document.getElementById(
+            'rate-details-linked-rate-revision-id'
+        ) as HTMLElement
+        expect(section).toContainElement(linkedRate)
         expect(
             within(linkedRate).getByRole('heading', {
                 level: 3,
@@ -286,7 +292,7 @@ describe('ILOSReviewSubmit', () => {
             await within(supportingTable).findByText('rateSupporting1')
         ).toBeInTheDocument()
         expect(
-            within(supportingTable).getAllByText('Rate supporting').length
+            within(supportingTable).getAllByText('Rate-supporting').length
         ).toBeGreaterThan(0)
 
         // Same fields as a rate on a health plan submission
@@ -438,7 +444,7 @@ describe('ILOSReviewSubmit', () => {
         ).toBeInTheDocument()
     })
 
-    it('lists linked and external rates in the order the state entered them', async () => {
+    it('lists linked rates, then external rates, each in the order the state entered them', async () => {
         const linkedRate = { ...mockLinkedRate(), ratePosition: 1 }
         renderPage({
             contract: mockILOSContract(
@@ -471,12 +477,14 @@ describe('ILOSReviewSubmit', () => {
         // Each rate card's title is the first heading in the card
         const titles = Array.from(
             section.querySelectorAll(
-                '[data-testid="ilos-linked-rate"], [data-testid="ilos-external-rate"]'
+                '[id^="rate-details-"], [data-testid="ilos-external-rate"]'
             )
         ).map((card) => card.querySelector('h3')?.textContent)
+        // RateDetailsSummarySection draws all linked rates before the external
+        // rates, so the two kinds can't be mixed together
         expect(titles).toEqual([
-            'MCR-MN-20240101-20241231-EXTERNAL',
             'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
+            'MCR-MN-20240101-20241231-EXTERNAL',
             'MCR-MN-20250101-20251231-EXTERNAL',
         ])
     })
@@ -492,7 +500,8 @@ describe('ILOSReviewSubmit', () => {
 
         const section = document.getElementById('rateDetails') as HTMLElement
         expect(section).toHaveTextContent(
-            'You must add a rate certification before you can submit.'
+            // Health plan wording from RateDetailsSummarySection
+            'You must add a rate certification before you can resubmit.'
         )
     })
 
