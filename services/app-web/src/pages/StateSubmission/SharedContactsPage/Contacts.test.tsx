@@ -850,10 +850,20 @@ describe('Contacts', () => {
 
         it('saves the contacts and continues to Review and submit', async () => {
             const contract = ilosDraft()
+            const saveResult = vi.fn(() => ({
+                data: {
+                    updateContractDraftRevision: { contract },
+                },
+            }))
             let testLocation: Location | undefined
             renderIlosContacts({
                 contract,
-                extraMocks: [updateIlosContactsMock(contract, 'Ada')],
+                extraMocks: [
+                    {
+                        ...updateIlosContactsMock(contract, 'Ada'),
+                        result: saveResult,
+                    },
+                ],
                 onLocation: (location) => (testLocation = location),
             })
             await screen.findByTestId('state-contacts')
@@ -867,6 +877,24 @@ describe('Contacts', () => {
                 expect(testLocation?.pathname).toBe(
                     '/submissions/ilos/15/edit/review-and-submit'
                 )
+            )
+            expect(saveResult).toHaveBeenCalledTimes(1)
+            expect(saveResult).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    input: expect.objectContaining({
+                        contractID: contract.id,
+                        formData: expect.objectContaining({
+                            stateContacts: [
+                                expect.objectContaining({
+                                    givenName: 'Ada',
+                                    familyName: 'Lovelace',
+                                    titleRole: 'ILOS program lead',
+                                    email: 'ada.lovelace@state.gov',
+                                }),
+                            ],
+                        }),
+                    }),
+                })
             )
         })
     })
