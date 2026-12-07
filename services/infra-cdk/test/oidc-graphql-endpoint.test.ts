@@ -163,15 +163,16 @@ void describe('AppApiStack compatibility', () => {
         })
     )
 
-    const sdpReviewStage = 'vymcr6128sdpapicon5b445'
-    for (const stage of [
-        'dev',
-        'val',
-        'qa',
-        'prod',
-        'oidc-review',
-        sdpReviewStage,
-    ]) {
+    const sdpCredentialStages = {
+        dev: 'dev',
+        val: 'val',
+        qa: 'qa',
+        prod: 'prod',
+        'oidc-review': 'dev',
+    }
+    for (const [stage, sdpCredentialStage] of Object.entries(
+        sdpCredentialStages
+    )) {
         void it(`retains existing auth, WAF and logging in ${stage} without IDM config`, () => {
             process.env.VPC_ID = 'vpc-00000000'
             process.env.CDK_DEFAULT_ACCOUNT = '123456789012'
@@ -198,10 +199,7 @@ void describe('AppApiStack compatibility', () => {
                 FunctionName: `app-api-${stage}-cdk-graphql`,
                 Environment: {
                     Variables: {
-                        SDP_API_SECRET_NAME:
-                            stage === 'dev' || stage === sdpReviewStage
-                                ? 'sdp-api-credentials-dev-cdk' // pragma: allowlist secret
-                                : Match.absent(),
+                        SDP_API_SECRET_NAME: `sdp-api-credentials-${sdpCredentialStage}-cdk`, // pragma: allowlist secret
                     },
                 },
             })

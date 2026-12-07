@@ -585,8 +585,9 @@ async function initializeGQLHandler(): Promise<Handler> {
     const generateDocZip =
         authMode === 'LOCAL' ? localGenerateDocumentZip : generateDocumentZip
     const documentZip = documentZipService(store, generateDocZip)
+
+    // Configure SDP API client
     const sdpApi = configureSdpApi({
-        stage: stageName,
         region,
         secretName: process.env.SDP_API_SECRET_NAME,
     })

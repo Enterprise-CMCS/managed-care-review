@@ -545,6 +545,8 @@ export class AppApiStack extends BaseStack {
             }
         )
 
+        const sdpCredentialStage = isReview ? 'dev' : this.stage
+
         // Create GraphQL function with VPC and layers
         this.graphqlFunction = this.createLambdaFunction(
             'graphql',
@@ -555,11 +557,7 @@ export class AppApiStack extends BaseStack {
                 memorySize: 1024,
                 environment: {
                     ...environment,
-                    // Temporary MCR-6128 review access. Remove before merging.
-                    ...((this.stage === 'dev' ||
-                        this.stage === 'vymcr6128sdpapicon5b445') && {
-                        SDP_API_SECRET_NAME: 'sdp-api-credentials-dev-cdk', // pragma: allowlist secret
-                    }),
+                    SDP_API_SECRET_NAME: `sdp-api-credentials-${sdpCredentialStage}-cdk`, // pragma: allowlist secret
                 },
                 role,
                 vpc: this.vpc,

@@ -27,20 +27,14 @@ type SdpConnection = {
     refreshAt: number
 }
 
-// Temporary exception for the MCR-6128 review deployment. Remove before merging.
-const sdpEnabledForStage = (stage: string): boolean =>
-    stage === 'dev' || stage === 'vymcr6128sdpapicon5b445'
-
 function configureSdpApi({
-    stage,
     region,
     secretName,
 }: {
-    stage: string
     region?: string
     secretName?: string
 }): SdpApi | undefined {
-    if (!sdpEnabledForStage(stage) || !secretName) {
+    if (!secretName) {
         return undefined
     }
 

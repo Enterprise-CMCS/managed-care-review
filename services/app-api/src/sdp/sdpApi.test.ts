@@ -2,7 +2,7 @@ import { SecretsManagerClient } from '@aws-sdk/client-secrets-manager'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { configureSdpApi } from './sdpApi'
 
-const config = { stage: 'dev', region: 'us-east-1', secretName: 'sdp-test' }
+const config = { region: 'us-east-1', secretName: 'sdp-test' }
 const credentials = {
     'token-domain': 'https://token.example.test/',
     'api-domain': 'https://api.example.test/',
@@ -22,9 +22,8 @@ describe('SDP API', () => {
         vi.restoreAllMocks()
     })
 
-    it('configures a service only for DEV with a secret name', () => {
-        expect(configureSdpApi({ ...config, stage: 'val' })).toBeUndefined()
-        expect(configureSdpApi({ stage: 'dev' })).toBeUndefined()
+    it('configures the service lazily when a secret name is provided', () => {
+        expect(configureSdpApi({ region: 'us-east-1' })).toBeUndefined()
         expect(configureSdpApi(config)).toBeDefined()
         expect(SecretsManagerClient.prototype.send).not.toHaveBeenCalled()
     })
