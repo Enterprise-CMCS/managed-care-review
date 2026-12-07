@@ -557,7 +557,7 @@ export class AppApiStack extends BaseStack {
                 memorySize: 1024,
                 environment: {
                     ...environment,
-                    SDP_API_SECRET_NAME: `sdp-api-credentials-${sdpCredentialStage}-cdk`, // pragma: allowlist secret
+                    SDP_API_SECRET_NAME: `sdp-api-credentials-${sdpCredentialStage}-cdk`, // allows connection to the environment-specific SDP API credentials
                 },
                 role,
                 vpc: this.vpc,
