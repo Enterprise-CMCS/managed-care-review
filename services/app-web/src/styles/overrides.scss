@@ -49,6 +49,20 @@ html {
     margin-top: 1rem;
 }
 
+// TABLES
+// USWDS 3.14 styles every th as a column header (grey, bold). Row headers keep
+// the data cell look they had before.
+.usa-table tbody th {
+    background-color: white;
+    font-weight: normal;
+    line-height: inherit;
+    text-align: left;
+}
+
+.usa-table--borderless tbody th {
+    border-top: 1px solid #1b1b1b;
+}
+
 // TOOLTIP
 // This can be removed removed when https://github.com/uswds/uswds/issues/4458 is fixed
 .usa-tooltip__body {

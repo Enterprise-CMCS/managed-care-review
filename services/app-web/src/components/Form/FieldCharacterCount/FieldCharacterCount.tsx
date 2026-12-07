@@ -14,13 +14,17 @@ export const FieldCharacterCount = ({
     name,
     onBlur,
     value,
+    'aria-describedby': ariaDescribedBy,
     ...inputProps
 }: TextAreaProps): React.ReactElement => {
     const stringValue = value === undefined ? undefined : String(value)
     const [field, meta] = useField({ name })
     const isRequired = inputProps['aria-required']
     const isOverLimit = (field.value?.length ?? 0) > 1500
-    const showErrorBorder = showError || isOverLimit
+    // CharacterCount renders "You can enter up to 1500 characters" in an
+    // element with this id, without linking it to the textarea.
+    const limitInfoId = `${id}-info`
+    const hintId = ariaDescribedBy ?? (hint ? `${id}-hint` : undefined)
 
     // Latch into onBlur to do any input cleaning
     // Initial use case is to trim away trailing whitespace in email addresses
@@ -34,7 +38,7 @@ export const FieldCharacterCount = ({
     }
 
     return (
-        <FormGroup error={showErrorBorder}>
+        <FormGroup error={showError || isOverLimit}>
             <Label htmlFor={id}>{label}</Label>
             <span className={styles.requiredOptionalText}>
                 {isRequired ? 'Required' : 'Optional'}
@@ -58,12 +62,14 @@ export const FieldCharacterCount = ({
                 name={name}
                 defaultValue={field.value}
                 onChange={field.onChange}
-                aria-describedby={hint ? `${id}-hint` : undefined}
+                aria-describedby={
+                    hintId ? `${hintId} ${limitInfoId}` : limitInfoId
+                }
                 onBlur={customOnBlur}
                 maxLength={1500}
                 isTextArea
                 rows={2}
-                error={showErrorBorder}
+                error={showError}
                 {...inputProps}
                 value={stringValue}
             />

@@ -28,4 +28,33 @@
         margin-right: 0;
         font-size: 1rem;
     }
+
+    // USWDS 3.14 changed the alert layout: the body became a flex column, the
+    // icon is cleared by a left margin on each child, and the gutters shrank.
+    // These rules keep the layout the alerts had before 3.14.
+    [class*='usa-alert'] [class*='usa-alert__body'] {
+        display: block;
+        min-height: 0;
+        max-width: 64rem;
+        padding-left: 2.9166666667rem;
+        padding-right: 1rem;
+
+        @include uswds.at-media('desktop') {
+            padding-left: 4rem;
+            padding-right: 4rem;
+        }
+
+        > * {
+            margin-left: 0;
+        }
+
+        &::before {
+            left: 0.5rem;
+            top: 0.75rem;
+
+            @include uswds.at-media('desktop') {
+                left: 1.5rem;
+            }
+        }
+    }
 }

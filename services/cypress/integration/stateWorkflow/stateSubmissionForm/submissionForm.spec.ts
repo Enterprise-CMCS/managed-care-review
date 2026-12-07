@@ -277,7 +277,7 @@ describe('state user in health plan submission form', () => {
                 })
             cy.findByTestId('file-input-error').should(
                 'have.text',
-                'This is not a valid file type.'
+                'Error: This is not a valid file type.'
             )
         })
     })

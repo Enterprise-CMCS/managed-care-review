@@ -185,7 +185,7 @@ describe('UploadRateResponse', () => {
         dragAndDrop(targetEl, [TEST_PNG_FILE])
 
         expect(
-            await screen.findByText('This is not a valid file type.')
+            await screen.findByText('Error: This is not a valid file type.')
         ).toBeInTheDocument()
 
         expect(continueButton).not.toHaveAttribute('aria-disabled')
