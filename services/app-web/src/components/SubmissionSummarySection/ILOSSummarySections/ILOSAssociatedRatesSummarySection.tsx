@@ -16,8 +16,7 @@ import { DataDetail, DataDetailMissingField } from '../../DataDetail'
 import { MultiColumnGrid } from '../../MultiColumnGrid'
 import { SectionCard } from '../../SectionCard'
 import { SectionHeader } from '../../SectionHeader'
-import { NavLinkWithLogging } from '../../TealiumLogging'
-import { UploadedDocumentsTable } from '../UploadedDocumentsTable'
+import { ILOSLinkedRateDetails } from './ILOSLinkedRateDetails'
 import styles from '../SubmissionSummarySection.module.scss'
 
 export type ILOSAssociatedRatesSummarySectionProps = {
@@ -57,8 +56,8 @@ const externalRateTitle = (
  * Associated rate certifications section for ILOS.
  *
  * Shows every rate on the ILOS submission in the order the state entered them:
- * - Rates associated from MC-Review: the rate certification name and its
- *   rate certification and rate supporting documents
+ * - Rates associated from MC-Review: the same details and documents shown for
+ *   a rate on a health plan submission (see ILOSLinkedRateDetails)
  * - Rates outside MC-Review (external rates): a generated title, the control
  *   name and the rating period the state entered
  *
@@ -108,17 +107,6 @@ export const ILOSAssociatedRatesSummarySection = ({
         ),
     ].sort((a, b) => a.position - b.position)
 
-    const linkedRateTitle = (rateRevision: RateRevisionWithIsLinked) => {
-        const name = rateRevision.formData.rateCertificationName ?? ''
-        return isCMSUser ? (
-            <NavLinkWithLogging to={`/rates/${rateRevision.rateID}`}>
-                {name}
-            </NavLinkWithLogging>
-        ) : (
-            name
-        )
-    }
-
     return (
         <SectionCard id="rateDetails" className={styles.summarySection}>
             <SectionHeader
@@ -132,40 +120,17 @@ export const ILOSAssociatedRatesSummarySection = ({
             )}
             {rates.map((rate, index) =>
                 rate.kind === 'LINKED' ? (
-                    <SectionCard
-                        id={`rate-details-${rate.rateRevision.id}`}
+                    <ILOSLinkedRateDetails
                         key={rate.rateRevision.id}
-                        data-testid="ilos-linked-rate"
-                    >
-                        <div className={styles.rateNameContainer}>
-                            <h3
-                                aria-label={`Rate ID: ${rate.rateRevision.formData.rateCertificationName}`}
-                                className={styles.rateName}
-                            >
-                                {linkedRateTitle(rate.rateRevision)}
-                            </h3>
-                        </div>
-                        <UploadedDocumentsTable
-                            documents={rate.rateRevision.formData.rateDocuments}
-                            caption="Rate certification"
-                            documentCategory="Rate certification"
-                            multipleDocumentsAllowed={false}
-                            isInitialSubmission
-                            previousSubmissionDate={null}
-                            hideDynamicFeedback
-                        />
-                        <UploadedDocumentsTable
-                            documents={
-                                rate.rateRevision.formData.supportingDocuments
-                            }
-                            caption="Rate supporting documents"
-                            documentCategory="Rate supporting"
-                            isSupportingDocuments
-                            isInitialSubmission
-                            previousSubmissionDate={null}
-                            hideDynamicFeedback
-                        />
-                    </SectionCard>
+                        rateRevision={rate.rateRevision}
+                        statePrograms={contract.state.programs}
+                        linkTitle={isCMSUser}
+                        // Same rule as health plan rates: the zip link shows on
+                        // the current submitted version, never while editing
+                        renderZipLink={
+                            (isSubmitted || isCMSUser) && !editNavigateTo
+                        }
+                    />
                 ) : (
                     <SectionCard
                         id={`ilos-external-rate-${rate.externalRate.id}`}

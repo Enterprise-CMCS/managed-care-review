@@ -1,7 +1,9 @@
 import React from 'react'
+import { formatCalendarDate } from '@mc-review/dates'
 import { getVisibleLatestContractFormData } from '@mc-review/submissions'
 import { Contract, UnlockedContract } from '../../../gen/gqlClient'
 import { DataDetail } from '../../DataDetail'
+import { MultiColumnGrid } from '../../MultiColumnGrid'
 import { SectionCard } from '../../SectionCard'
 import { SectionHeader } from '../../SectionHeader'
 import { GenericErrorPage } from '../../../pages/Errors/GenericErrorPage'
@@ -17,7 +19,7 @@ export type ILOSActuarialReportSummarySectionProps = {
 }
 
 // Shows what the state entered on the ILOS actuarial report page:
-// programs the report covers and the uploaded documents.
+// programs the report covers, the ILOS rating period and the uploaded documents.
 export const ILOSActuarialReportSummarySection = ({
     contract,
     isStateUser,
@@ -35,17 +37,15 @@ export const ILOSActuarialReportSummarySection = ({
         formData.programIDs
     )
 
-    // The API sets dateAdded on ILOS documents only at submission. Until then
-    // a document is shown with the date the draft was last saved, which is what
-    // the GenericDocument.dateAdded schema describes for drafts.
-    const draftSavedAt = contract.draftRevision?.updatedAt
-    const documents = formData.ilosDocuments.map((doc) => ({
-        ...doc,
-        dateAdded: doc.dateAdded ?? draftSavedAt,
-    }))
+    // Same format as the external rate rating period, e.g. "07/01/2023 - 06/30/2024"
+    const ratingPeriod =
+        formData.ilosRateDateStart && formData.ilosRateDateEnd
+            ? `${formatCalendarDate(formData.ilosRateDateStart, 'UTC')} - ${formatCalendarDate(formData.ilosRateDateEnd, 'UTC')}`
+            : undefined
 
-    // Dates show for an initial submission, or for a resubmission when there
-    // is a previous submission to compare against
+    // Like the other review and submit pages, documents have no date added
+    // until the submission is sent.
+    const isInitialSubmission = contract.packageSubmissions.length === 1
     const lastSubmittedAt =
         contract.packageSubmissions[0]?.contractRevision.submitInfo?.updatedAt
 
@@ -58,12 +58,20 @@ export const ILOSActuarialReportSummarySection = ({
                 headingLevel="h2"
             />
             <dl>
-                <DataDetail
-                    id="ilosPrograms"
-                    label="Programs this report covers"
-                    explainMissingData={explainMissingData}
-                    children={programNames}
-                />
+                <MultiColumnGrid columns={2}>
+                    <DataDetail
+                        id="ilosPrograms"
+                        label="Programs this report covers"
+                        explainMissingData={explainMissingData}
+                        children={programNames}
+                    />
+                    <DataDetail
+                        id="ilosRatingPeriod"
+                        label="ILOS rating period"
+                        explainMissingData={explainMissingData}
+                        children={ratingPeriod}
+                    />
+                </MultiColumnGrid>
             </dl>
             <SectionHeader
                 header="Uploaded documents"
@@ -71,11 +79,11 @@ export const ILOSActuarialReportSummarySection = ({
                 hideBorderBottom
             />
             <UploadedDocumentsTable
-                documents={documents}
+                documents={formData.ilosDocuments}
                 caption="ILOS actuarial report"
                 documentCategory="Document"
                 previousSubmissionDate={lastSubmittedAt ?? null}
-                isInitialSubmission={contract.packageSubmissions.length <= 1}
+                isInitialSubmission={isInitialSubmission}
                 hideDynamicFeedback={isSubmitted || !isStateUser}
             />
         </SectionCard>

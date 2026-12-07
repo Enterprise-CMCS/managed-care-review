@@ -80,7 +80,6 @@ const mockILOSContract = (
         ...contractOverrides,
     })
     contract.draftRevision!.formData = mockILOSFormData(formDataOverrides)
-    contract.draftRevision!.updatedAt = new Date('2026-12-01T18:00:00Z')
     return contract
 }
 
@@ -174,7 +173,9 @@ describe('ILOSReviewSubmit', () => {
         expect(programs).toHaveTextContent('Programs this report covers')
         expect(programs).toHaveTextContent('SNBC')
         expect(programs).toHaveTextContent('PMAP')
-        expect(section).not.toHaveTextContent('ILOS rating period')
+        expect(
+            within(section).getByTestId('ilosRatingPeriod')
+        ).toHaveTextContent('ILOS rating period01/01/2024 - 12/31/2024')
 
         expect(
             within(section).getByRole('heading', {
@@ -202,7 +203,7 @@ describe('ILOSReviewSubmit', () => {
         ).toHaveAttribute('href', `/submissions/ilos/${CONTRACT_ID}/edit/type`)
     })
 
-    it('shows the date added for each document, using the draft save date before submission', async () => {
+    it('leaves date added blank before submission, like the other review and submit pages', async () => {
         renderPage({
             contract: mockILOSContract(
                 {},
@@ -214,14 +215,6 @@ describe('ILOSReviewSubmit', () => {
                             name: 'ilos-cost-report.pdf',
                             s3URL: 's3://bucketname/key/ilos-cost-report.pdf',
                             sha256: 'fakesha',
-                            dateAdded: new Date('2026-11-30T18:00:00Z'),
-                        },
-                        {
-                            __typename: 'GenericDocument',
-                            id: 'ilos-doc-2',
-                            name: 'ilos-exhibits.xlsx',
-                            s3URL: 's3://bucketname/key/ilos-exhibits.xlsx',
-                            sha256: 'fakesha2',
                             dateAdded: null,
                         },
                     ],
@@ -233,19 +226,20 @@ describe('ILOSReviewSubmit', () => {
         const table = screen.getByRole('table', {
             name: /ILOS actuarial report/,
         })
-        const savedRow = (
+        expect(
+            within(table).getByRole('columnheader', { name: 'Date added' })
+        ).toBeInTheDocument()
+
+        const row = (
             await within(table).findByText('ilos-cost-report.pdf')
         ).closest('tr') as HTMLElement
-        expect(savedRow).toHaveTextContent('11/30/2026')
-
-        const draftRow = within(table)
-            .getByText('ilos-exhibits.xlsx')
-            .closest('tr') as HTMLElement
-        expect(draftRow).toHaveTextContent('12/01/2026')
-        expect(draftRow).not.toHaveTextContent('N/A')
+        // The date cell only has screen reader text, no visible date
+        const dateCell = within(row).getAllByRole('cell')[0]
+        expect(dateCell).toHaveTextContent(/^N\/A$/)
+        expect(within(dateCell).getByText('N/A')).toHaveClass('srOnly')
     })
 
-    it('shows each linked rate with its title and documents only', async () => {
+    it('shows each linked rate with the same details and documents as a health plan rate', async () => {
         renderPage()
         await screen.findByTestId('ilos-review-submit')
 
@@ -295,12 +289,47 @@ describe('ILOSReviewSubmit', () => {
             within(supportingTable).getAllByText('Rate supporting').length
         ).toBeGreaterThan(0)
 
-        // The design shows documents only, not the rate detail fields
-        ;[
-            'Rates this rate certification covers',
-            'Rate certification type',
-            'Certifying actuary',
-        ].forEach((label) => expect(linkedRate).not.toHaveTextContent(label))
+        // Same fields as a rate on a health plan submission
+        expect(
+            within(linkedRate).getByTestId('ratePrograms')
+        ).toHaveTextContent('Rates this rate certification covers')
+        expect(within(linkedRate).getByTestId('rateType')).toHaveTextContent(
+            'Rate certification typeNew rate certification'
+        )
+        expect(
+            within(linkedRate).getByTestId('ratingPeriod')
+        ).toHaveTextContent('Rating period')
+        expect(
+            within(linkedRate).getByTestId('dateCertified')
+        ).toHaveTextContent('Date certified')
+        expect(
+            within(linkedRate).getByTestId('rateCapitationType')
+        ).toHaveTextContent(
+            'Does the actuary certify capitation rates specific to each rate cell or a rate range?'
+        )
+        expect(
+            within(linkedRate).getByTestId('certifyingActuary')
+        ).toHaveTextContent('Certifying actuary')
+        expect(
+            within(linkedRate).getByTestId('communicationPreference')
+        ).toHaveTextContent('Actuaries’ communication preference')
+        expect(
+            within(linkedRate).getByRole('heading', {
+                level: 3,
+                name: 'Rate documents',
+            })
+        ).toBeInTheDocument()
+
+        // A linked rate was submitted elsewhere, so it never asks for missing data
+        expect(linkedRate).not.toHaveTextContent(
+            'You must provide this information'
+        )
+        // No download link while the ILOS submission is being edited
+        expect(
+            within(linkedRate).queryByRole('link', {
+                name: /Download rate documents/,
+            })
+        ).not.toBeInTheDocument()
 
         expect(
             within(section).getByRole('link', { name: /Edit/ })
