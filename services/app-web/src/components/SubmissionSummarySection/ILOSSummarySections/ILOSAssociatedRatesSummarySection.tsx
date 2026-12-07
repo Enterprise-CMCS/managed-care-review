@@ -1,5 +1,5 @@
 import React from 'react'
-import { formatCalendarDate, formatRateNameDate } from '@mc-review/dates'
+import { formatRateNameDate } from '@mc-review/dates'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 import {
     getVisibleLatestContractFormData,
@@ -16,6 +16,7 @@ import { MultiColumnGrid } from '../../MultiColumnGrid'
 import { SectionCard } from '../../SectionCard'
 import { RateDetailsSummarySection } from '../RateDetailsSummarySection'
 import styles from '../SubmissionSummarySection.module.scss'
+import { formatILOSRatingPeriod } from './ilosSummaryHelpers'
 
 export type ILOSAssociatedRatesSummarySectionProps = {
     contract: Contract | UnlockedContract
@@ -24,12 +25,6 @@ export type ILOSAssociatedRatesSummarySectionProps = {
     editNavigateTo?: string
     explainMissingData?: boolean
 }
-
-// e.g. "07/01/2023 - 06/30/2024"
-const formatRatingPeriod = (rate: IlosExternalRate): string | undefined =>
-    rate.rateDateStart && rate.rateDateEnd
-        ? `${formatCalendarDate(rate.rateDateStart, 'UTC')} - ${formatCalendarDate(rate.rateDateEnd, 'UTC')}`
-        : undefined
 
 // External rates have no rate certification name in MC-Review, so the title is
 // built from the state and rating period, e.g. MCR-MI-20230701-20240630-EXTERNAL.
@@ -111,7 +106,10 @@ export const ILOSAssociatedRatesSummarySection = ({
                                     id={`externalRatingPeriod-${index}`}
                                     label="Rating period"
                                     explainMissingData={explainMissingData}
-                                    children={formatRatingPeriod(externalRate)}
+                                    children={formatILOSRatingPeriod(
+                                        externalRate.rateDateStart,
+                                        externalRate.rateDateEnd
+                                    )}
                                 />
                             </MultiColumnGrid>
                         </dl>

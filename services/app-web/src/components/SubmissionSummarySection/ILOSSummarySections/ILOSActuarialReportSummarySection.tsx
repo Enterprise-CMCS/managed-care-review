@@ -1,6 +1,8 @@
 import React from 'react'
-import { formatCalendarDate } from '@mc-review/dates'
-import { getVisibleLatestContractFormData } from '@mc-review/submissions'
+import {
+    getLastContractSubmission,
+    getVisibleLatestContractFormData,
+} from '@mc-review/submissions'
 import { Contract, UnlockedContract } from '../../../gen/gqlClient'
 import { DataDetail } from '../../DataDetail'
 import { MultiColumnGrid } from '../../MultiColumnGrid'
@@ -10,6 +12,7 @@ import { GenericErrorPage } from '../../../pages/Errors/GenericErrorPage'
 import { formattedProgramNames } from '../../../formHelpers'
 import { UploadedDocumentsTable } from '../UploadedDocumentsTable'
 import styles from '../SubmissionSummarySection.module.scss'
+import { formatILOSRatingPeriod } from './ilosSummaryHelpers'
 
 export type ILOSActuarialReportSummarySectionProps = {
     contract: Contract | UnlockedContract
@@ -37,17 +40,17 @@ export const ILOSActuarialReportSummarySection = ({
         formData.programIDs
     )
 
-    // Same format as the external rate rating period, e.g. "07/01/2023 - 06/30/2024"
-    const ratingPeriod =
-        formData.ilosRateDateStart && formData.ilosRateDateEnd
-            ? `${formatCalendarDate(formData.ilosRateDateStart, 'UTC')} - ${formatCalendarDate(formData.ilosRateDateEnd, 'UTC')}`
-            : undefined
+    const ratingPeriod = formatILOSRatingPeriod(
+        formData.ilosRateDateStart,
+        formData.ilosRateDateEnd
+    )
 
     // Like the other review and submit pages, documents have no date added
     // until the submission is sent.
     const isInitialSubmission = contract.packageSubmissions.length === 1
+    // Same source as the MCP contract details section
     const lastSubmittedAt =
-        contract.packageSubmissions[0]?.contractRevision.submitInfo?.updatedAt
+        getLastContractSubmission(contract)?.submitInfo.updatedAt ?? null
 
     return (
         <SectionCard id="ilosActuarialReport" className={styles.summarySection}>
@@ -82,7 +85,7 @@ export const ILOSActuarialReportSummarySection = ({
                 documents={formData.ilosDocuments}
                 caption="ILOS actuarial report"
                 documentCategory="Document"
-                previousSubmissionDate={lastSubmittedAt ?? null}
+                previousSubmissionDate={lastSubmittedAt}
                 isInitialSubmission={isInitialSubmission}
                 hideDynamicFeedback={isSubmitted || !isStateUser}
             />
