@@ -176,6 +176,33 @@ $mcr-single-page-width: 40rem; // based on figma - however, 40rem is also media 
     @include standaloneFormPage;
 }
 
+// Resets the USWDS alert body defaults: flex column, min-height and child indent.
+@mixin alert-body-layout {
+    display: block;
+    min-height: 0;
+    max-width: 64rem;
+    padding-left: 2.9166666667rem;
+    padding-right: 1rem;
+
+    @include uswds.at-media('desktop') {
+        padding-left: 4rem;
+        padding-right: 4rem;
+    }
+
+    > * {
+        margin-left: 0;
+    }
+
+    &::before {
+        left: 0.5rem;
+        top: 0.75rem;
+
+        @include uswds.at-media('desktop') {
+            left: 1.5rem;
+        }
+    }
+}
+
 /* TYPOGRAPHY */
 // These heading tags are the source of truth for typography. Use these
 // utility classes to ensure consistent use of font sizes across headers
