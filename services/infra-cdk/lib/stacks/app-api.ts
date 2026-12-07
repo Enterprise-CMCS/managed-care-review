@@ -555,7 +555,9 @@ export class AppApiStack extends BaseStack {
                 memorySize: 1024,
                 environment: {
                     ...environment,
-                    ...(this.stage === 'dev' && {
+                    // Temporary MCR-6128 review access. Remove before merging.
+                    ...((this.stage === 'dev' ||
+                        this.stage === 'vymcr6128sdpapicon5b445') && {
                         SDP_API_SECRET_NAME: 'sdp-api-credentials-dev-cdk', // pragma: allowlist secret
                     }),
                 },
