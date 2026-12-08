@@ -5,6 +5,7 @@ import {
     TEST_DOC_FILE,
     TEST_PNG_FILE,
     dragAndDrop,
+    getExternalInputFromDateRange,
     renderWithProviders,
 } from '../../../../testHelpers'
 import {
@@ -653,6 +654,38 @@ describe('RateDetails', () => {
 
             await clickAddNewRate(screen)
             await fillOutIndexRate(screen, 1)
+
+            // A third rate certification with its own rating period start date
+            await clickAddNewRate(screen)
+            const startDateInput = (rateIndex: number) =>
+                getExternalInputFromDateRange(
+                    within(
+                        rateCertifications(screen)[rateIndex]
+                    ).getAllByLabelText('Start date')
+                )
+            const thirdRateCert = within(rateCertifications(screen)[2])
+            fireEvent.click(
+                thirdRateCert.getByLabelText(
+                    'No, this rate certification was not included with any other submissions'
+                )
+            )
+            fireEvent.click(
+                await thirdRateCert.findByLabelText('New rate certification')
+            )
+            await thirdRateCert.findByText('Start date')
+            await userEvent.type(startDateInput(2), '05/05/2023')
+
+            // Removing the second rate certification moves the third up with its own start date
+            fireEvent.click(
+                screen.getAllByRole('button', {
+                    name: /Remove rate certification/,
+                })[0]
+            )
+            await waitFor(() => {
+                expect(rateCertifications(screen)).toHaveLength(2)
+            })
+            expect(startDateInput(1)).toHaveValue('05/05/2023')
+
             await clickRemoveIndexRate(screen, 1)
 
             await waitFor(() => {
