@@ -151,7 +151,7 @@
         "lint-staged": "^17.6.3",
         "prettier": "^3.10.1",
         "react-select-event": "^5.5.0",
-        "storybook": "^10.6.9",
+        "storybook": "^11.0.2",
         "stylelint": "^18.1.0",
         "stylelint-config-recommended-scss": "^18.0.0",
         "typescript": "7.0.2",
