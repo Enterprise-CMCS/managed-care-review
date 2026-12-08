@@ -18,6 +18,7 @@ import {
     eqroValidationAndReviewDetermination,
     findStatePrograms,
     packageName,
+    ilosExternalRateName,
 } from '@mc-review/submissions'
 import { rateSummaryURL, submissionSummaryURL } from './generateURLs'
 import { formatCalendarDate } from '@mc-review/dates'
@@ -58,8 +59,7 @@ const renderTemplate = async <T extends object>(
                 `Could not render file ${templatePath}, no template string returned`
             )
         }
-        const templateHTML = templateOrVoid as string // we know we have a string we can coerce type here to simply types upstream
-        return templateHTML
+        return templateOrVoid as string // we know we have a string we can coerce type here to simply types upstream
     } catch (err) {
         return parseErrorToError(err)
     }
@@ -608,6 +608,84 @@ const parseEmailDataUndoUnlockContract = (
     }
 }
 
+export type NewILOSSubmissionEtaData = {
+    packageName: string
+    stateCode: string
+    submissionType: string
+    submittedBy: string
+    submittedOn: string
+    programNames: string
+    ilosRateDateStart: string
+    ilosRateDateEnd: string
+    associatedRates: string
+    submissionURL: string
+}
+
+/**
+ * Formats the ETA template data shared by the CMS and state emails for a new ILOS submission.
+ * @param contract The submitted ILOS submission
+ * @param statePrograms The programs of the submission's state
+ * @param config The email configuration, used for the submission link
+ * @returns The template data, or an Error when a program on the submission is not found for the state
+ */
+const parseEmailDataNewILOSSubmission = (
+    contract: ContractType,
+    statePrograms: ProgramType[],
+    config: EmailConfiguration
+): NewILOSSubmissionEtaData | Error => {
+    const { contractRevision, rateRevisions, submitInfo } =
+        contract.packageSubmissions[0]
+    const formData = contractRevision.formData
+
+    const packagePrograms = findContractPrograms(
+        contractRevision,
+        statePrograms
+    )
+    if (packagePrograms instanceof Error) {
+        return packagePrograms
+    }
+
+    // Linked rates come first, then the external rates, as on the summary page
+    const linkedRateNames = rateRevisions.flatMap(
+        (rate) => rate.formData.rateCertificationName ?? []
+    )
+    const externalRateNames = [...formData.ilosExternalRates]
+        .sort((a, b) => a.position - b.position)
+        .map((rate) => ilosExternalRateName(contract.stateCode, rate))
+    const rateNames = [...linkedRateNames, ...externalRateNames]
+
+    return {
+        packageName: packageName(
+            contract.stateCode,
+            contract.stateNumber,
+            formData.programIDs,
+            packagePrograms,
+            contract.contractSubmissionType
+        ),
+        stateCode: contract.stateCode,
+        submissionType: 'In Lieu of Service (ILOS) actuarial report',
+        submittedBy: submitInfo.updatedBy.email,
+        submittedOn: formatCalendarDate(
+            submitInfo.updatedAt,
+            'America/Los_Angeles'
+        ),
+        programNames: packagePrograms
+            .map((program) => program.fullName)
+            .join(', '),
+        ilosRateDateStart: formatCalendarDate(
+            formData.ilosRateDateStart,
+            'UTC'
+        ),
+        ilosRateDateEnd: formatCalendarDate(formData.ilosRateDateEnd, 'UTC'),
+        associatedRates: rateNames.join(', '),
+        submissionURL: submissionSummaryURL(
+            contract.id,
+            contract.contractSubmissionType,
+            config.baseUrl
+        ),
+    }
+}
+
 type FieldYesNoUserValue = 'Yes' | 'No' | undefined // Use for user facing display
 const booleanAsYesNoUserValue = (bool?: boolean | null): FieldYesNoUserValue =>
     bool ? 'Yes' : bool === false ? 'No' : undefined
@@ -629,5 +707,6 @@ export {
     parseEmailDataWithdrawSubmission,
     parseEmailDataUndoWithdrawEQROSubmission,
     parseEmailDataUndoUnlockContract,
+    parseEmailDataNewILOSSubmission,
     booleanAsYesNoUserValue,
 }

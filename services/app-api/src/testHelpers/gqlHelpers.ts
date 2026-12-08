@@ -145,9 +145,9 @@ const constructTestPostgresServer = async (opts?: {
         devReviewTeamEmails: ['test@example.com'],
         cmsReviewHelpEmailAddress: 'mcog@example.com',
         cmsRateHelpEmailAddress: 'rates@example.com',
-        oactEmails: ['testRate@example.com'],
-        dmcpReviewEmails: ['testPolicy@example.com'],
-        dmcpSubmissionEmails: ['testPolicySubmission@example.com'],
+        oactEmails: ['testOact@example.com'],
+        dmcpReviewEmails: ['testDmcpReview@example.com'],
+        dmcpSubmissionEmails: ['testDmcpSubmission@example.com'],
         dmcoEmails: ['testDmco@example.com'],
         helpDeskEmail: 'MC_Review_HelpDesk@example.com>',
     }

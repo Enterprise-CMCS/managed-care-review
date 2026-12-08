@@ -3249,8 +3249,11 @@ describe('submitContract', () => {
     describe('ILOS submission tests', () => {
         it('submits an ILOS submission with linked and external rates and records UNDER_REVIEW', async () => {
             const client = await sharedTestPrismaClient()
+            const config = testEmailConfig()
+            const mockEmailer = testEmailer(config)
             const stateServer = await constructTestPostgresServer({
                 s3Client: mockS3,
+                emailer: mockEmailer,
             })
 
             const otherPackage =
@@ -3327,6 +3330,31 @@ describe('submitContract', () => {
                 })
             expect(contractTableRow.lastActionDate).toEqual(
                 latestAction?.updatedAt
+            )
+
+            // ILOS CMS and state emails are sent
+            const contractName = sub.contractRevision.contractName
+            expect(mockEmailer.sendEmail).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    subject: expect.stringContaining(
+                        `New ILOS Submission: ${contractName}`
+                    ),
+                    toAddresses: expect.arrayContaining([
+                        ...config.devReviewTeamEmails,
+                        ...config.dmcpSubmissionEmails,
+                        ...config.dmcoEmails,
+                    ]),
+                })
+            )
+            expect(mockEmailer.sendEmail).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    subject: expect.stringContaining(
+                        `${contractName} was sent to CMS`
+                    ),
+                    toAddresses: expect.arrayContaining([
+                        sub.submitInfo.updatedBy.email,
+                    ]),
+                })
             )
         })
 

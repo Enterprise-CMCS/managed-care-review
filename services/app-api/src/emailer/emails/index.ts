@@ -1,6 +1,8 @@
 export { newContractCMSEmail } from './newContractCMSEmail'
 export { newContractStateEmail } from './newContractStateEmail'
 export { newEqroContractStateEmail } from './newEqroContractStateEmail'
+export { newILOSSubmissionCMSEmail } from './newILOSSubmissionCMSEmail'
+export { newILOSSubmissionStateEmail } from './newILOSSubmissionStateEmail'
 export { unlockContractCMSEmail } from './unlockContractCMSEmail'
 export { unlockContractStateEmail } from './unlockContractStateEmail'
 export { undoUnlockContractCMSEmail } from './undoUnlockContractCMSEmail'
