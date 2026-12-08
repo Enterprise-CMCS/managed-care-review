@@ -173,9 +173,19 @@ describe('state user in health plan submission form', () => {
                 name: 'Submit',
             }).safeClick()
 
+            cy.findAllByTestId('modalWindow').eq(1).should('exist')
+
+            // The modal opens with focus on its heading, and Tab moves to the first control.
+            cy.focused().should('have.id', 'submit_contract-heading')
+            cy.press(Cypress.Keyboard.Keys.TAB)
+            cy.focused().should(
+                'have.attr',
+                'data-testid',
+                'submit_contract-modal-cancel'
+            )
+
             cy.findAllByTestId('modalWindow')
                 .eq(1)
-                .should('exist')
                 .within(() => {
                     cy.findByTestId('submit_contract-modal-submit').click()
                 })
