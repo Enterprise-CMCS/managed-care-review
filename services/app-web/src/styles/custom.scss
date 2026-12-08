@@ -8,6 +8,7 @@
 
 @forward 'mcrColors'; // Allows access to colors anywhere custom is imported
 
+@use 'sass:math';
 @use 'mcrColors' as *;
 @use 'uswdsImports.scss' as uswds;
 
@@ -180,13 +181,15 @@ $mcr-single-page-width: 40rem; // based on figma - however, 40rem is also media 
 @mixin alert-body-layout {
     display: block;
     min-height: 0;
-    max-width: 64rem;
-    padding-left: 2.9166666667rem;
-    padding-right: 1rem;
+    @include uswds.u-maxw('desktop');
+    // Icon width plus the alert padding, less the icon's built-in whitespace.
+    $icon-whitespace: math.div(uswds.units(4), 6);
+    padding-left: uswds.units(4) + uswds.units(2.5) - $icon-whitespace;
+    padding-right: uswds.units(2);
 
     @include uswds.at-media('desktop') {
-        padding-left: 4rem;
-        padding-right: 4rem;
+        padding-left: uswds.units(8);
+        padding-right: uswds.units(8);
     }
 
     > * {
@@ -194,11 +197,11 @@ $mcr-single-page-width: 40rem; // based on figma - however, 40rem is also media 
     }
 
     &::before {
-        left: 0.5rem;
-        top: 0.75rem;
+        left: uswds.units(1);
+        top: uswds.units(1.5);
 
         @include uswds.at-media('desktop') {
-            left: 1.5rem;
+            left: uswds.units(3);
         }
     }
 }

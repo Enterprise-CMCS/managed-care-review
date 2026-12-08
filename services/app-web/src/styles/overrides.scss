@@ -53,14 +53,14 @@ html {
 // USWDS 3.14 styles every th as a column header (grey, bold). Row headers keep
 // the data cell look they had before.
 .usa-table tbody th {
-    background-color: white;
+    background-color: $mcr-foundation-white;
     font-weight: normal;
     line-height: inherit;
     text-align: left;
 }
 
 .usa-table--borderless tbody th {
-    border-top: 1px solid #1b1b1b;
+    border-top: 1px solid $mcr-foundation-ink;
 }
 
 // TOOLTIP
