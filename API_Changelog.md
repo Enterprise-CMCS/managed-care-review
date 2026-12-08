@@ -8,6 +8,8 @@
     - Upload URLs expire after five minutes. Uploads are create-only: a PUT to a key that already exists returns `412 Precondition Failed`. If you need to upload a replacement, request a fresh URL and key.
     - The optional `includeContentDisposition` input defaults to `false`. If you pass `true`, also send `Content-Disposition: attachment; filename=<encodeURIComponent(fileName)>`, with the original filename percent-encoded as JavaScript's `encodeURIComponent` would encode it.
     - `UploadFileType` now also accepts `XLTM` and `XLAM`.
+- **No script changes for OAuth downloads:** Keep using `fetchDocument` and the download URL it returns. Downloads still require a clean malware scan. The new `fetchUploadScanStatus` and `fetchS3DownloadURL` queries are for authenticated browser users, not OAuth clients.
+- See the [storage API guide](docs/technical-design/api-storage-transport.md#api-contracts) for the full upload and download contracts.
 
 ### November 19, 2026
 #### Added

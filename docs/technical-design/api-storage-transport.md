@@ -149,12 +149,16 @@ responsibility of the GraphQL resolvers.
 
 ## Deployment constraints
 
-The upload contract and bucket policies must agree. Deploy compatible API and
-upload consumers before enforcing the create-only policy on an existing
-environment; old browser tabs, external clients and previously signed PUT URLs
-missing the precondition fail closed. The normal all-stack workflow deploys
-uploads early, so use a coordinated staged rollout or maintenance window rather
-than assuming an uninterrupted live cutover.
+The API signer and the bucket policy enforce the upload precondition separately.
+New signed URLs require `If-None-Match: *` even before the bucket policy is
+updated, so API consumers must be ready for the signer cutover as well as policy
+enforcement. The bucket policy also rejects requests without the precondition
+from older browser tabs and clients using previously signed URLs.
+
+A merge to `main` starts `promote-cdk.yml`, which deploys the Uploads stack
+before the API and web app. Merging both storage PRs together does not change
+that order. Use a staged rollout or a maintenance window, and account for old
+browser tabs and outstanding upload URLs before enforcing the policy.
 
 Before enforcing these policies in an existing environment:
 
