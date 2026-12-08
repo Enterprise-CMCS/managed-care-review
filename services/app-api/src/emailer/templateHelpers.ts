@@ -59,8 +59,7 @@ const renderTemplate = async <T extends object>(
                 `Could not render file ${templatePath}, no template string returned`
             )
         }
-        const templateHTML = templateOrVoid as string // we know we have a string we can coerce type here to simply types upstream
-        return templateHTML
+        return templateOrVoid as string // we know we have a string we can coerce type here to simply types upstream
     } catch (err) {
         return parseErrorToError(err)
     }

@@ -264,7 +264,7 @@ afterEach(() => {
 
 describe.each(combinedAuthorizedUsers)(
     'Settings tests for $userRole',
-    ({ userRole, mockUser }) => {
+    ({ mockUser }) => {
         it('renders settings pages', async () => {
             renderWithProviders(<CommonSettingsRoute />, {
                 apolloProvider: {
