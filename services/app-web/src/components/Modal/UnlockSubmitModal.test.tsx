@@ -481,7 +481,7 @@ describe('UnlockSubmitModal', () => {
 
             // the popup dialog should be hidden again
             await waitFor(() => {
-                const dialog = screen.queryByRole('dialog')
+                const dialog = screen.queryByRole('dialog', { hidden: true })
                 expect(dialog).toHaveClass('is-hidden')
             })
 
@@ -810,7 +810,9 @@ describe('UnlockSubmitModal', () => {
             )
 
             await waitFor(() =>
-                expect(screen.getByRole('dialog')).toHaveClass('is-hidden')
+                expect(
+                    screen.getByRole('dialog', { hidden: true })
+                ).toHaveClass('is-hidden')
             )
 
             await waitFor(() =>

@@ -19,7 +19,9 @@ describe('Modal', () => {
             </div>
         )
 
-        expect(screen.getByRole('dialog')).toHaveClass('is-hidden')
+        expect(screen.getByRole('dialog', { hidden: true })).toHaveClass(
+            'is-hidden'
+        )
     })
 
     it('Renders open modal with appropriate subcomponents', async () => {
@@ -41,9 +43,10 @@ describe('Modal', () => {
         handleOpen()
         await waitFor(() => {
             expect(screen.getByRole('dialog')).toHaveClass('is-visible')
+            // data-focus makes the heading the modal's initial focus target
             expect(
                 screen.getByRole('heading', { name: 'Test Modal Title' })
-            ).toBeInTheDocument()
+            ).toHaveAttribute('data-focus')
             expect(
                 screen.getByRole('button', { name: 'Cancel' })
             ).toBeInTheDocument()
@@ -238,7 +241,9 @@ describe('Modal', () => {
 
             await userClickByTestId(screen, 'test-modal-cancel')
             expect(modalRef.current?.modalIsOpen).toBe(false)
-            expect(screen.getByRole('dialog')).not.toHaveClass('is-visible')
+            expect(
+                screen.getByRole('dialog', { hidden: true })
+            ).not.toHaveClass('is-visible')
         })
 
         it('Closes modal via ESC key', async () => {
@@ -269,7 +274,9 @@ describe('Modal', () => {
             })
 
             expect(modalRef.current?.modalIsOpen).toBe(false)
-            expect(screen.getByRole('dialog')).not.toHaveClass('is-visible')
+            expect(
+                screen.getByRole('dialog', { hidden: true })
+            ).not.toHaveClass('is-visible')
         })
 
         it('Closes modal via ref.current.toggleModal', async () => {
@@ -300,7 +307,9 @@ describe('Modal', () => {
 
             await waitFor(() => {
                 expect(modalRef.current?.modalIsOpen).toBe(false)
-                expect(screen.getByRole('dialog')).not.toHaveClass('is-visible')
+                expect(
+                    screen.getByRole('dialog', { hidden: true })
+                ).not.toHaveClass('is-visible')
             })
         })
 

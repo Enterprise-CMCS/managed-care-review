@@ -39,7 +39,7 @@ describe('AuthenticatedRouteWrapper and SessionTimeoutModal', () => {
                 },
             }
         )
-        const dialog = screen.getByRole('dialog', { name: 'Session Expiring' })
+        const dialog = screen.getByRole('dialog', { hidden: true })
         expect(dialog).toBeInTheDocument()
         expect(dialog).toHaveClass('is-hidden')
     })
@@ -57,7 +57,7 @@ describe('AuthenticatedRouteWrapper and SessionTimeoutModal', () => {
             }
         )
 
-        const dialog = screen.getByRole('dialog', { name: 'Session Expiring' })
+        const dialog = screen.getByRole('dialog', { hidden: true })
         expect(dialog).toHaveClass('is-hidden')
         await vi.advanceTimersByTimeAsync(500)
         expect(dialog).toHaveClass('is-hidden')
@@ -75,7 +75,7 @@ describe('AuthenticatedRouteWrapper and SessionTimeoutModal', () => {
                 },
             }
         )
-        const dialog = screen.getByRole('dialog', { name: 'Session Expiring' })
+        const dialog = screen.getByRole('dialog', { hidden: true })
         expect(dialog).toBeInTheDocument()
         expect(dialog).toHaveClass('is-hidden')
 
@@ -103,7 +103,7 @@ describe('AuthenticatedRouteWrapper and SessionTimeoutModal', () => {
             }
         )
 
-        const dialog = screen.getByRole('dialog', { name: 'Session Expiring' })
+        const dialog = screen.getByRole('dialog', { hidden: true })
         expect(dialog).toBeInTheDocument()
         expect(dialog).toHaveClass('is-hidden')
 
@@ -128,7 +128,7 @@ describe('AuthenticatedRouteWrapper and SessionTimeoutModal', () => {
                 },
             }
         )
-        screen.getByRole('dialog', { name: 'Session Expiring' })
+        screen.getByRole('dialog', { hidden: true })
 
         await act(async () => {
             await vi.advanceTimersByTimeAsync(1000)
@@ -165,9 +165,12 @@ describe('AuthenticatedRouteWrapper and SessionTimeoutModal', () => {
                 },
             }
         )
-        const dialog = screen.getByRole('dialog', { name: 'Session Expiring' })
+        const dialog = screen.getByRole('dialog', { hidden: true })
         await vi.advanceTimersByTimeAsync(1000)
         expect(dialog).toHaveClass('is-visible')
+        expect(screen.getByRole('dialog', { name: 'Session Expiring' })).toBe(
+            dialog
+        )
         screen.getByText('Continue Session').click()
         await vi.advanceTimersByTimeAsync(0)
         expect(dialog).not.toHaveClass('is-visible')
@@ -192,9 +195,12 @@ describe('AuthenticatedRouteWrapper and SessionTimeoutModal', () => {
                 },
             }
         )
-        const dialog = screen.getByRole('dialog', { name: 'Session Expiring' })
+        const dialog = screen.getByRole('dialog', { hidden: true })
         await vi.advanceTimersByTimeAsync(1000)
         expect(dialog).toHaveClass('is-visible')
+        expect(screen.getByRole('dialog', { name: 'Session Expiring' })).toBe(
+            dialog
+        )
         screen.getByText('Logout').click()
         expect(logoutSpy).toHaveBeenCalled()
     })

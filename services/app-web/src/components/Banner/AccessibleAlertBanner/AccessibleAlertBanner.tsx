@@ -1,8 +1,18 @@
 import React from 'react'
-import { Alert } from '@trussworks/react-uswds'
+import {
+    Alert,
+    AlertHeading,
+    AlertHeadingProps,
+    AlertText,
+} from '@trussworks/react-uswds'
 import styles from './AccessibleAlertBanner.module.scss'
 
-type AccessibleAlertProps = React.ComponentProps<typeof Alert>
+// react-uswds 12 moved the heading and text out of Alert's props and into
+// AlertHeading / AlertText children. This wrapper keeps the prop-based API.
+type AccessibleAlertProps = React.ComponentProps<typeof Alert> & {
+    heading?: React.ReactNode
+    headingLevel: AlertHeadingProps['level']
+}
 
 /**
  * Accessible wrapper for the React-USWDS Alert component that adds in a screen reader
@@ -15,11 +25,11 @@ export const AccessibleAlertBanner = ({
     heading,
     headingLevel,
     role,
+    validation,
     children,
     ...rest
 }: AccessibleAlertProps): React.ReactElement => {
-    const headingClassName =
-        headingLevel === 'h4' ? 'mcr-h4-bold' : undefined
+    const headingClassName = headingLevel === 'h4' ? 'mcr-h4-bold' : undefined
 
     const headingContent = (
         <>
@@ -30,13 +40,14 @@ export const AccessibleAlertBanner = ({
 
     return (
         <div className={styles.accessibleAlertBanner}>
-            <Alert
-                role={role}
-                heading={heading && headingContent}
-                headingLevel={headingLevel}
-                {...rest}
-            >
-                {children}
+            <Alert role={role} validation={validation} {...rest}>
+                {heading && (
+                    <AlertHeading level={headingLevel}>
+                        {headingContent}
+                    </AlertHeading>
+                )}
+                {children &&
+                    (validation ? children : <AlertText>{children}</AlertText>)}
             </Alert>
         </div>
     )

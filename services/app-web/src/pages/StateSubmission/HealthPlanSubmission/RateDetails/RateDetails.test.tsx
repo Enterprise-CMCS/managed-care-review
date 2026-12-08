@@ -218,7 +218,9 @@ describe('RateDetails', () => {
                         name: 'Submit',
                     })
                     expect(
-                        screen.getByText('This is not a valid file type.')
+                        screen.getByText(
+                            'Error: This is not a valid file type.'
+                        )
                     ).toBeInTheDocument()
                     expect(submitButton).not.toHaveAttribute('aria-disabled')
                 })
