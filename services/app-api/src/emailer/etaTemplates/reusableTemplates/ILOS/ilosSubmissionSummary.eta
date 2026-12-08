@@ -1,0 +1,8 @@
+<b>Submission type</b>: <%= it.submissionType %><br />
+<b>Submitted by</b>: <%= it.submittedBy %><br />
+<b>Submitted on</b>: <%= it.submittedOn %><br />
+<b>Program(s) covered</b>: <%= it.programNames %><br />
+<b>ILOS rating period this covers</b>: <%= it.ilosRateDateStart %> to <%= it.ilosRateDateEnd %><br />
+<b>Associated rate(s)</b>: <%= it.associatedRates %><br />
+<br />
+<a href="<%= it.submissionURL %>">View submission</a>

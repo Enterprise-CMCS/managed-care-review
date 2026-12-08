@@ -1,0 +1,2 @@
+<h3 style="font-size: 22px; font-weight: 400; line-height: normal">Submission <%= it.packageName %> was received from <%= it.stateCode %>.</h3>
+<%~ includeFile('./reusableTemplates/ILOS/ilosSubmissionSummary', it) %>

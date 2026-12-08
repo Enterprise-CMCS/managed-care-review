@@ -1,0 +1,2 @@
+<h3 style="font-size: 22px; font-weight: 400; line-height: normal">CMS has received <%= it.packageName %>. There are no additional actions needed at this time.</h3>
+<%~ includeFile('./reusableTemplates/ILOS/ilosSubmissionSummary', it) %>
