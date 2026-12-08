@@ -134,6 +134,37 @@ The two revision markers are:
 [SYNTHETIC:contract-unlock-resubmit-v1:resubmitted:<seed>]
 ```
 
+### Enrollment Broker scenarios
+
+Run either scenario through **Seed Synthetic QA Data** (or the review workflow)
+after the target API has the Enrollment Broker schema and contractor catalog.
+No UI or UI feature flag is required.
+
+| Workflow scenario                         | CLI command                                 | What it creates                                                                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enrollment-broker-base-v1`               | `seed-enrollment-broker-base`               | One submitted contract-only base package for a new broker. Prior-contract answers and amendment number are null.                                                                                   |
+| `enrollment-broker-amendment-resubmit-v1` | `seed-enrollment-broker-amendment-resubmit` | One contract-only amendment for an existing broker. The CMS actor unlocks it and the state actor corrects the state-assigned identifier and resubmits, giving the reader two revisions to compare. |
+
+```bash
+pnpm --filter @mc-review/synthetic-data cli seed-enrollment-broker-base \
+  --seed mulesoft-eb-01
+pnpm --filter @mc-review/synthetic-data cli seed-enrollment-broker-amendment-resubmit \
+  --seed mulesoft-eb-01
+```
+
+Both pick an active contractor from `fetchEBContractors` before writing,
+use the Minnesota synthetic state actor, and attach a PDF fixture. The two
+scenarios are independent; they do not link one contract to the other.
+They are append-only: use a new seed for each QA handoff.
+
+Share the contract IDs, contractor IDs, and markers from the workflow summaries
+with MuleSoft. In GraphQL, `fetchContract` returns
+`contractSubmissionType: ENROLLMENT_BROKER` and the EB answers under
+`packageSubmissions.contractRevision.formData`. The contractor is exposed as
+`ebContractor { id name isDeprecated }`. For the amendment,
+`ebStateContractIdentifier` changes from `SYNTHETIC-EB-AMENDMENT-<seed>` to
+`SYNTHETIC-EB-AMENDMENT-<seed>-CORRECTED`.
+
 ## How it works
 
 ```text
