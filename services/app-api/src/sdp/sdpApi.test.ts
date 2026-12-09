@@ -29,10 +29,11 @@ describe('SDP API', () => {
     })
 
     it('gets credentials and a token lazily and shares the token across requests', async () => {
+        const submissions = [{ id: 'submission-one' }]
         const fetchMock = vi
             .spyOn(globalThis, 'fetch')
             .mockResolvedValueOnce(Response.json({ access_token: 'token-one' }))
-            .mockImplementation(async () => new Response(null, { status: 200 }))
+            .mockImplementation(async () => Response.json(submissions))
         const api = configureSdpApi(config)!
 
         expect(fetchMock).not.toHaveBeenCalled()
@@ -40,7 +41,10 @@ describe('SDP API', () => {
             api.getSdpSubmissionsByState('GA'),
             api.getSdpSubmissionsByState('VA'),
         ])
-        await api.getSdpSubmissionsByState('GA')
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual({
+            httpStatus: 200,
+            data: submissions,
+        })
 
         expect(
             SecretsManagerClient.prototype.send
@@ -143,9 +147,10 @@ describe('SDP API', () => {
             Authorization: 'Bearer token-two',
         })
 
-        await expect(
-            api.getSdpSubmissionsByState('GA')
-        ).resolves.toBeUndefined()
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual({
+            httpStatus: 200,
+            data: null,
+        })
         expect(fetchMock).toHaveBeenCalledTimes(6)
         expect(fetchMock.mock.calls[5][1]?.headers).toEqual({
             Authorization: 'Bearer token-three',
@@ -164,9 +169,10 @@ describe('SDP API', () => {
         await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual(
             new Error('SDP token request failed (HTTP 500)')
         )
-        await expect(
-            api.getSdpSubmissionsByState('GA')
-        ).resolves.toBeUndefined()
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual({
+            httpStatus: 200,
+            data: null,
+        })
     })
 
     it('returns a safe error when the secret lookup fails', async () => {
@@ -190,6 +196,17 @@ describe('SDP API', () => {
 
         await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual(
             new Error('Could not complete SDP submission search request')
+        )
+    })
+
+    it('returns a safe error when the successful response contains invalid JSON', async () => {
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(Response.json({ access_token: 'token-one' }))
+            .mockResolvedValueOnce(new Response('unparseable upstream payload'))
+        const api = configureSdpApi(config)!
+
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual(
+            new Error('Could not read SDP submission search response')
         )
     })
 })

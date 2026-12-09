@@ -1,5 +1,6 @@
 import { ApolloServer } from '@apollo/server'
-import { describe, expect, it, vi } from 'vitest'
+import { trace } from '@opentelemetry/api'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import typeDefs from '../../../../app-graphql/src/schema.graphql'
 import type { Emailer } from '../../emailer'
 import type { Context } from '../../handlers/apollo_gql'
@@ -36,33 +37,72 @@ function makeServer(launchDarkly: LDService, sdpApi?: SdpApi) {
 }
 
 describe('testSdpConnection', () => {
-    it('calls the injected SDP service when the flag is enabled for the user', async () => {
-        const getFeatureFlag = vi
-            .fn<LDService['getFeatureFlag']>()
-            .mockResolvedValue(true)
-        const getSdpSubmissionsByState = vi
-            .fn<SdpApi['getSdpSubmissionsByState']>()
-            .mockResolvedValue(undefined)
-        const server = makeServer(
-            { getFeatureFlag, allFlags: vi.fn() },
-            { getSdpSubmissionsByState }
-        )
-
-        const response = await executeGraphQLOperation(server, {
-            query,
-            contextValue: context,
-        })
-
-        expect(response.errors).toBeUndefined()
-        expect(response.data).toEqual({ testSdpConnection: 'SUCCESS' })
-        expect(getFeatureFlag).toHaveBeenCalledExactlyOnceWith(
-            expect.objectContaining({
-                key: context.user.email,
-                flag: 'sdp-salesforce-api',
-            })
-        )
-        expect(getSdpSubmissionsByState).toHaveBeenCalledExactlyOnceWith('GA')
+    afterEach(() => {
+        vi.restoreAllMocks()
     })
+
+    it.each([
+        {
+            data: [{ id: 'submission-one' }],
+            attributes: { 'sdp.http.status_code': 200, 'sdp.result_count': 1 },
+        },
+        {
+            data: { count: 0 },
+            attributes: { 'sdp.http.status_code': 200, 'sdp.result_count': 0 },
+        },
+        {
+            data: { count: 'unknown', id: 'submission-one' },
+            attributes: { 'sdp.http.status_code': 200 },
+        },
+    ])(
+        'calls the injected SDP service and records $attributes on the span',
+        async ({ data, attributes }) => {
+            const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+            const tracer = trace.getTracer('sdp-resolver-test')
+            const span = tracer.startSpan('testSdpConnection')
+            const setAttributes = vi.spyOn(span, 'setAttributes')
+            vi.spyOn(tracer, 'startSpan').mockReturnValue(span)
+            const getFeatureFlag = vi
+                .fn<LDService['getFeatureFlag']>()
+                .mockResolvedValue(true)
+            const getSdpSubmissionsByState = vi
+                .fn<SdpApi['getSdpSubmissionsByState']>()
+                .mockResolvedValue({ httpStatus: 200, data })
+            const server = makeServer(
+                { getFeatureFlag, allFlags: vi.fn() },
+                { getSdpSubmissionsByState }
+            )
+
+            const response = await executeGraphQLOperation(server, {
+                query,
+                contextValue: { ...context, tracer },
+            })
+
+            expect(response.errors).toBeUndefined()
+            expect(response.data).toEqual({ testSdpConnection: 'SUCCESS' })
+            expect(getFeatureFlag).toHaveBeenCalledExactlyOnceWith(
+                expect.objectContaining({
+                    key: context.user.email,
+                    flag: 'sdp-salesforce-api',
+                })
+            )
+            expect(getSdpSubmissionsByState).toHaveBeenCalledExactlyOnceWith(
+                'GA'
+            )
+            expect(setAttributes).toHaveBeenLastCalledWith(attributes)
+            expect(log).toHaveBeenCalledExactlyOnceWith({
+                message: 'testSdpConnection succeeded',
+                operation: 'testSdpConnection',
+                status: 'SUCCESS',
+                requestContext: {
+                    requestId: undefined,
+                    userId: context.user.id,
+                    role: context.user.role,
+                    oauthClient: undefined,
+                },
+            })
+        }
+    )
 
     it.each([false, undefined])(
         'skips SDP when the flag resolves to %s',

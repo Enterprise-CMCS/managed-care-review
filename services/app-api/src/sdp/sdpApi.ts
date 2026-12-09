@@ -16,7 +16,14 @@ const credentialsSchema = z.object({
 const tokenSchema = z.object({ access_token: z.string().trim().min(1) })
 
 type SdpApi = {
-    getSdpSubmissionsByState: (state: string) => Promise<void | Error>
+    getSdpSubmissionsByState: (
+        state: string
+    ) => Promise<SdpSubmissionsResponse | Error>
+}
+
+type SdpSubmissionsResponse = {
+    httpStatus: number
+    data: unknown
 }
 
 type SdpAuth = {
@@ -113,8 +120,9 @@ function configureSdpApi({
 
     async function getSdpSubmissionsByState(
         state: string
-    ): Promise<void | Error> {
-        for (const canRetry of [true, false]) {
+    ): Promise<SdpSubmissionsResponse | Error> {
+        let canRetry = true
+        while (true) {
             const auth = await getSdpAuth()
             if (auth instanceof Error) {
                 return auth
@@ -138,17 +146,26 @@ function configureSdpApi({
             if (response.status === 401 && cachedAuth === auth) {
                 cachedAuth = undefined
             }
-            await response.body?.cancel().catch(() => undefined)
-
-            if (response.status === 401 && canRetry) {
-                continue
-            }
             if (!response.ok) {
+                await response.body?.cancel().catch(() => undefined)
+                if (response.status === 401 && canRetry) {
+                    canRetry = false
+                    continue
+                }
                 return new Error(
                     `SDP submission search failed (HTTP ${response.status})`
                 )
             }
-            return
+
+            try {
+                const body = await response.text()
+                const data: unknown = body === '' ? null : JSON.parse(body)
+                return { httpStatus: response.status, data }
+            } catch {
+                return new Error(
+                    'Could not read SDP submission search response'
+                )
+            }
         }
     }
 

@@ -1,10 +1,13 @@
 import { featureFlags } from '@mc-review/common-code'
+import { z } from 'zod'
 import type { QueryResolvers } from '../../gen/gqlServer'
 import type { LDService } from '../../launchDarkly/launchDarkly'
 import { logResolverError, logResolverSuccess } from '../../logger'
 import type { SdpApi } from '../../sdp/sdpApi'
 import { setResolverDetails, withResolverSpan } from '../attributeHelper'
 import { createForbiddenError, createInternalServerError } from '../errorUtils'
+
+const sdpResultCountSchema = z.object({ count: z.int().nonnegative() })
 
 export function testSdpConnectionResolver(
     launchDarkly: LDService,
@@ -58,6 +61,15 @@ export function testSdpConnectionResolver(
                     )
                 }
 
+                const resultCount = Array.isArray(result.data)
+                    ? result.data.length
+                    : sdpResultCountSchema.safeParse(result.data).data?.count
+                span?.setAttributes({
+                    'sdp.http.status_code': result.httpStatus,
+                    ...(resultCount !== undefined && {
+                        'sdp.result_count': resultCount,
+                    }),
+                })
                 logResolverSuccess('testSdpConnection', context)
                 return 'SUCCESS'
             }
