@@ -135,8 +135,8 @@ describe('SDP API', () => {
             .mockResolvedValueOnce(new Response())
         const api = configureSdpApi(config)!
 
-        await expect(api.getSdpSubmissionsByState('GA')).rejects.toThrow(
-            'HTTP 401'
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual(
+            new Error('SDP submission search failed (HTTP 401)')
         )
         expect(fetchMock).toHaveBeenCalledTimes(4)
         expect(fetchMock.mock.calls[3][1]?.headers).toEqual({
@@ -161,11 +161,35 @@ describe('SDP API', () => {
             .mockResolvedValueOnce(new Response())
         const api = configureSdpApi(config)!
 
-        await expect(api.getSdpSubmissionsByState('GA')).rejects.toThrow(
-            'SDP token request failed (HTTP 500)'
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual(
+            new Error('SDP token request failed (HTTP 500)')
         )
         await expect(
             api.getSdpSubmissionsByState('GA')
         ).resolves.toBeUndefined()
+    })
+
+    it('returns a safe error when the secret lookup fails', async () => {
+        vi.mocked(SecretsManagerClient.prototype.send).mockImplementationOnce(
+            () => Promise.reject(new Error('Secrets Manager error details'))
+        )
+        const fetchMock = vi.spyOn(globalThis, 'fetch')
+        const api = configureSdpApi(config)!
+
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual(
+            new Error('Could not read SDP API credentials')
+        )
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('returns a safe error when the submissions request fails before receiving a response', async () => {
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(Response.json({ access_token: 'token-one' }))
+            .mockRejectedValueOnce(new Error('HTTP client error details'))
+        const api = configureSdpApi(config)!
+
+        await expect(api.getSdpSubmissionsByState('GA')).resolves.toEqual(
+            new Error('Could not complete SDP submission search request')
+        )
     })
 })

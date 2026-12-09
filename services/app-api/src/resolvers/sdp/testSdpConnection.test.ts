@@ -80,14 +80,19 @@ describe('testSdpConnection', () => {
                 contextValue: context,
             })
 
-            expect(response.errors).toBeUndefined()
-            expect(response.data).toEqual({ testSdpConnection: 'FAILURE' })
+            expect(response.errors).toMatchObject([
+                {
+                    message: 'SDP API feature is disabled',
+                    extensions: { code: 'FORBIDDEN' },
+                },
+            ])
+            expect(response.data).toEqual({ testSdpConnection: null })
             expect(getFeatureFlag).toHaveBeenCalledOnce()
             expect(getSdpSubmissionsByState).not.toHaveBeenCalled()
         }
     )
 
-    it('returns failure when SDP is unavailable', async () => {
+    it('reports a configuration error when SDP is unavailable', async () => {
         const getFeatureFlag = vi.fn().mockResolvedValue(true)
         const server = makeServer({ getFeatureFlag, allFlags: vi.fn() })
 
@@ -96,9 +101,48 @@ describe('testSdpConnection', () => {
             contextValue: context,
         })
 
-        expect(response.errors).toBeUndefined()
-        expect(response.data).toEqual({ testSdpConnection: 'FAILURE' })
+        expect(response.errors).toMatchObject([
+            {
+                message: 'SDP API configuration is missing',
+                extensions: {
+                    code: 'INTERNAL_SERVER_ERROR',
+                    cause: 'SDP_NOT_CONFIGURED',
+                },
+            },
+        ])
+        expect(response.data).toEqual({ testSdpConnection: null })
         expect(getFeatureFlag).not.toHaveBeenCalled()
+    })
+
+    it('returns a GraphQL error when checking the flag fails', async () => {
+        const getSdpSubmissionsByState =
+            vi.fn<SdpApi['getSdpSubmissionsByState']>()
+        const server = makeServer(
+            {
+                getFeatureFlag: vi
+                    .fn()
+                    .mockRejectedValue(new Error('LaunchDarkly error details')),
+                allFlags: vi.fn(),
+            },
+            { getSdpSubmissionsByState }
+        )
+
+        const response = await executeGraphQLOperation(server, {
+            query,
+            contextValue: context,
+        })
+
+        expect(response.errors).toMatchObject([
+            {
+                message: 'Could not evaluate the SDP API feature flag',
+                extensions: {
+                    code: 'INTERNAL_SERVER_ERROR',
+                    cause: 'SDP_FLAG_ERROR',
+                },
+            },
+        ])
+        expect(response.data).toEqual({ testSdpConnection: null })
+        expect(getSdpSubmissionsByState).not.toHaveBeenCalled()
     })
 
     it('skips SDP for an external OAuth caller', async () => {
@@ -124,15 +168,21 @@ describe('testSdpConnection', () => {
             },
         })
 
-        expect(response.errors).toBeUndefined()
-        expect(response.data).toEqual({ testSdpConnection: 'FAILURE' })
+        expect(response.errors).toMatchObject([
+            {
+                message:
+                    'SDP connection testing is restricted to internal users',
+                extensions: { code: 'FORBIDDEN' },
+            },
+        ])
+        expect(response.data).toEqual({ testSdpConnection: null })
         expect(getSdpSubmissionsByState).not.toHaveBeenCalled()
     })
 
     it('keeps other GraphQL fields working when SDP fails', async () => {
         const getSdpSubmissionsByState = vi
             .fn<SdpApi['getSdpSubmissionsByState']>()
-            .mockRejectedValue(
+            .mockResolvedValue(
                 new Error('SDP submission search failed (HTTP 503)')
             )
         const server = makeServer(
@@ -148,9 +198,18 @@ describe('testSdpConnection', () => {
             contextValue: context,
         })
 
-        expect(response.errors).toBeUndefined()
+        expect(response.errors).toMatchObject([
+            {
+                message: 'SDP submission search failed (HTTP 503)',
+                path: ['testSdpConnection'],
+                extensions: {
+                    code: 'INTERNAL_SERVER_ERROR',
+                    cause: 'SDP_API_ERROR',
+                },
+            },
+        ])
         expect(response.data).toEqual({
-            testSdpConnection: 'FAILURE',
+            testSdpConnection: null,
             fetchCurrentUser: { email: context.user.email },
         })
         expect(getSdpSubmissionsByState).toHaveBeenCalledOnce()

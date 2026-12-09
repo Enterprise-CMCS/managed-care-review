@@ -1,14 +1,10 @@
 import { featureFlags } from '@mc-review/common-code'
-import { parseErrorToError } from '@mc-review/helpers'
 import type { QueryResolvers } from '../../gen/gqlServer'
 import type { LDService } from '../../launchDarkly/launchDarkly'
 import { logResolverError, logResolverSuccess } from '../../logger'
 import type { SdpApi } from '../../sdp/sdpApi'
-import {
-    recordResolverError,
-    setResolverDetails,
-    withResolverSpan,
-} from '../attributeHelper'
+import { setResolverDetails, withResolverSpan } from '../attributeHelper'
+import { createForbiddenError, createInternalServerError } from '../errorUtils'
 
 export function testSdpConnectionResolver(
     launchDarkly: LDService,
@@ -21,29 +17,49 @@ export function testSdpConnectionResolver(
             undefined,
             async (span) => {
                 setResolverDetails(span, context.user)
-                if (!sdpApi || context.oauthClient) {
-                    return 'FAILURE'
+                if (context.oauthClient) {
+                    throw createForbiddenError(
+                        'SDP connection testing is restricted to internal users'
+                    )
+                }
+                if (!sdpApi) {
+                    throw createInternalServerError(
+                        'SDP API configuration is missing',
+                        'SDP_NOT_CONFIGURED'
+                    )
                 }
 
-                try {
-                    const enabled = await launchDarkly.getFeatureFlag({
+                const enabled = await launchDarkly
+                    .getFeatureFlag({
                         key: context.user.email,
                         flag: featureFlags.SDP_SALESFORCE_API.flag,
                         span,
                     })
-                    if (enabled !== true) {
-                        return 'FAILURE'
-                    }
-
-                    await sdpApi.getSdpSubmissionsByState('GA')
-                    logResolverSuccess('testSdpConnection', context)
-                    return 'SUCCESS'
-                } catch (error) {
-                    const message = parseErrorToError(error).message
-                    recordResolverError(span, message)
-                    logResolverError('testSdpConnection', message, context)
-                    return 'FAILURE'
+                    .catch(() => {
+                        throw createInternalServerError(
+                            'Could not evaluate the SDP API feature flag',
+                            'SDP_FLAG_ERROR'
+                        )
+                    })
+                if (enabled !== true) {
+                    throw createForbiddenError('SDP API feature is disabled')
                 }
+
+                const result = await sdpApi.getSdpSubmissionsByState('GA')
+                if (result instanceof Error) {
+                    logResolverError(
+                        'testSdpConnection',
+                        result.message,
+                        context
+                    )
+                    throw createInternalServerError(
+                        result.message,
+                        'SDP_API_ERROR'
+                    )
+                }
+
+                logResolverSuccess('testSdpConnection', context)
+                return 'SUCCESS'
             }
         )
 }

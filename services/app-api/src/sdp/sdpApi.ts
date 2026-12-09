@@ -16,7 +16,7 @@ const credentialsSchema = z.object({
 const tokenSchema = z.object({ access_token: z.string().trim().min(1) })
 
 type SdpApi = {
-    getSdpSubmissionsByState: (state: string) => Promise<void>
+    getSdpSubmissionsByState: (state: string) => Promise<void | Error>
 }
 
 type SdpAuth = {
@@ -40,16 +40,17 @@ function configureSdpApi({
         SecretId: secretName,
     })
     let cachedAuth: SdpAuth | undefined
-    let tokenRequest: Promise<SdpAuth> | undefined
+    let tokenRequest: Promise<SdpAuth | Error> | undefined
 
-    async function requestToken(): Promise<SdpAuth> {
+    async function requestToken(): Promise<SdpAuth | Error> {
         const secret = await secretsManager
             .send(credentialsCommand, {
                 abortSignal: AbortSignal.timeout(requestTimeoutMs),
             })
-            .catch(() => {
-                throw new Error('Could not read SDP API credentials')
-            })
+            .catch(() => new Error('Could not read SDP API credentials'))
+        if (secret instanceof Error) {
+            return secret
+        }
 
         let credentials: z.infer<typeof credentialsSchema>
         try {
@@ -57,7 +58,7 @@ function configureSdpApi({
                 JSON.parse(secret.SecretString ?? '')
             )
         } catch {
-            throw new Error('Invalid SDP API credentials configuration')
+            return new Error('Invalid SDP API credentials configuration')
         }
 
         const response = await sendSdpRequest(
@@ -71,10 +72,13 @@ function configureSdpApi({
             },
             'token'
         )
+        if (response instanceof Error) {
+            return response
+        }
 
         if (!response.ok) {
             await response.body?.cancel().catch(() => undefined)
-            throw new Error(
+            return new Error(
                 `SDP token request failed (HTTP ${response.status})`
             )
         }
@@ -83,7 +87,7 @@ function configureSdpApi({
             await response.json().catch(() => undefined)
         )
         if (!token.success) {
-            throw new Error('Invalid SDP token response')
+            return new Error('Invalid SDP token response')
         }
 
         cachedAuth = {
@@ -93,7 +97,7 @@ function configureSdpApi({
         return cachedAuth
     }
 
-    function getSdpAuth(): Promise<SdpAuth> {
+    function getSdpAuth(): Promise<SdpAuth | Error> {
         // Salesforce provides no reliable expiry, so reuse the token until a 401.
         if (cachedAuth) {
             return Promise.resolve(cachedAuth)
@@ -107,9 +111,14 @@ function configureSdpApi({
         return tokenRequest
     }
 
-    async function getSdpSubmissionsByState(state: string): Promise<void> {
+    async function getSdpSubmissionsByState(
+        state: string
+    ): Promise<void | Error> {
         for (const canRetry of [true, false]) {
             const auth = await getSdpAuth()
+            if (auth instanceof Error) {
+                return auth
+            }
             const url = new URL(
                 '/services/apexrest/sdp-app/submission/search',
                 auth.apiDomain
@@ -123,6 +132,9 @@ function configureSdpApi({
                 },
                 'submission search'
             )
+            if (response instanceof Error) {
+                return response
+            }
             if (response.status === 401 && cachedAuth === auth) {
                 cachedAuth = undefined
             }
@@ -132,7 +144,7 @@ function configureSdpApi({
                 continue
             }
             if (!response.ok) {
-                throw new Error(
+                return new Error(
                     `SDP submission search failed (HTTP ${response.status})`
                 )
             }
@@ -147,7 +159,7 @@ async function sendSdpRequest(
     url: URL,
     options: RequestInit,
     operation: string
-): Promise<Response> {
+): Promise<Response | Error> {
     try {
         return await fetch(url, {
             ...options,
@@ -156,7 +168,7 @@ async function sendSdpRequest(
             signal: AbortSignal.timeout(requestTimeoutMs),
         })
     } catch {
-        throw new Error(`Could not complete SDP ${operation} request`)
+        return new Error(`Could not complete SDP ${operation} request`)
     }
 }
 
