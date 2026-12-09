@@ -5,8 +5,6 @@ import {
 import { z } from 'zod'
 
 const requestTimeoutMs = 4_000
-const tokenLifetimeMs = 15 * 60_000
-const tokenRefreshBufferMs = 30_000
 
 const httpsUrl = z.url({ protocol: /^https$/ })
 const credentialsSchema = z.object({
@@ -24,7 +22,6 @@ type SdpApi = {
 type SdpAuth = {
     accessToken: string
     apiDomain: string
-    refreshAt: number
 }
 
 function configureSdpApi({
@@ -63,7 +60,6 @@ function configureSdpApi({
             throw new Error('Invalid SDP API credentials configuration')
         }
 
-        const refreshAt = Date.now() + tokenLifetimeMs - tokenRefreshBufferMs
         const response = await sendSdpRequest(
             new URL('/services/oauth2/token', credentials['token-domain']),
             {
@@ -93,13 +89,13 @@ function configureSdpApi({
         cachedAuth = {
             accessToken: token.data.access_token,
             apiDomain: credentials['api-domain'],
-            refreshAt,
         }
         return cachedAuth
     }
 
     function getSdpAuth(): Promise<SdpAuth> {
-        if (cachedAuth && Date.now() < cachedAuth.refreshAt) {
+        // Salesforce provides no reliable expiry, so reuse the token until a 401.
+        if (cachedAuth) {
             return Promise.resolve(cachedAuth)
         }
 

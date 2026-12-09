@@ -71,24 +71,55 @@ describe('SDP API', () => {
         })
     })
 
-    it('renews the token before the 15-minute session expires', async () => {
+    it('reuses the cached token after 15 minutes when Salesforce accepts it', async () => {
         vi.useFakeTimers({ toFake: ['Date'] })
         const fetchMock = vi
             .spyOn(globalThis, 'fetch')
             .mockResolvedValueOnce(Response.json({ access_token: 'token-one' }))
             .mockResolvedValueOnce(new Response())
-            .mockResolvedValueOnce(Response.json({ access_token: 'token-two' }))
             .mockResolvedValueOnce(new Response())
         const api = configureSdpApi(config)!
 
         await api.getSdpSubmissionsByState('GA')
-        vi.setSystemTime(Date.now() + 14.5 * 60_000)
+        vi.setSystemTime(Date.now() + 16 * 60_000)
         await api.getSdpSubmissionsByState('GA')
 
-        expect(fetchMock).toHaveBeenCalledTimes(4)
-        expect(fetchMock.mock.calls[3][1]?.headers).toEqual({
-            Authorization: 'Bearer token-two',
+        expect(fetchMock).toHaveBeenCalledTimes(3)
+        expect(fetchMock.mock.calls[2][1]?.headers).toEqual({
+            Authorization: 'Bearer token-one',
         })
+    })
+
+    it('shares one replacement token when concurrent searches receive a 401', async () => {
+        const fetchMock = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(Response.json({ access_token: 'token-one' }))
+            .mockResolvedValueOnce(new Response(null, { status: 401 }))
+            .mockResolvedValueOnce(new Response(null, { status: 401 }))
+            .mockResolvedValueOnce(Response.json({ access_token: 'token-two' }))
+            .mockResolvedValueOnce(new Response())
+            .mockResolvedValueOnce(new Response())
+        const api = configureSdpApi(config)!
+
+        await Promise.all([
+            api.getSdpSubmissionsByState('GA'),
+            api.getSdpSubmissionsByState('VA'),
+        ])
+
+        expect(SecretsManagerClient.prototype.send).toHaveBeenCalledTimes(2)
+        expect(
+            fetchMock.mock.calls.map(([url, options]) => [
+                new URL(String(url)).searchParams.get('state'),
+                new Headers(options?.headers).get('Authorization'),
+            ])
+        ).toEqual([
+            [null, null],
+            ['GA', 'Bearer token-one'],
+            ['VA', 'Bearer token-one'],
+            [null, null],
+            ['GA', 'Bearer token-two'],
+            ['VA', 'Bearer token-two'],
+        ])
     })
 
     it('retries the search once after a 401 and discards a rejected replacement token', async () => {
