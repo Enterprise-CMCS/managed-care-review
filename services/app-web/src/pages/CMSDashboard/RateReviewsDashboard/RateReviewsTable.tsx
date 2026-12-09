@@ -53,14 +53,14 @@ export type RateInDashboardType = {
     id: string
     name: string
     rateNumber: number
-    submittedAt: string
+    submittedAt?: string | null
     updatedAt: Date
     status: HealthPlanPackageStatus
     consolidatedStatus: ConsolidatedRateStatus
     programs: Program[]
     rateType: string
-    rateDateStart: Date
-    rateDateEnd: Date
+    rateDateStart: Date | string | null
+    rateDateEnd: Date | string | null
     stateName: string
 }
 
@@ -229,7 +229,11 @@ const dateRangeFilter: FilterFn<RatingPeriodFilterType> = (
     }
     const fromDate = new Date(value[0]).getTime()
     const toDate = new Date(value[1]).getTime()
-    const columnDate = new Date(row.getValue(columnId)).getTime()
+    if (Number.isNaN(fromDate) && Number.isNaN(toDate)) return true
+
+    const date = row.getValue<RateInDashboardType['rateDateStart']>(columnId)
+    if (!date) return false
+    const columnDate = new Date(date).getTime()
 
     const ratingPeriodFilterResults = [
         //If date is greater than rating period TO filter date. Return true if filter date is not valud

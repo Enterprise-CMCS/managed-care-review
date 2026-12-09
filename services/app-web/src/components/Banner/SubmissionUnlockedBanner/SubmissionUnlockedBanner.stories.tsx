@@ -19,7 +19,7 @@ export const SubmissionUnlockedBannerCMSUser = Template.bind({})
 SubmissionUnlockedBannerCMSUser.args = {
     loggedInUser: mockValidCMSUser(),
     unlockedInfo: {
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
         updatedReason:
             'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet.',
         updatedBy: {
@@ -35,7 +35,7 @@ export const SubmissionUnlockedBannerStateUser = Template.bind({})
 SubmissionUnlockedBannerStateUser.args = {
     loggedInUser: mockValidStateUser(),
     unlockedInfo: {
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
         updatedReason:
             'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Curabitur.',
 

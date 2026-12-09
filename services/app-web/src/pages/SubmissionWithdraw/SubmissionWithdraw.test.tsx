@@ -172,7 +172,7 @@ describe('SubmissionWithdraw', () => {
             reviewStatusActions: [
                 {
                     contractID: contract.id,
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     updatedBy: {
                         role: 'CMS_USER',
                         givenName: 'bob',

@@ -1,4 +1,18 @@
-import { ContractFormData } from '../gen/gqlClient'
+import type { ContractFormData } from '../gen/gqlClient'
+
+// Used on both the server domain model and the GraphQL response. The review
+// decision depends only on these fields, not on how either represents dates.
+type EQROReviewFields = Pick<
+    ContractFormData,
+    | 'contractType'
+    | 'managedCareEntities'
+    | 'populationCovered'
+    | 'eqroNewContractor'
+    | 'eqroProvisionChipEqrRelatedActivities'
+    | 'eqroProvisionMcoEqrOrRelatedActivities'
+    | 'eqroProvisionMcoNewOptionalActivity'
+    | 'eqroProvisionNewMcoEqrRelatedActivities'
+>
 
 /**
  * Validation function for EQRO submission specific required data based on conditional
@@ -15,7 +29,7 @@ import { ContractFormData } from '../gen/gqlClient'
  */
 export const eqroValidationAndReviewDetermination = (
     contractID: string,
-    formData: ContractFormData
+    formData: EQROReviewFields
 ): Error | boolean => {
     const isBase = formData.contractType === 'BASE'
     const includesMCO = formData.managedCareEntities.includes('MCO')
@@ -244,7 +258,7 @@ export const eqroValidationAndReviewDetermination = (
 export const eqroReviewDeterminationChanged = (
     contractID: string,
     currentSubjectToReview: boolean,
-    previousFormData: ContractFormData
+    previousFormData: EQROReviewFields
 ): Error | boolean => {
     const previousSubjectToReview = eqroValidationAndReviewDetermination(
         contractID,

@@ -18,7 +18,7 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date(),
+                dateAdded: new Date().toISOString(),
             },
         ]
         renderWithProviders(
@@ -59,13 +59,13 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date(),
+                dateAdded: new Date().toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha',
-                dateAdded: new Date(),
+                dateAdded: new Date().toISOString(),
             },
         ]
 
@@ -104,19 +104,19 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakesha1',
-                dateAdded: new Date('03/26/2022'),
+                dateAdded: new Date('03/26/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha2',
-                dateAdded: new Date('03/27/2022'),
+                dateAdded: new Date('03/27/2022').toISOString(),
             },
         ]
         renderWithProviders(
@@ -156,19 +156,19 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakesha1',
-                dateAdded: new Date('03/26/2022'),
+                dateAdded: new Date('03/26/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha2',
-                dateAdded: new Date('03/27/2022'),
+                dateAdded: new Date('03/27/2022').toISOString(),
             },
         ]
         renderWithProviders(
@@ -208,19 +208,19 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date(),
+                dateAdded: new Date().toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakesha1',
-                dateAdded: new Date(),
+                dateAdded: new Date().toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha2',
-                dateAdded: new Date(),
+                dateAdded: new Date().toISOString(),
             },
         ]
 
@@ -267,19 +267,19 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('06/30/2024'), // this is NEW, several days later
+                dateAdded: new Date('06/30/2024').toISOString(), // this is NEW, several days later
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakesha1',
-                dateAdded: new Date('2024-06-03T14:24:16.244Z'), // this is NEW, same day
+                dateAdded: '2024-06-03T14:24:16.244Z', // this is NEW, same day
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha2',
-                dateAdded: new Date('2024-06-03T08:08:16.244Z'), // this old, from earlier same day
+                dateAdded: '2024-06-03T08:08:16.244Z', // this old, from earlier same day
             },
         ]
         renderWithProviders(
@@ -314,13 +314,13 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakeSha1',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakeSha2',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
         ]
 
@@ -357,19 +357,19 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakesha1',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha2',
-                dateAdded: new Date('03/27/2022'),
+                dateAdded: new Date('03/27/2022').toISOString(),
             },
         ]
         renderWithProviders(
@@ -410,7 +410,7 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('01/01/00'),
+                dateAdded: new Date('01/01/00').toISOString(),
             },
         ]
         renderWithProviders(
@@ -454,7 +454,7 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('01/01/00'),
+                dateAdded: new Date('01/01/00').toISOString(),
             },
         ]
         renderWithProviders(
@@ -493,7 +493,7 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('01/01/00'),
+                dateAdded: new Date('01/01/00').toISOString(),
             },
         ]
         renderWithProviders(
@@ -537,7 +537,7 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('01/01/00'),
+                dateAdded: new Date('01/01/00').toISOString(),
             },
         ]
         renderWithProviders(
@@ -584,7 +584,7 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('01/01/00'),
+                dateAdded: new Date('01/01/00').toISOString(),
             },
         ]
         renderWithProviders(
@@ -624,19 +624,19 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakesha1',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha2',
-                dateAdded: new Date('03/27/2022'),
+                dateAdded: new Date('03/27/2022').toISOString(),
             },
         ]
         renderWithProviders(
@@ -666,19 +666,19 @@ describe('UploadedDocumentsTable', () => {
                 s3URL: 's3://foo/bar/test-1',
                 name: 'supporting docs test 1',
                 sha256: 'fakesha',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-2',
                 name: 'supporting docs test 2',
                 sha256: 'fakesha1',
-                dateAdded: new Date('03/25/2022'),
+                dateAdded: new Date('03/25/2022').toISOString(),
             },
             {
                 s3URL: 's3://foo/bar/test-3',
                 name: 'supporting docs test 3',
                 sha256: 'fakesha2',
-                dateAdded: new Date('03/27/2022'),
+                dateAdded: new Date('03/27/2022').toISOString(),
             },
         ]
         renderWithProviders(

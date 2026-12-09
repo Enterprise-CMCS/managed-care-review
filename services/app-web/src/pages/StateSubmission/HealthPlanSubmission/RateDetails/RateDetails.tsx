@@ -61,11 +61,11 @@ export type FormikRateForm = {
     rateCertificationName?: string // need to know rate name if this rate is a linked rate
     rateType: RateRevision['formData']['rateType']
     rateCapitationType: RateRevision['formData']['rateCapitationType']
-    rateDateStart: RateRevision['formData']['rateDateStart']
-    rateDateEnd: RateRevision['formData']['rateDateEnd']
-    rateDateCertified: RateRevision['formData']['rateDateCertified']
-    effectiveDateStart: RateRevision['formData']['amendmentEffectiveDateStart']
-    effectiveDateEnd: RateRevision['formData']['amendmentEffectiveDateEnd']
+    rateDateStart: string
+    rateDateEnd: string
+    rateDateCertified: string
+    effectiveDateStart: string
+    effectiveDateEnd: string
     rateProgramIDs: RateRevision['formData']['rateProgramIDs']
     rateDocuments: FileItemT[]
     supportingDocuments: FileItemT[]
@@ -333,6 +333,9 @@ const RateDetails = ({
             (options.type === 'CONTINUE' || options.type === 'SAVE_AS_DRAFT')
         ) {
             try {
+                if (!contractDraftRevision) {
+                    throw new Error('Missing draft revision when saving rates')
+                }
                 const formattedRateForms = rateForms.filter((rate) => {
                     if (rate.ratePreviouslySubmitted === 'YES') {
                         return rate.id
@@ -348,7 +351,7 @@ const RateDetails = ({
                     variables: {
                         input: {
                             contractID: id ?? 'no-id',
-                            lastSeenUpdatedAt: contractDraftRevision?.updatedAt,
+                            lastSeenUpdatedAt: contractDraftRevision.updatedAt,
                             updatedRates,
                         },
                     },

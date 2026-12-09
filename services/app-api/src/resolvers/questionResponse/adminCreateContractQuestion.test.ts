@@ -178,10 +178,11 @@ describe('adminCreateContractQuestion', () => {
         // ...but the audit action captures who, why, and the real entry time.
         expect(question.actions).toHaveLength(1)
         const action = question.actions?.[0]
-        expect(action?.action).toBe('ADMIN_CREATE')
-        expect(action?.reason).toBe('Backfilling DMCO round 1')
-        expect(action?.updatedBy.id).toBe(adminUser.id)
-        expect(new Date(action?.createdAt).toISOString()).not.toMatch(
+        if (!action) throw new Error('Expected an audit action')
+        expect(action.action).toBe('ADMIN_CREATE')
+        expect(action.reason).toBe('Backfilling DMCO round 1')
+        expect(action.updatedBy.id).toBe(adminUser.id)
+        expect(new Date(action.createdAt).toISOString()).not.toMatch(
             /^2024-01-15/
         )
     })

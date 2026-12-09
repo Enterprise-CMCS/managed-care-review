@@ -37,7 +37,7 @@ describe('RateWithdraw', () => {
                     actionType: 'WITHDRAW',
                     rateID: rate.id,
                     updatedReason: 'a valid note',
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     updatedBy: {
                         __typename: 'UpdatedBy',
                         email: 'cmsapprover@example.com',

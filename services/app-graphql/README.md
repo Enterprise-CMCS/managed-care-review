@@ -11,7 +11,7 @@ This service holds the schema for GraphQL communication between [`app-web`](../a
 
 ### gqlgen
 
-Generates typescript types from the GraphQL schema and queries. These types are referenced by both app-web and app-api to bind their communication together
+Generates TypeScript types from the GraphQL schema and queries for clients and resolvers. Generated client types use the wire formats: `Date` is a `YYYY-MM-DD` string and `DateTime` is an ISO timestamp string. Convert to a JavaScript `Date` where code needs to work with an instant; server resolver types are configured separately.
 
 ## Organization and important files
 

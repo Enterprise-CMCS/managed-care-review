@@ -379,9 +379,8 @@ describe('ContractQuestionResponse', () => {
                                                           'dmco-question-2-id',
                                                       addedBy:
                                                           mockValidStateUser(),
-                                                      createdAt: new Date(
-                                                          '2022-12-20'
-                                                      ),
+                                                      createdAt:
+                                                          '2022-12-20T00:00:00.000Z',
                                                       documents: [
                                                           {
                                                               id: 'response-to-dmco-2-document-1',

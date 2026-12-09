@@ -28,8 +28,8 @@ const draft = mockContractPackageDraft({
         unlockInfo: null,
         id: '123',
         contractID: 'test-abc-123',
-        createdAt: new Date('01/01/2023'),
-        updatedAt: new Date('11/01/2023'),
+        createdAt: new Date('01/01/2023').toISOString(),
+        updatedAt: new Date('11/01/2023').toISOString(),
         contractName: 'MCR-0005-alvhalfhdsalfee',
         documentZipPackages: [],
         formData: mockContractFormData({

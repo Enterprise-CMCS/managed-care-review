@@ -126,7 +126,7 @@ interface RateWithoutContractData {
     draftRevision?: RateRevisionWithoutContracts | null
     revisions: RateRevisionWithoutContracts[]
     id: string
-    initiallySubmittedAt?: Date
+    initiallySubmittedAt?: string | null
     status: HealthPlanPackageStatus
 }
 
@@ -188,7 +188,9 @@ const convertIndexRatesGQLRateToRateForm = (
             : isFilledIn
               ? 'NO'
               : undefined,
-        initiallySubmittedAt: rate?.initiallySubmittedAt,
+        initiallySubmittedAt: rate?.initiallySubmittedAt
+            ? new Date(rate.initiallySubmittedAt)
+            : undefined,
         linkRateSelect: handleAsLinkedRate && rate?.id ? 'true' : undefined,
     }
 }
@@ -250,7 +252,9 @@ const convertGQLRateToRateForm = (
             : isFilledIn
               ? 'NO'
               : undefined,
-        initiallySubmittedAt: rate?.initiallySubmittedAt,
+        initiallySubmittedAt: rate?.initiallySubmittedAt
+            ? new Date(rate.initiallySubmittedAt)
+            : undefined,
         linkRateSelect: handleAsLinkedRate && rate?.id ? 'true' : undefined,
     }
 }

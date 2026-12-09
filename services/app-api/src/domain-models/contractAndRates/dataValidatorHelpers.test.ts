@@ -163,8 +163,8 @@ describe('Health plan parsing and validation', () => {
             const stateCode = 'KY'
             const formData: ContractDraftRevisionFormDataInput = {
                 ...mockGqlContractDraftRevisionFormDataInput(stateCode),
-                contractDateStart: new Date(2025, 5, 1),
-                contractDateEnd: new Date(2026, 4, 30),
+                contractDateStart: '2025-06-01',
+                contractDateEnd: '2026-05-30',
                 statutoryRegulatoryAttestation: false,
                 statutoryRegulatoryAttestationDescription: undefined,
                 stateContacts: [
@@ -1340,10 +1340,19 @@ describe('EQRO parsing and validation', () => {
             const prismaClient = await sharedTestPrismaClient()
             const postgresStore = NewPostgresStore(prismaClient)
             const stateCode = 'FL'
+            const base = baseCurrentFormData()
             const formData: ContractDraftRevisionFormDataInput = {
-                ...baseCurrentFormData(),
-                contractDateStart: new Date(2025, 5, 1),
-                contractDateEnd: new Date(2026, 4, 30),
+                ...base,
+                contractDateStart: '2025-06-01',
+                contractDateEnd: '2026-05-30',
+                contractDocuments: base.contractDocuments.map((doc) => ({
+                    ...doc,
+                    dateAdded: doc.dateAdded?.toISOString(),
+                })),
+                supportingDocuments: base.supportingDocuments.map((doc) => ({
+                    ...doc,
+                    dateAdded: doc.dateAdded?.toISOString(),
+                })),
                 stateContacts: [
                     {
                         name: 'Bill',

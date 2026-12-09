@@ -8,7 +8,7 @@ import { AccessibleAlertBanner } from '../AccessibleAlertBanner/AccessibleAlertB
 
 export type WithdrawProps = {
     updatedBy: UpdatedBy | undefined
-    updatedAt: Date
+    updatedAt: Date | string
     reasonForWithdraw: string | undefined
 }
 

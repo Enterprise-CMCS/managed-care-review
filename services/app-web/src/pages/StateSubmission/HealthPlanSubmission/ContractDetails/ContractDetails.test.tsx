@@ -1743,12 +1743,9 @@ describe('ContractDetails', () => {
                 undefined
             draftContract.draftRevision.formData.statutoryRegulatoryAttestationDescription =
                 undefined
-            draftContract.draftRevision.formData.contractDateStart = new Date(
-                '11-12-2023'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '11-12-2024'
-            )
+            draftContract.draftRevision.formData.contractDateStart =
+                '2023-11-12'
+            draftContract.draftRevision.formData.contractDateEnd = '2024-11-12'
 
             renderWithProviders(
                 <Routes>
@@ -1830,12 +1827,9 @@ describe('ContractDetails', () => {
                 undefined
             draftContract.draftRevision.formData.statutoryRegulatoryAttestationDescription =
                 undefined
-            draftContract.draftRevision.formData.contractDateStart = new Date(
-                '11-12-2023'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '11-12-2024'
-            )
+            draftContract.draftRevision.formData.contractDateStart =
+                '2023-11-12'
+            draftContract.draftRevision.formData.contractDateEnd = '2024-11-12'
 
             renderWithProviders(
                 <Routes>

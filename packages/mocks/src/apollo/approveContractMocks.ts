@@ -24,7 +24,7 @@ const approveContractMockSuccess = (
     const {
         contractID = 'test-abc-123',
         contractData,
-        dateApprovalReleasedToState = '10/10/2024',
+        dateApprovalReleasedToState = '2024-10-10',
         updatedReason = '',
     } = params
     const contract = mockContractPackageSubmittedWithQuestions(contractID, {
@@ -36,8 +36,10 @@ const approveContractMockSuccess = (
                 __typename: 'ContractReviewStatusActions',
                 actionType: 'MARK_AS_APPROVED',
                 contractID: contractID,
-                dateApprovalReleasedToState,
-                updatedAt: new Date(),
+                dateApprovalReleasedToState: new Date(
+                    dateApprovalReleasedToState
+                ).toISOString(),
+                updatedAt: new Date().toISOString(),
                 updatedBy: {
                     __typename: 'UpdatedBy',
                     email: 'cmsapprover@example.com',

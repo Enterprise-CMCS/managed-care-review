@@ -787,12 +787,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.populationCovered =
                 'MEDICAID_AND_CHIP'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
 
             renderWithProviders(
                 <Routes>
@@ -840,12 +837,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.contractType = 'BASE'
             draftContract.draftRevision.formData.populationCovered = 'MEDICAID'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
 
             renderWithProviders(
                 <Routes>
@@ -893,12 +887,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.contractType = 'BASE'
             draftContract.draftRevision.formData.populationCovered = 'CHIP'
             draftContract.draftRevision.formData.managedCareEntities = ['PIHP']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
 
             renderWithProviders(
                 <Routes>
@@ -946,12 +937,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.contractType = 'AMENDMENT'
             draftContract.draftRevision.formData.populationCovered = 'MEDICAID'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
             renderWithProviders(
                 <Routes>
                     <Route
@@ -998,12 +986,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.contractType = 'AMENDMENT'
             draftContract.draftRevision.formData.populationCovered = 'MEDICAID'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
 
             renderWithProviders(
                 <Routes>
@@ -1061,12 +1046,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.populationCovered =
                 'MEDICAID_AND_CHIP'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2024-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2024-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2024-12-31'
 
             renderWithProviders(
                 <Routes>
@@ -1115,12 +1097,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.populationCovered =
                 'MEDICAID_AND_CHIP'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
 
             renderWithProviders(
                 <Routes>
@@ -1178,12 +1157,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.populationCovered =
                 'MEDICAID_AND_CHIP'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
 
             renderWithProviders(
                 <Routes>
@@ -1241,12 +1217,9 @@ describe('EQROContractDetails', () => {
             draftContract.draftRevision.formData.contractType = 'AMENDMENT'
             draftContract.draftRevision.formData.populationCovered = 'CHIP'
             draftContract.draftRevision.formData.managedCareEntities = ['PIHP']
-            draftContract.draftRevision.formData.contractDateStart = new Date(
+            draftContract.draftRevision.formData.contractDateStart =
                 '2027-01-01'
-            )
-            draftContract.draftRevision.formData.contractDateEnd = new Date(
-                '2027-12-31'
-            )
+            draftContract.draftRevision.formData.contractDateEnd = '2027-12-31'
 
             renderWithProviders(
                 <Routes>

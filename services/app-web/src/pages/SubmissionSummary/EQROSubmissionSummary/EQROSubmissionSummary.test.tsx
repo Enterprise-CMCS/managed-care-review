@@ -1489,7 +1489,7 @@ describe('EQROSubmissionSummary - Unlock submission button tests', () => {
                     {
                         actionType: 'MARK_AS_APPROVED',
                         contractID: 'test-abc-123',
-                        updatedAt: new Date(),
+                        updatedAt: new Date().toISOString(),
                         updatedBy: {
                             email: 'cmsapprover@example.com',
                             familyName: 'Smith',
