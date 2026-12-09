@@ -345,9 +345,8 @@ describe('RateQuestionResponse', () => {
                                                           'dmco-question-1-id',
                                                       addedBy:
                                                           mockValidStateUser(),
-                                                      createdAt: new Date(
-                                                          '2022-12-16'
-                                                      ),
+                                                      createdAt:
+                                                          '2022-12-16T00:00:00.000Z',
                                                       documents: [
                                                           {
                                                               id: 'response-to-dmco-1-document-1',

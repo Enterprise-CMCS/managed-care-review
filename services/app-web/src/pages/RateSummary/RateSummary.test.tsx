@@ -110,7 +110,8 @@ describe('RateSummary', () => {
                                         {
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
-                                            updatedAt: new Date('2024-01-01'),
+                                            updatedAt:
+                                                '2024-01-01T00:00:00.000Z',
                                             updatedReason:
                                                 'Withdraw only the rate',
                                             updatedBy: {
@@ -159,7 +160,7 @@ describe('RateSummary', () => {
                     {
                         contractID: withdrawnContract.id,
                         actionType: 'WITHDRAW',
-                        updatedAt: new Date('2024-01-01'),
+                        updatedAt: '2024-01-01T00:00:00.000Z',
                         updatedReason: 'Withdraw whole submission',
                         updatedBy: {
                             email: 'someone@example.com',
@@ -192,7 +193,8 @@ describe('RateSummary', () => {
                                         {
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
-                                            updatedAt: new Date('2024-01-01'),
+                                            updatedAt:
+                                                '2024-01-01T00:00:00.000Z',
                                             updatedReason:
                                                 'Withdraw whole submission',
                                             updatedBy: {
@@ -437,7 +439,7 @@ describe('RateSummary', () => {
                     {
                         rateID: '7a',
                         actionType: 'WITHDRAW',
-                        updatedAt: new Date('2024-01-01'),
+                        updatedAt: '2024-01-01T00:00:00.000Z',
                         updatedReason: 'Withdraw only the rate',
                         updatedBy: {
                             email: 'someone@example.com',
@@ -504,7 +506,8 @@ describe('RateSummary', () => {
                                         {
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
-                                            updatedAt: new Date('2024-01-01'),
+                                            updatedAt:
+                                                '2024-01-01T00:00:00.000Z',
                                             updatedReason:
                                                 'Withdraw only the rate',
                                             updatedBy: {
@@ -903,7 +906,7 @@ describe('RateSummary', () => {
                         givenName: 'some',
                         role: 'CMS_USER',
                     },
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     actionType: 'MARK_AS_APPROVED',
                 },
             ]
@@ -1044,7 +1047,7 @@ describe('RateSummary', () => {
                                     {
                                         rateID: '1337',
                                         actionType: 'WITHDRAW',
-                                        updatedAt: new Date(),
+                                        updatedAt: new Date().toISOString(),
                                         updatedReason: 'Independent withdraw',
                                         updatedBy: {
                                             email: 'someone@example.com',
@@ -1142,7 +1145,7 @@ describe('RateSummary', () => {
                 {
                     contractID: contract.id,
                     actionType: 'WITHDRAW',
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     updatedReason: 'Contract withdraw',
                     updatedBy: {
                         email: 'someone@example.com',
@@ -1174,7 +1177,7 @@ describe('RateSummary', () => {
                                     {
                                         rateID: '1337',
                                         actionType: 'WITHDRAW',
-                                        updatedAt: new Date(),
+                                        updatedAt: new Date().toISOString(),
                                         updatedReason: 'Independent withdraw',
                                         updatedBy: {
                                             email: 'someone@example.com',

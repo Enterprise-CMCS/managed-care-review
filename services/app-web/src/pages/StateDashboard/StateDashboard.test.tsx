@@ -165,13 +165,13 @@ describe('StateDashboard', () => {
             id: 'test-abc-draft',
             status: 'DRAFT',
             consolidatedStatus: 'DRAFT',
-            lastUpdatedForDisplay: new Date('2100-01-01'),
+            lastUpdatedForDisplay: '2100-01-01T00:00:00.000Z',
             draftRevision: {
                 __typename: 'ContractRevisionStripped',
                 id: 'draft-rev-1',
                 contractID: 'test-abc-draft',
-                createdAt: new Date('2100-01-01'),
-                updatedAt: new Date('2100-01-01'),
+                createdAt: '2100-01-01T00:00:00.000Z',
+                updatedAt: '2100-01-01T00:00:00.000Z',
                 contractName: 'MCR-MN-0005-SNBC',
                 submitInfo: null,
                 unlockInfo: null,
@@ -181,8 +181,8 @@ describe('StateDashboard', () => {
                     populationCovered: 'MEDICAID',
                     submissionType: 'CONTRACT_AND_RATES',
                     contractType: 'BASE',
-                    contractDateStart: new Date('2024-01-01'),
-                    contractDateEnd: new Date('2025-01-01'),
+                    contractDateStart: '2024-01-01',
+                    contractDateEnd: '2025-01-01',
                     managedCareEntities: ['MCO'],
                 },
             },
@@ -191,12 +191,12 @@ describe('StateDashboard', () => {
 
         const submitted = mockContractStripped({
             id: 'test-abc-submitted',
-            lastUpdatedForDisplay: new Date('1991-01-01'),
+            lastUpdatedForDisplay: '1991-01-01T00:00:00.000Z',
         })
 
         const unlocked = mockUnlockedContractStripped({
             id: 'test-abc-unlocked',
-            lastUpdatedForDisplay: new Date('2020-01-01'),
+            lastUpdatedForDisplay: '2020-01-01T00:00:00.000Z',
         })
 
         const submissions = [draft, submitted, unlocked]
@@ -277,12 +277,12 @@ describe('StateDashboard', () => {
             id: 'test-abc-approved',
             consolidatedStatus: 'APPROVED',
             reviewStatus: 'APPROVED',
-            lastUpdatedForDisplay: new Date('2100-01-01'),
+            lastUpdatedForDisplay: '2100-01-01T00:00:00.000Z',
             reviewStatusActions: [
                 {
                     __typename: 'ContractReviewStatusActions',
                     contractID: 'test-abc-approved',
-                    updatedAt: new Date('2100-01-01'),
+                    updatedAt: '2100-01-01T00:00:00.000Z',
                     actionType: 'MARK_AS_APPROVED',
                 },
             ],
@@ -290,12 +290,12 @@ describe('StateDashboard', () => {
 
         const submitted = mockContractStripped({
             id: 'test-abc-submitted',
-            lastUpdatedForDisplay: new Date('1991-01-01'),
+            lastUpdatedForDisplay: '1991-01-01T00:00:00.000Z',
         })
 
         const unlocked = mockUnlockedContractStripped({
             id: 'test-abc-unlocked',
-            lastUpdatedForDisplay: new Date('2020-01-01'),
+            lastUpdatedForDisplay: '2020-01-01T00:00:00.000Z',
         })
 
         const submissions = [approved, submitted, unlocked]
@@ -368,13 +368,13 @@ describe('StateDashboard', () => {
             id: 'test-abc-draft',
             status: 'DRAFT',
             consolidatedStatus: 'DRAFT',
-            lastUpdatedForDisplay: new Date('2100-01-01'),
+            lastUpdatedForDisplay: '2100-01-01T00:00:00.000Z',
             draftRevision: {
                 __typename: 'ContractRevisionStripped',
                 id: 'draft-rev-1',
                 contractID: 'test-abc-draft',
-                createdAt: new Date('2100-01-01'),
-                updatedAt: new Date('2100-01-01'),
+                createdAt: '2100-01-01T00:00:00.000Z',
+                updatedAt: '2100-01-01T00:00:00.000Z',
                 contractName: 'MCR-MN-0005-SNBC',
                 submitInfo: null,
                 unlockInfo: null,
@@ -384,8 +384,8 @@ describe('StateDashboard', () => {
                     populationCovered: 'MEDICAID',
                     submissionType: 'CONTRACT_AND_RATES',
                     contractType: 'BASE',
-                    contractDateStart: new Date('2024-01-01'),
-                    contractDateEnd: new Date('2025-01-01'),
+                    contractDateStart: '2024-01-01',
+                    contractDateEnd: '2025-01-01',
                     managedCareEntities: ['MCO'],
                 },
             },
@@ -394,12 +394,12 @@ describe('StateDashboard', () => {
 
         const submitted = mockContractStripped({
             id: 'test-abc-submitted',
-            lastUpdatedForDisplay: new Date('1991-01-01'),
+            lastUpdatedForDisplay: '1991-01-01T00:00:00.000Z',
         })
 
         const unlocked = mockUnlockedContractStripped({
             id: 'test-abc-unlocked',
-            lastUpdatedForDisplay: new Date('2020-01-01'),
+            lastUpdatedForDisplay: '2020-01-01T00:00:00.000Z',
         })
 
         const submissions = [draft, submitted, unlocked]
@@ -421,12 +421,12 @@ describe('StateDashboard', () => {
     it('displays state dashboard filters with contract type and status when eqro submissions are enabled', async () => {
         const submitted = mockContractStripped({
             id: 'test-abc-submitted',
-            lastUpdatedForDisplay: new Date('1991-01-01'),
+            lastUpdatedForDisplay: '1991-01-01T00:00:00.000Z',
         })
 
         const unlocked = mockUnlockedContractStripped({
             id: 'test-abc-unlocked',
-            lastUpdatedForDisplay: new Date('2020-01-01'),
+            lastUpdatedForDisplay: '2020-01-01T00:00:00.000Z',
         })
 
         const draft = mockContractStripped({
@@ -434,13 +434,13 @@ describe('StateDashboard', () => {
             status: 'DRAFT',
             consolidatedStatus: 'DRAFT',
             contractSubmissionType: 'EQRO',
-            lastUpdatedForDisplay: new Date('2100-01-01'),
+            lastUpdatedForDisplay: '2100-01-01T00:00:00.000Z',
             draftRevision: {
                 __typename: 'ContractRevisionStripped',
                 id: 'draft-rev-1',
                 contractID: 'test-abc-draft',
-                createdAt: new Date('2100-01-01'),
-                updatedAt: new Date('2100-01-01'),
+                createdAt: '2100-01-01T00:00:00.000Z',
+                updatedAt: '2100-01-01T00:00:00.000Z',
                 contractName: 'MCR-MN-0005-EQRO',
                 submitInfo: null,
                 unlockInfo: null,
@@ -450,8 +450,8 @@ describe('StateDashboard', () => {
                     populationCovered: 'MEDICAID',
                     submissionType: 'CONTRACT_AND_RATES',
                     contractType: 'BASE',
-                    contractDateStart: new Date('2024-01-01'),
-                    contractDateEnd: new Date('2025-01-01'),
+                    contractDateStart: '2024-01-01',
+                    contractDateEnd: '2025-01-01',
                     managedCareEntities: ['MCO'],
                 },
             },
@@ -489,12 +489,12 @@ describe('StateDashboard', () => {
     it('displays only status filter on state dashboard when eqro submissions are disabled', async () => {
         const submitted = mockContractStripped({
             id: 'test-abc-submitted',
-            lastUpdatedForDisplay: new Date('1991-01-01'),
+            lastUpdatedForDisplay: '1991-01-01T00:00:00.000Z',
         })
 
         const unlocked = mockUnlockedContractStripped({
             id: 'test-abc-unlocked',
-            lastUpdatedForDisplay: new Date('2020-01-01'),
+            lastUpdatedForDisplay: '2020-01-01T00:00:00.000Z',
         })
 
         renderWithProviders(<StateDashboard />, {

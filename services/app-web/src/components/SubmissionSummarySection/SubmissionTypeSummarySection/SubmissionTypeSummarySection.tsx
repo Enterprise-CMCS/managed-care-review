@@ -35,7 +35,7 @@ export type SubmissionTypeSummarySectionProps = {
     editNavigateTo?: string
     headerChildComponent?: React.ReactElement
     subHeaderComponent?: React.ReactElement
-    initiallySubmittedAt?: Date
+    initiallySubmittedAt?: Date | string | null
     submissionName: string
     isStateUser: boolean
     explainMissingData?: boolean

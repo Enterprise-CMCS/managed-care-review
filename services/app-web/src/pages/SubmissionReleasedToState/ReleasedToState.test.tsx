@@ -44,7 +44,7 @@ describe('ReleasedToState', () => {
                     contractID: 'test-abc-123',
                     dateApprovalReleasedToState:
                         formatUserInputDate('11/11/2024'),
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     updatedBy: {
                         email: 'cmsapprover@example.com',
                         familyName: 'Smith',
@@ -660,7 +660,7 @@ describe('ReleasedToState', () => {
                         contractID: 'test-abc-123',
                         dateApprovalReleasedToState:
                             formatUserInputDate('11/11/2024'),
-                        updatedAt: new Date(),
+                        updatedAt: new Date().toISOString(),
                         updatedBy: {
                             email: 'admin@example.com',
                             familyName: 'Admin',

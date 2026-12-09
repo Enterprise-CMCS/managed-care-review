@@ -26,7 +26,7 @@ const createContractQuestionSuccess = (
         | Partial<CreateContractQuestionInput>
 ): MockLink.MockedResponse<CreateContractQuestionMutation> => {
     const defaultQuestionInput: CreateContractQuestionInput = {
-        // dueDate: new Date('11-11-2100'),
+        // dueDate: '2100-11-11',
         contractID: '123-abc',
         documents: [
             {
@@ -49,7 +49,7 @@ const createContractQuestionSuccess = (
                     question: {
                         id: 'test123',
                         contractID: testInput.contractID,
-                        createdAt: new Date(),
+                        createdAt: new Date().toISOString(),
                         addedBy: mockValidCMSUser(),
                         division: 'DMCO',
                         documents: testInput.documents.map((doc) => ({
@@ -81,7 +81,7 @@ const createRateQuestionSuccess = (
     question?: CreateRateQuestionInput | Partial<CreateRateQuestionInput>
 ): MockLink.MockedResponse<CreateRateQuestionMutation> => {
     const defaultQuestionInput: CreateRateQuestionInput = {
-        // dueDate: new Date('11-11-2100'),
+        // dueDate: '2100-11-11',
         rateID: '123-abc',
         documents: [
             {
@@ -103,7 +103,7 @@ const createRateQuestionSuccess = (
                 createRateQuestion: {
                     question: {
                         id: 'test123',
-                        createdAt: new Date(),
+                        createdAt: new Date().toISOString(),
                         rateID: testInput.rateID,
                         addedBy: mockValidCMSUser(),
                         division: 'DMCO',
@@ -175,7 +175,7 @@ const deleteContractQuestionMockSuccess = (
                         __typename: 'ContractQuestion',
                         id: input.questionID,
                         contractID,
-                        createdAt: new Date('2022-12-16'),
+                        createdAt: '2022-12-16T00:00:00.000Z',
                         addedBy: mockValidCMSUser(),
                         division,
                         round: 1,
@@ -192,7 +192,7 @@ const deleteContractQuestionMockSuccess = (
                             {
                                 __typename: 'QuestionAction',
                                 id: 'delete-action-1',
-                                createdAt: new Date(),
+                                createdAt: new Date().toISOString(),
                                 action: 'DELETE',
                                 reason: input.reason,
                                 updatedBy: mockValidAdminUser(),
@@ -244,7 +244,7 @@ const deleteContractQuestionResponseMockSuccess = (
                         __typename: 'ContractQuestion',
                         id: questionID,
                         contractID,
-                        createdAt: new Date('2022-12-16'),
+                        createdAt: '2022-12-16T00:00:00.000Z',
                         addedBy: mockValidCMSUser(),
                         division,
                         round: 1,

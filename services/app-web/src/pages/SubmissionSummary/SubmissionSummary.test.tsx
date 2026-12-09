@@ -605,7 +605,7 @@ describe('SubmissionSummary', () => {
                     const contract =
                         mockContractPackageUnlockedWithUnlockedType({
                             id: 'test-abc-123',
-                            initiallySubmittedAt: earlyMorningET.toDate(),
+                            initiallySubmittedAt: earlyMorningET.toISOString(),
                             contractSubmissionType: 'HEALTH_PLAN',
                         })
 
@@ -1130,7 +1130,7 @@ describe('SubmissionSummary', () => {
                                 {
                                     actionType: 'MARK_AS_APPROVED',
                                     contractID: 'test-abc-123',
-                                    updatedAt: new Date(),
+                                    updatedAt: new Date().toISOString(),
                                     updatedBy: {
                                         email: 'cmsapprover@example.com',
                                         familyName: 'Smith',
@@ -1754,7 +1754,7 @@ describe('SubmissionSummary', () => {
                             {
                                 actionType: 'UNDER_REVIEW',
                                 contractID: 'test-abc-123',
-                                updatedAt: new Date(),
+                                updatedAt: new Date().toISOString(),
                                 updatedBy: {
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
@@ -1766,7 +1766,7 @@ describe('SubmissionSummary', () => {
                             {
                                 actionType: 'WITHDRAW',
                                 contractID: 'test-abc-123',
-                                updatedAt: new Date(),
+                                updatedAt: new Date().toISOString(),
                                 updatedBy: {
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
@@ -2344,7 +2344,7 @@ describe('SubmissionSummary', () => {
                         {
                             actionType: 'MARK_AS_APPROVED',
                             contractID: 'test-abc-123',
-                            updatedAt: new Date(),
+                            updatedAt: new Date().toISOString(),
                             updatedBy: {
                                 email: 'cmsapprover@example.com',
                                 familyName: 'Smith',
@@ -2537,7 +2537,7 @@ describe('SubmissionSummary', () => {
                             {
                                 actionType: 'MARK_AS_APPROVED',
                                 contractID: 'test-abc-123',
-                                updatedAt: new Date(),
+                                updatedAt: new Date().toISOString(),
                                 updatedBy: {
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',

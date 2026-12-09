@@ -33,7 +33,7 @@ export type EQROSubmissionTypeSummarySection = {
     editNavigateTo?: string
     headerChildComponent?: React.ReactElement
     subHeaderComponent?: React.ReactElement
-    initiallySubmittedAt?: Date
+    initiallySubmittedAt?: Date | string | null
     headerText: string
     isStateUser: boolean
     explainMissingData?: boolean

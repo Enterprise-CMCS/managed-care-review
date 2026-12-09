@@ -36,7 +36,7 @@ CMSUserNotSubjectToReview.args = {
 }
 
 const updateInfo = {
-    updatedAt: new Date('2026-03-15'),
+    updatedAt: '2026-03-15T00:00:00.000Z',
     updatedReason:
         'Updated rate certification and contract amendment documents to reflect revised capitation rates for SFY 2026.',
     updatedBy: {
