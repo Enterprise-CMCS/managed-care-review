@@ -43,6 +43,13 @@ const featureFlags = {
         defaultValue: false,
     },
     /**
+     * Enables connection to Salesforce SDP API.
+     */
+    SDP_SALESFORCE_API: {
+        flag: 'sdp-salesforce-api',
+        defaultValue: false,
+    },
+    /**
      * Enables D-SNP functionality for state and CMS
      */
     DSNP: {
