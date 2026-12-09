@@ -40,12 +40,12 @@ describe('testSdpConnection', () => {
         const getFeatureFlag = vi
             .fn<LDService['getFeatureFlag']>()
             .mockResolvedValue(true)
-        const searchSubmissions = vi
-            .fn<SdpApi['searchSubmissions']>()
+        const getSdpSubmissionsByState = vi
+            .fn<SdpApi['getSdpSubmissionsByState']>()
             .mockResolvedValue(undefined)
         const server = makeServer(
             { getFeatureFlag, allFlags: vi.fn() },
-            { searchSubmissions }
+            { getSdpSubmissionsByState }
         )
 
         const response = await executeGraphQLOperation(server, {
@@ -61,17 +61,18 @@ describe('testSdpConnection', () => {
                 flag: 'sdp-salesforce-api',
             })
         )
-        expect(searchSubmissions).toHaveBeenCalledExactlyOnceWith('GA')
+        expect(getSdpSubmissionsByState).toHaveBeenCalledExactlyOnceWith('GA')
     })
 
     it.each([false, undefined])(
         'skips SDP when the flag resolves to %s',
         async (flagValue) => {
             const getFeatureFlag = vi.fn().mockResolvedValue(flagValue)
-            const searchSubmissions = vi.fn<SdpApi['searchSubmissions']>()
+            const getSdpSubmissionsByState =
+                vi.fn<SdpApi['getSdpSubmissionsByState']>()
             const server = makeServer(
                 { getFeatureFlag, allFlags: vi.fn() },
-                { searchSubmissions }
+                { getSdpSubmissionsByState }
             )
 
             const response = await executeGraphQLOperation(server, {
@@ -82,7 +83,7 @@ describe('testSdpConnection', () => {
             expect(response.errors).toBeUndefined()
             expect(response.data).toEqual({ testSdpConnection: 'FAILURE' })
             expect(getFeatureFlag).toHaveBeenCalledOnce()
-            expect(searchSubmissions).not.toHaveBeenCalled()
+            expect(getSdpSubmissionsByState).not.toHaveBeenCalled()
         }
     )
 
@@ -102,10 +103,11 @@ describe('testSdpConnection', () => {
 
     it('skips SDP for an external OAuth caller', async () => {
         const getFeatureFlag = vi.fn().mockResolvedValue(true)
-        const searchSubmissions = vi.fn<SdpApi['searchSubmissions']>()
+        const getSdpSubmissionsByState =
+            vi.fn<SdpApi['getSdpSubmissionsByState']>()
         const server = makeServer(
             { getFeatureFlag, allFlags: vi.fn() },
-            { searchSubmissions }
+            { getSdpSubmissionsByState }
         )
 
         const response = await executeGraphQLOperation(server, {
@@ -124,12 +126,12 @@ describe('testSdpConnection', () => {
 
         expect(response.errors).toBeUndefined()
         expect(response.data).toEqual({ testSdpConnection: 'FAILURE' })
-        expect(searchSubmissions).not.toHaveBeenCalled()
+        expect(getSdpSubmissionsByState).not.toHaveBeenCalled()
     })
 
     it('keeps other GraphQL fields working when SDP fails', async () => {
-        const searchSubmissions = vi
-            .fn<SdpApi['searchSubmissions']>()
+        const getSdpSubmissionsByState = vi
+            .fn<SdpApi['getSdpSubmissionsByState']>()
             .mockRejectedValue(
                 new Error('SDP submission search failed (HTTP 503)')
             )
@@ -138,7 +140,7 @@ describe('testSdpConnection', () => {
                 getFeatureFlag: vi.fn().mockResolvedValue(true),
                 allFlags: vi.fn(),
             },
-            { searchSubmissions }
+            { getSdpSubmissionsByState }
         )
 
         const response = await executeGraphQLOperation(server, {
@@ -151,6 +153,6 @@ describe('testSdpConnection', () => {
             testSdpConnection: 'FAILURE',
             fetchCurrentUser: { email: context.user.email },
         })
-        expect(searchSubmissions).toHaveBeenCalledOnce()
+        expect(getSdpSubmissionsByState).toHaveBeenCalledOnce()
     })
 })

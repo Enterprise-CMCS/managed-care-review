@@ -37,10 +37,10 @@ describe('SDP API', () => {
 
         expect(fetchMock).not.toHaveBeenCalled()
         await Promise.all([
-            api.searchSubmissions('GA'),
-            api.searchSubmissions('VA'),
+            api.getSdpSubmissionsByState('GA'),
+            api.getSdpSubmissionsByState('VA'),
         ])
-        await api.searchSubmissions('GA')
+        await api.getSdpSubmissionsByState('GA')
 
         expect(
             SecretsManagerClient.prototype.send
@@ -81,9 +81,9 @@ describe('SDP API', () => {
             .mockResolvedValueOnce(new Response())
         const api = configureSdpApi(config)!
 
-        await api.searchSubmissions('GA')
+        await api.getSdpSubmissionsByState('GA')
         vi.setSystemTime(Date.now() + 14.5 * 60_000)
-        await api.searchSubmissions('GA')
+        await api.getSdpSubmissionsByState('GA')
 
         expect(fetchMock).toHaveBeenCalledTimes(4)
         expect(fetchMock.mock.calls[3][1]?.headers).toEqual({
@@ -104,13 +104,17 @@ describe('SDP API', () => {
             .mockResolvedValueOnce(new Response())
         const api = configureSdpApi(config)!
 
-        await expect(api.searchSubmissions('GA')).rejects.toThrow('HTTP 401')
+        await expect(api.getSdpSubmissionsByState('GA')).rejects.toThrow(
+            'HTTP 401'
+        )
         expect(fetchMock).toHaveBeenCalledTimes(4)
         expect(fetchMock.mock.calls[3][1]?.headers).toEqual({
             Authorization: 'Bearer token-two',
         })
 
-        await expect(api.searchSubmissions('GA')).resolves.toBeUndefined()
+        await expect(
+            api.getSdpSubmissionsByState('GA')
+        ).resolves.toBeUndefined()
         expect(fetchMock).toHaveBeenCalledTimes(6)
         expect(fetchMock.mock.calls[5][1]?.headers).toEqual({
             Authorization: 'Bearer token-three',
@@ -126,9 +130,11 @@ describe('SDP API', () => {
             .mockResolvedValueOnce(new Response())
         const api = configureSdpApi(config)!
 
-        await expect(api.searchSubmissions('GA')).rejects.toThrow(
+        await expect(api.getSdpSubmissionsByState('GA')).rejects.toThrow(
             'SDP token request failed (HTTP 500)'
         )
-        await expect(api.searchSubmissions('GA')).resolves.toBeUndefined()
+        await expect(
+            api.getSdpSubmissionsByState('GA')
+        ).resolves.toBeUndefined()
     })
 })

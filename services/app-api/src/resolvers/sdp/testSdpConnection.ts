@@ -35,7 +35,7 @@ export function testSdpConnectionResolver(
                         return 'FAILURE'
                     }
 
-                    await sdpApi.searchSubmissions('GA')
+                    await sdpApi.getSdpSubmissionsByState('GA')
                     logResolverSuccess('testSdpConnection', context)
                     return 'SUCCESS'
                 } catch (error) {

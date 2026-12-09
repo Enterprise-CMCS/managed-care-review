@@ -18,10 +18,10 @@ const credentialsSchema = z.object({
 const tokenSchema = z.object({ access_token: z.string().trim().min(1) })
 
 type SdpApi = {
-    searchSubmissions: (state: string) => Promise<void>
+    getSdpSubmissionsByState: (state: string) => Promise<void>
 }
 
-type SdpConnection = {
+type SdpAuth = {
     accessToken: string
     apiDomain: string
     refreshAt: number
@@ -42,10 +42,10 @@ function configureSdpApi({
     const credentialsCommand = new GetSecretValueCommand({
         SecretId: secretName,
     })
-    let connection: SdpConnection | undefined
-    let tokenRequest: Promise<SdpConnection> | undefined
+    let cachedAuth: SdpAuth | undefined
+    let tokenRequest: Promise<SdpAuth> | undefined
 
-    async function requestToken(): Promise<SdpConnection> {
+    async function requestToken(): Promise<SdpAuth> {
         const secret = await secretsManager
             .send(credentialsCommand, {
                 abortSignal: AbortSignal.timeout(requestTimeoutMs),
@@ -90,66 +90,61 @@ function configureSdpApi({
             throw new Error('Invalid SDP token response')
         }
 
-        connection = {
+        cachedAuth = {
             accessToken: token.data.access_token,
             apiDomain: credentials['api-domain'],
             refreshAt,
         }
-        return connection
+        return cachedAuth
     }
 
-    function getConnection(): Promise<SdpConnection> {
-        if (connection && Date.now() < connection.refreshAt) {
-            return Promise.resolve(connection)
+    function getSdpAuth(): Promise<SdpAuth> {
+        if (cachedAuth && Date.now() < cachedAuth.refreshAt) {
+            return Promise.resolve(cachedAuth)
         }
 
+        // Concurrent callers await the same in-flight token request. Clear it
+        // when it settles so later calls can request a new token if needed.
         tokenRequest ??= requestToken().finally(() => {
             tokenRequest = undefined
         })
         return tokenRequest
     }
 
-    async function search(
-        state: string,
-        currentConnection: SdpConnection
-    ): Promise<Response> {
-        const url = new URL(
-            '/services/apexrest/sdp-app/submission/search',
-            currentConnection.apiDomain
-        )
-        url.searchParams.set('state', state)
+    async function getSdpSubmissionsByState(state: string): Promise<void> {
+        for (const canRetry of [true, false]) {
+            const auth = await getSdpAuth()
+            const url = new URL(
+                '/services/apexrest/sdp-app/submission/search',
+                auth.apiDomain
+            )
+            url.searchParams.set('state', state)
 
-        const response = await sendSdpRequest(
-            url,
-            {
-                headers: {
-                    Authorization: `Bearer ${currentConnection.accessToken}`,
+            const response = await sendSdpRequest(
+                url,
+                {
+                    headers: { Authorization: `Bearer ${auth.accessToken}` },
                 },
-            },
-            'submission search'
-        )
-        if (response.status === 401 && connection === currentConnection) {
-            connection = undefined
-        }
-        await response.body?.cancel().catch(() => undefined)
-        return response
-    }
-
-    return {
-        async searchSubmissions(state) {
-            const currentConnection = await getConnection()
-            let response = await search(state, currentConnection)
-            if (response.status === 401) {
-                response = await search(state, await getConnection())
+                'submission search'
+            )
+            if (response.status === 401 && cachedAuth === auth) {
+                cachedAuth = undefined
             }
+            await response.body?.cancel().catch(() => undefined)
 
+            if (response.status === 401 && canRetry) {
+                continue
+            }
             if (!response.ok) {
                 throw new Error(
                     `SDP submission search failed (HTTP ${response.status})`
                 )
             }
-        },
+            return
+        }
     }
+
+    return { getSdpSubmissionsByState }
 }
 
 async function sendSdpRequest(
