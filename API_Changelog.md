@@ -1,7 +1,7 @@
 # Managed Care Review - API Changelog
 ## This document highlights API changes that have been introduced since May 2025. See the full [GraphQL schema](services/app-graphql/src/schema.graphql).
 
-### Unreleased
+### December 9, 2026
 #### Updated
 - **Action required for upload clients:** The S3 PUT for `generateUploadURL` now requires `If-None-Match: *`. This is a header on the S3 request, not a GraphQL input. Existing required mutation inputs (`fileName`, `fileType`, and `bucketName`) are unchanged.
     - Add `contentType` to the GraphQL response selection and send its value as `Content-Type` on the PUT to `uploadURL`.
