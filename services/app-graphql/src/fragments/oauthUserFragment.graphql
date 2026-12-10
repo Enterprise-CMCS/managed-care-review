@@ -1,4 +1,5 @@
 fragment oauthUserFragment on OAuthUser {
+    __typename
     ... on CMSUser {
         id
         email

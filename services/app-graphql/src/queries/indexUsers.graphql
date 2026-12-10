@@ -3,6 +3,7 @@ query indexUsers {
         totalCount
         edges {
             node {
+                __typename
                 ... on CMSUser {
                     ...cmsUserFragment
                 }
@@ -15,13 +16,13 @@ query indexUsers {
                 ... on AdminUser {
                     ...adminUserFragment
                 }
-                ...on BusinessOwnerUser {
+                ... on BusinessOwnerUser {
                     ...businessUserFragment
                 }
-                ...on HelpdeskUser {
+                ... on HelpdeskUser {
                     ...helpdeskUserFragment
                 }
-                ...on ReadOnlyUser {
+                ... on ReadOnlyUser {
                     ...readOnlyUserFragment
                 }
             }

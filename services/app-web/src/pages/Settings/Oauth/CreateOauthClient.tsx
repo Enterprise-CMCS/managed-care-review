@@ -25,12 +25,7 @@ import {
     CreateOauthClientDocument,
     IndexUsersDocument,
 } from '../../../gen/gqlClient'
-import type {
-    IndexUsersQuery,
-    OAuthScope,
-    OAuthUser,
-    User,
-} from '../../../gen/gqlClient'
+import type { OAuthScope } from '../../../gen/gqlClient'
 import { RoutesRecord } from '@mc-review/constants'
 import { FieldSelect } from '../../../components/Select'
 import { getAvailableOAuthScopesForUserRole } from '@mc-review/common-code'
@@ -64,15 +59,7 @@ export interface CreateOauthClientFormValuesType {
 type FormError =
     FormikErrors<CreateOauthClientFormValuesType>[keyof FormikErrors<CreateOauthClientFormValuesType>]
 
-type IndexUserEdge = IndexUsersQuery['indexUsers']['edges'][number]
-type OAuthUserIndexEdge = Omit<IndexUserEdge, 'node'> & { node: OAuthUser }
-
-const isOAuthUser = (user: User): user is OAuthUser =>
-    user.__typename === 'CMSApproverUser' ||
-    user.__typename === 'CMSUser' ||
-    user.__typename === 'AdminUser'
-
-const getAvailableOauthScopes = (user?: OAuthUser): OAuthScope[] => {
+const getAvailableOauthScopes = (user?: { role: string }): OAuthScope[] => {
     if (!user) {
         return []
     }
@@ -150,7 +137,10 @@ export const CreateOauthClient = (): React.ReactElement => {
     }
 
     const indexUsers = indexUsersResult.data.indexUsers.edges.filter(
-        (user): user is OAuthUserIndexEdge => isOAuthUser(user.node)
+        ({ node }) =>
+            node.__typename === 'CMSApproverUser' ||
+            node.__typename === 'CMSUser' ||
+            node.__typename === 'AdminUser'
     )
 
     const dropdownOptions: FilterOptionType[] = indexUsers.map((user) => ({
