@@ -7,6 +7,7 @@ import {
     parseEQROContract,
     parseEnrollmentBrokerContract,
     parseAndUpdateEbFields,
+    validateEBContractDraftRevisionInput,
 } from './dataValidatorHelpers'
 import {
     mockGqlContractDraftRevisionFormDataInput,
@@ -2366,6 +2367,48 @@ describe('Enrollment Broker parsing and validation', () => {
                 )
                 expect(result.success).toBe(false)
                 expect(result.error?.issues[0].path).toEqual([field])
+            }
+        )
+    })
+
+    describe('validateEBContractDraftRevisionInput', () => {
+        it('accepts an incomplete draft and preprocesses nulls to undefined', () => {
+            const formData = {
+                ...ebFormData(),
+                contractDateStart: undefined,
+                contractDateEnd: null,
+                contractExecutionStatus: null,
+                contractDocuments: [],
+                ebNewContractor: null,
+                ebStateContractIdentifier: null,
+                ebContractorID: undefined,
+                stateContacts: [{ givenName: 'State', email: '' }],
+            }
+
+            expect(
+                must(validateEBContractDraftRevisionInput(formData))
+            ).toEqual({
+                ...formData,
+                contractDateEnd: undefined,
+                contractExecutionStatus: undefined,
+                ebNewContractor: undefined,
+                ebStateContractIdentifier: undefined,
+            })
+        })
+
+        it.each([
+            ['populationCovered', { populationCovered: 'MEDICAID' }],
+            ['programIDs', { programIDs: ['some-program'] }],
+            ['managedCareEntities', { managedCareEntities: ['MCO'] }],
+            ['riskBasedContract', { riskBasedContract: true }],
+        ] satisfies [string, Partial<ContractFormDataType>][])(
+            'rejects not-collected field %s',
+            (field, override) => {
+                const result = validateEBContractDraftRevisionInput(
+                    ebFormData(override)
+                )
+                expect(result).toBeInstanceOf(z.ZodError)
+                expect((result as z.ZodError).issues[0].path).toEqual([field])
             }
         )
     })
