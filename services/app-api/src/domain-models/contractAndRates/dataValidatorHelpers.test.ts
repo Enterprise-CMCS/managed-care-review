@@ -5,6 +5,8 @@ import {
     parseAndUpdateEqroFields,
     parseAndUpdateChipOnlyFields,
     parseEQROContract,
+    parseEnrollmentBrokerContract,
+    parseAndUpdateEbFields,
 } from './dataValidatorHelpers'
 import {
     mockGqlContractDraftRevisionFormDataInput,
@@ -27,6 +29,7 @@ import { findStatePrograms } from '../../postgres'
 import {
     contractFormDataSchema,
     eqroContractFormDataSchema,
+    submittableEBContractFormDataSchema,
     type ContractFormDataType,
 } from './formDataTypes'
 import { eqroValidationAndReviewDetermination } from '@mc-review/submissions'
@@ -2223,4 +2226,264 @@ describe('eqroValidationAndReviewDetermination', () => {
             ).toBe(expectedResult)
         }
     )
+})
+
+describe('Enrollment Broker parsing and validation', () => {
+    const ebFormData = (
+        overrides?: Partial<ContractFormDataType>
+    ): ContractFormDataType => ({
+        programIDs: [],
+        managedCareEntities: [],
+        federalAuthorities: [],
+        submissionType: 'CONTRACT_ONLY',
+        submissionDescription: 'EB submission',
+        contractType: 'BASE',
+        contractExecutionStatus: 'EXECUTED',
+        contractDateStart: new Date('2026-01-01'),
+        contractDateEnd: new Date('2026-12-31'),
+        contractDocuments: [
+            {
+                name: 'contract.pdf',
+                s3URL: s3DlUrl,
+                sha256: 'fakesha',
+            },
+        ],
+        supportingDocuments: [],
+        stateContacts: [
+            {
+                givenName: 'State',
+                familyName: 'Contact',
+                titleRole: 'Manager',
+                email: 'state@example.com',
+            },
+        ],
+        ebNewContractor: true,
+        ebStateContractIdentifier: 'STATE-123',
+        ebContractorID: 'eb-contractor-1',
+        ...overrides,
+    })
+
+    const ebAmendmentFormData = (overrides?: Partial<ContractFormDataType>) =>
+        ebFormData({
+            contractType: 'AMENDMENT',
+            ebNewContractor: false,
+            ebAmendmentNumber: '2',
+            ...overrides,
+        })
+
+    const ebContract = (formData: ContractFormDataType): ContractType => ({
+        status: 'DRAFT',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        id: '88a54ccd-a36d-494d-a386-8ecf8b7438e6',
+        stateCode: 'FL',
+        stateNumber: 5,
+        contractSubmissionType: 'ENROLLMENT_BROKER',
+        reviewStatus: 'UNDER_REVIEW',
+        consolidatedStatus: 'DRAFT',
+        revisions: [],
+        draftRevision: {
+            id: 'e5bccaa3-d91c-499a-9f2f-c6ce8dbf8a5f',
+            contract: {
+                id: '88a54ccd-a36d-494d-a386-8ecf8b7438e6',
+                stateCode: 'FL',
+                stateNumber: 5,
+                contractSubmissionType: 'ENROLLMENT_BROKER',
+            },
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            formData,
+        },
+        draftRates: [],
+        packageSubmissions: [],
+    })
+
+    const parse = async (
+        contract: ContractType,
+        featureFlags?: Parameters<typeof parseEnrollmentBrokerContract>[3]
+    ) =>
+        parseEnrollmentBrokerContract(
+            contract,
+            'FL',
+            NewPostgresStore(await sharedTestPrismaClient()),
+            featureFlags
+        )
+
+    describe('submittableEBContractFormDataSchema', () => {
+        it.each([
+            ['base', ebFormData()],
+            ['amendment', ebAmendmentFormData()],
+        ])('accepts a complete EB %s', (_, formData) => {
+            expect(
+                submittableEBContractFormDataSchema.safeParse(formData).success
+            ).toBe(true)
+        })
+
+        it.each([
+            'ebNewContractor',
+            'ebStateContractIdentifier',
+            'ebContractorID',
+            'contractExecutionStatus',
+            'contractDateStart',
+            'contractDateEnd',
+        ] as const)('rejects missing %s', (field) => {
+            const result = submittableEBContractFormDataSchema.safeParse(
+                ebFormData({ [field]: undefined })
+            )
+            expect(result.success).toBe(false)
+            expect(result.error?.issues[0].path).toEqual([field])
+        })
+
+        it.each(['contractDocuments', 'stateContacts'] as const)(
+            'rejects empty %s',
+            (field) => {
+                const result = submittableEBContractFormDataSchema.safeParse(
+                    ebFormData({ [field]: [] })
+                )
+                expect(result.success).toBe(false)
+                expect(result.error?.issues[0].path).toEqual([field])
+            }
+        )
+
+        it('rejects CONTRACT_AND_RATES', () => {
+            expect(
+                submittableEBContractFormDataSchema.safeParse(
+                    ebFormData({ submissionType: 'CONTRACT_AND_RATES' })
+                ).success
+            ).toBe(false)
+        })
+
+        it.each([
+            ['populationCovered', { populationCovered: 'MEDICAID' }],
+            ['programIDs', { programIDs: ['some-program'] }],
+            ['managedCareEntities', { managedCareEntities: ['MCO'] }],
+            ['riskBasedContract', { riskBasedContract: true }],
+        ] satisfies [string, Partial<ContractFormDataType>][])(
+            'rejects not-collected field %s',
+            (field, override) => {
+                const result = submittableEBContractFormDataSchema.safeParse(
+                    ebFormData(override)
+                )
+                expect(result.success).toBe(false)
+                expect(result.error?.issues[0].path).toEqual([field])
+            }
+        )
+    })
+
+    describe('parseEnrollmentBrokerContract', () => {
+        it.each([
+            ['base', ebFormData()],
+            ['amendment', ebAmendmentFormData()],
+        ])('accepts a valid %s', async (_, formData) => {
+            const contract = ebContract(formData)
+            expect(await parse(contract)).toEqual(contract)
+        })
+
+        it('rejects rates', async () => {
+            const contract = ebContract(ebFormData())
+            contract.draftRates = [
+                {
+                    id: '6ab1b4c0-f9d2-4567-958a-3123e98328eb',
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    status: 'DRAFT',
+                    reviewStatus: 'UNDER_REVIEW',
+                    consolidatedStatus: 'DRAFT',
+                    stateCode: 'FL',
+                    stateNumber: 5,
+                    parentContractID: contract.id,
+                    packageSubmissions: [],
+                    draftRevision: undefined,
+                    revisions: [],
+                },
+            ]
+
+            const result = await parse(contract)
+            expect(result).toBeInstanceOf(z.ZodError)
+            expect(
+                (result as z.ZodError).issues.map((i) => i.message)
+            ).toContain('Enrollment Broker submission cannot contain rates')
+        })
+
+        it('rejects an amendment without an amendment number', async () => {
+            const result = await parse(
+                ebContract(
+                    ebAmendmentFormData({ ebAmendmentNumber: undefined })
+                )
+            )
+            expect(result).toBeInstanceOf(z.ZodError)
+            expect((result as z.ZodError).issues.map((i) => i.message)).toEqual(
+                [
+                    'ebAmendmentNumber is required for Enrollment Broker amendments',
+                ]
+            )
+        })
+
+        it('rejects a new contractor on an amendment', async () => {
+            const result = await parse(
+                ebContract(ebAmendmentFormData({ ebNewContractor: true }))
+            )
+            expect(result).toBeInstanceOf(z.ZodError)
+            expect((result as z.ZodError).issues.map((i) => i.message)).toEqual(
+                ['contractType must be BASE when ebNewContractor is true']
+            )
+        })
+
+        it('only requires complete state contacts when the contact model flag is on', async () => {
+            const contract = ebContract(
+                ebFormData({
+                    stateContacts: [
+                        {
+                            givenName: 'State',
+                            titleRole: 'Manager',
+                            email: 'state@example.com',
+                        },
+                    ],
+                })
+            )
+
+            expect(await parse(contract)).toEqual(contract)
+
+            const result = await parse(contract, {
+                'contact-data-model-update': true,
+            })
+            expect(result).toBeInstanceOf(z.ZodError)
+            expect((result as z.ZodError).issues[0].path).toEqual([
+                'draftRevision',
+                'formData',
+                'stateContacts',
+                0,
+                'familyName',
+            ])
+        })
+    })
+
+    describe('parseAndUpdateEbFields', () => {
+        const dependentFields = {
+            ebAmendmentNumber: '2',
+            ebBaseContractInMCReview: true,
+            ebPreviousAmendmentInMCReview: true,
+            ebLinkedBaseContractID: 'base-id',
+            ebLinkedPreviousAmendmentID: 'amendment-id',
+        }
+
+        it('leaves dependent fields alone when contractType is unchanged', () => {
+            const result = parseAndUpdateEbFields(ebAmendmentFormData(), {
+                ...ebAmendmentFormData(),
+                ...dependentFields,
+            })
+            expect(result).toMatchObject(dependentFields)
+        })
+
+        it('nulls dependent fields when contractType changes', () => {
+            const result = parseAndUpdateEbFields(ebFormData(), {
+                ...ebAmendmentFormData(),
+                ...dependentFields,
+            })
+            Object.keys(dependentFields).forEach((field) => {
+                expect(result[field as keyof typeof dependentFields]).toBeNull()
+            })
+            expect(result.ebStateContractIdentifier).toBe('STATE-123')
+        })
+    })
 })

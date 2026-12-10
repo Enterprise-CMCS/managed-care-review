@@ -3,6 +3,7 @@ import {
     contractRevisionSchema,
     rateRevisionSchema,
     eqroContractRevisionSchema,
+    ebContractRevisionSchema,
     strippedContractRevisionSchema,
 } from './revisionTypes'
 import { unlockedContractStatusSchema } from './statusType'
@@ -11,10 +12,12 @@ import {
     contractWithoutDraftRatesSchema,
     rateWithoutDraftContractsSchema,
     eqroContractDraftSchema,
+    ebContractDraftSchema,
 } from './baseContractRateTypes'
 import {
     submittableContractFormDataSchema,
     submittableEQROContractFormDataSchema,
+    submittableEBContractFormDataSchema,
     submittableRateFormDataSchema,
 } from './formDataTypes'
 import {
@@ -35,6 +38,15 @@ const contractSchema = contractWithoutDraftRatesSchema.extend({
 })
 
 const eqroContractSchema = eqroContractDraftSchema.extend({
+    withdrawnRates: z.lazy(() =>
+        z.array(rateWithoutDraftContractsSchema).optional()
+    ),
+    draftRates: z.lazy(() =>
+        z.array(rateWithoutDraftContractsSchema).optional()
+    ),
+})
+
+const ebContractSchema = ebContractDraftSchema.extend({
     withdrawnRates: z.lazy(() =>
         z.array(rateWithoutDraftContractsSchema).optional()
     ),
@@ -75,6 +87,12 @@ const submittableContractSchema = contractSchema.extend({
 const submittableEQROContractSchema = eqroContractSchema.extend({
     draftRevision: eqroContractRevisionSchema.extend({
         formData: submittableEQROContractFormDataSchema,
+    }),
+})
+
+const submittableEBContractSchema = ebContractSchema.extend({
+    draftRevision: ebContractRevisionSchema.extend({
+        formData: submittableEBContractFormDataSchema,
     }),
 })
 
@@ -122,6 +140,7 @@ export {
     contractSchema,
     strippedContractSchema,
     submittableEQROContractSchema,
+    submittableEBContractSchema,
     contractSubmitters,
 }
 
