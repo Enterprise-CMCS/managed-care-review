@@ -25,7 +25,8 @@ const updateDivisionMockSuccess = (
                         familyName: 'foo',
                         givenName: 'bar',
                         stateAssignments: [],
-                        divisionAssignment: updateInput.divisionAssignment,
+                        divisionAssignment:
+                            updateInput.divisionAssignment ?? null,
                     },
                 },
             },

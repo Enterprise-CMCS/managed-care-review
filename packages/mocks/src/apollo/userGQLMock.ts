@@ -3,6 +3,7 @@ import { ServerError } from '@apollo/client'
 import {
     CmsUser,
     FetchCurrentUserDocument,
+    FetchCurrentUserQuery,
     User as UserType,
     AdminUser,
     IndexUsersDocument,
@@ -12,11 +13,13 @@ import {
     CmsApproverUser,
     BusinessOwnerUser,
     IndexUsersPayload,
+    UserEdge,
     UpdateStateAssignmentsByStateMutation,
     UpdateStateAssignmentsByStateDocument,
     UpdateStateAssignmentsByStateMutationVariables,
 } from '../gen/gqlClient'
 
+import { userResponse } from './userResponseFixtures'
 import { mockMNState } from './stateMock'
 import { GraphQLError } from 'graphql/index'
 function mockValidUser(userData?: Partial<StateUser>): StateUser {
@@ -108,10 +111,10 @@ function mockValidHelpDeskUser(userData?: Partial<HelpdeskUser>): HelpdeskUser {
 }
 
 function mockValidBusinessOwnerUser(
-    userData?: Partial<HelpdeskUser>
-): HelpdeskUser {
+    userData?: Partial<BusinessOwnerUser>
+): BusinessOwnerUser {
     return {
-        __typename: 'HelpdeskUser' as const,
+        __typename: 'BusinessOwnerUser',
         id: 'bar-id',
         role: 'BUSINESSOWNER_USER',
         givenName: 'bob',
@@ -128,8 +131,7 @@ type fetchCurrentUserMockProps = {
 const fetchCurrentUserMock = ({
     user = mockValidUser(), // defaults to logged in state user, we can override though from test
     statusCode,
-}: // oxlint-disable-next-line typescript/no-explicit-any
-fetchCurrentUserMockProps): MockLink.MockedResponse<Record<string, any>> => {
+}: fetchCurrentUserMockProps): MockLink.MockedResponse<FetchCurrentUserQuery> => {
     const mockError = (message: string, statusCode?: number) => {
         return new ServerError(message, {
             response: new Response('', { status: statusCode || 400 }),
@@ -142,7 +144,7 @@ fetchCurrentUserMockProps): MockLink.MockedResponse<Record<string, any>> => {
                 request: { query: FetchCurrentUserDocument },
                 result: {
                     data: {
-                        fetchCurrentUser: user,
+                        fetchCurrentUser: userResponse(user),
                     },
                 },
             }
@@ -162,36 +164,30 @@ fetchCurrentUserMockProps): MockLink.MockedResponse<Record<string, any>> => {
 const indexUsersQueryMock = (
     users?: UserType[]
 ): MockLink.MockedResponse<IndexUsersQuery> => {
-    const indexUsers: IndexUsersPayload | undefined = users
-        ? {
-              totalCount: users.length,
-              __typename: 'IndexUsersPayload',
-              edges: users.map((user) => ({
-                  __typename: 'UserEdge',
-                  node: {
-                      ...user,
-                  },
-              })),
-          }
-        : {
-              totalCount: 1,
-              __typename: 'IndexUsersPayload',
-              edges: [
-                  {
-                      __typename: 'UserEdge',
-                      node: {
-                          __typename: 'CMSUser',
-                          role: 'CMS_USER',
-                          id: '1',
-                          familyName: 'Hotman',
-                          givenName: 'Zuko',
-                          divisionAssignment: null,
-                          email: 'zuko@example.com',
-                          stateAssignments: [],
-                      },
-                  },
-              ],
-          }
+    const indexUsers = {
+        ...({ __typename: 'IndexUsersPayload' } satisfies Pick<
+            IndexUsersPayload,
+            '__typename'
+        >),
+        totalCount: users?.length ?? 1,
+        edges: (
+            users ?? [
+                mockValidCMSUser({
+                    id: '1',
+                    familyName: 'Hotman',
+                    givenName: 'Zuko',
+                    divisionAssignment: null,
+                    email: 'zuko@example.com',
+                }),
+            ]
+        ).map((user) => ({
+            ...({ __typename: 'UserEdge' } satisfies Pick<
+                UserEdge,
+                '__typename'
+            >),
+            node: userResponse(user),
+        })),
+    } satisfies IndexUsersQuery['indexUsers']
 
     return {
         request: {
