@@ -215,12 +215,7 @@ const validateEBContractDraftRevisionInput = (
     formData: ContractDraftRevisionFormDataInput
 ): UpdateDraftContractFormDataType | z.ZodError => {
     const { data, error } = ebContractFormDataSchema.safeParse(formData)
-
-    if (error) {
-        return error
-    }
-
-    return data
+    return error ?? data
 }
 
 // Validate state contacts for completeness
@@ -579,13 +574,8 @@ const parseEnrollmentBrokerContract = (
         }
     )
 
-    const parsedData = ebContractParser.safeParse(contract)
-
-    if (parsedData.error) {
-        return parsedData.error
-    }
-
-    return parsedData.data
+    const { data, error } = ebContractParser.safeParse(contract)
+    return error ?? data
 }
 
 export {
