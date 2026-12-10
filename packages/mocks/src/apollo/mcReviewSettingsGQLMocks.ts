@@ -1,6 +1,9 @@
 import { MockLink } from '@apollo/client/testing'
 import {
     FetchMcReviewSettingsDocument,
+    FetchMcReviewSettingsPayload,
+    EmailConfiguration,
+    StateAssignment,
     FetchMcReviewSettingsQuery,
 } from '../gen/gqlClient'
 import { mockMNState } from './stateMock'
@@ -17,9 +20,16 @@ const fetchMcReviewSettingsMock =
             result: {
                 data: {
                     fetchMcReviewSettings: {
-                        __typename: 'FetchMcReviewSettingsPayload' as const,
+                        ...({
+                            __typename: 'FetchMcReviewSettingsPayload',
+                        } satisfies Pick<
+                            FetchMcReviewSettingsPayload,
+                            '__typename'
+                        >),
                         emailConfiguration: {
-                            __typename: 'EmailConfiguration' as const,
+                            ...({
+                                __typename: 'EmailConfiguration',
+                            } satisfies Pick<EmailConfiguration, '__typename'>),
                             emailSource: 'local@example.com',
                             devReviewTeamEmails: ['test@example.com'],
                             cmsReviewHelpEmailAddress: 'mcog@example.com',
@@ -34,7 +44,12 @@ const fetchMcReviewSettingsMock =
                         },
                         stateAssignments: [
                             {
-                                __typename: 'StateAssignment' as const,
+                                ...({
+                                    __typename: 'StateAssignment',
+                                } satisfies Pick<
+                                    StateAssignment,
+                                    '__typename'
+                                >),
                                 stateCode: 'MN' as const,
                                 name: 'Minnesota',
                                 assignedCMSUsers: [
@@ -68,7 +83,12 @@ const fetchMcReviewSettingsMock =
                                 ],
                             },
                             {
-                                __typename: 'StateAssignment' as const,
+                                ...({
+                                    __typename: 'StateAssignment',
+                                } satisfies Pick<
+                                    StateAssignment,
+                                    '__typename'
+                                >),
                                 stateCode: 'OH' as const,
                                 name: 'Ohio',
                                 assignedCMSUsers: [
@@ -109,7 +129,12 @@ const fetchMcReviewSettingsMock =
                                 ],
                             },
                             {
-                                __typename: 'StateAssignment' as const,
+                                ...({
+                                    __typename: 'StateAssignment',
+                                } satisfies Pick<
+                                    StateAssignment,
+                                    '__typename'
+                                >),
                                 stateCode: 'FL' as const,
                                 name: 'Florida',
                                 assignedCMSUsers: [],
@@ -121,26 +146,27 @@ const fetchMcReviewSettingsMock =
         }
     }
 
-const fetchMcReviewSettingsFailMock = (): MockLink.MockedResponse<GraphQLError> => {
-    const graphQLError = new GraphQLError(
-        'Error fetching mc-review settings data.',
-        {
-            extensions: {
-                code: 'INTERNAL_SERVER_ERROR',
-                cause: 'DB Error',
+const fetchMcReviewSettingsFailMock =
+    (): MockLink.MockedResponse<GraphQLError> => {
+        const graphQLError = new GraphQLError(
+            'Error fetching mc-review settings data.',
+            {
+                extensions: {
+                    code: 'INTERNAL_SERVER_ERROR',
+                    cause: 'DB Error',
+                },
+            }
+        )
+        return {
+            request: {
+                query: FetchMcReviewSettingsDocument,
+                variables: {},
+            },
+            result: {
+                data: null,
+                errors: [graphQLError],
             },
         }
-    )
-    return {
-        request: {
-            query: FetchMcReviewSettingsDocument,
-            variables: {},
-        },
-        result: {
-            data: null,
-            errors: [graphQLError],
-        },
     }
-}
 
 export { fetchMcReviewSettingsMock, fetchMcReviewSettingsFailMock }
