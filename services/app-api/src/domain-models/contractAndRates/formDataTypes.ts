@@ -340,6 +340,64 @@ const eqroContractFormDataSchema = genericContractFormDataSchema.extend({
         genericContractFormDataSchema.shape.federalAuthorities.default([]),
 })
 
+// Enrollment Broker draft form data. Built on the generic schema rather than the
+// EQRO one so the two submission types can change independently.
+const ebContractFormDataSchema = genericContractFormDataSchema.extend({
+    contractDateStart: preprocessNulls(
+        genericContractFormDataSchema.shape.contractDateStart.optional()
+    ),
+    contractDateEnd: preprocessNulls(
+        genericContractFormDataSchema.shape.contractDateEnd.optional()
+    ),
+    contractExecutionStatus: preprocessNulls(
+        genericContractFormDataSchema.shape.contractExecutionStatus.optional()
+    ),
+    // Fields not applicable to Enrollment Broker submissions should be undefined.
+    populationCovered: preprocessNulls(z.undefined().optional()),
+    riskBasedContract: preprocessNulls(z.undefined().optional()),
+    dsnpContract: preprocessNulls(z.undefined().optional()),
+    inLieuServicesAndSettings: preprocessNulls(z.undefined().optional()),
+    modifiedBenefitsProvided: preprocessNulls(z.undefined().optional()),
+    modifiedGeoAreaServed: preprocessNulls(z.undefined().optional()),
+    modifiedMedicaidBeneficiaries: preprocessNulls(z.undefined().optional()),
+    modifiedRiskSharingStrategy: preprocessNulls(z.undefined().optional()),
+    modifiedIncentiveArrangements: preprocessNulls(z.undefined().optional()),
+    modifiedWitholdAgreements: preprocessNulls(z.undefined().optional()),
+    modifiedStateDirectedPayments: preprocessNulls(z.undefined().optional()),
+    modifiedPassThroughPayments: preprocessNulls(z.undefined().optional()),
+    modifiedPaymentsForMentalDiseaseInstitutions: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedMedicalLossRatioStandards: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedOtherFinancialPaymentIncentive: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedEnrollmentProcess: preprocessNulls(z.undefined().optional()),
+    modifiedGrevienceAndAppeal: preprocessNulls(z.undefined().optional()),
+    modifiedNetworkAdequacyStandards: preprocessNulls(z.undefined().optional()),
+    modifiedLengthOfContract: preprocessNulls(z.undefined().optional()),
+    modifiedNonRiskPaymentArrangements: preprocessNulls(
+        z.undefined().optional()
+    ),
+    statutoryRegulatoryAttestation: preprocessNulls(z.undefined().optional()),
+    statutoryRegulatoryAttestationDescription: preprocessNulls(
+        z.undefined().optional()
+    ),
+    procurementAttestation: preprocessNulls(z.undefined().optional()),
+    // should always be an empty array to match GQL types
+    federalAuthorities:
+        genericContractFormDataSchema.shape.federalAuthorities.default([]),
+    // arrays stay arrays to match GQL types, but must be empty
+    programIDs: genericContractFormDataSchema.shape.programIDs
+        .max(0)
+        .default([]),
+    managedCareEntities: genericContractFormDataSchema.shape.managedCareEntities
+        .max(0)
+        .default([]),
+})
+
 // submittedFormDataSchema is the schema used during submission validation. Most fields are required and most arrays are nonempty.
 // refinements check for validations across the whole formData
 const submittableContractFormDataSchema = genericContractFormDataSchema
@@ -383,6 +441,20 @@ const submittableEQROContractFormDataSchema = eqroContractFormDataSchema.extend(
         submissionType: z.literal('CONTRACT_ONLY'),
     }
 )
+
+const submittableEBContractFormDataSchema = ebContractFormDataSchema.extend({
+    contractDateStart: genericContractFormDataSchema.shape.contractDateStart,
+    contractDateEnd: genericContractFormDataSchema.shape.contractDateEnd,
+    stateContacts: genericContractFormDataSchema.shape.stateContacts.nonempty(),
+    contractDocuments:
+        genericContractFormDataSchema.shape.contractDocuments.nonempty(),
+    contractExecutionStatus:
+        genericContractFormDataSchema.shape.contractExecutionStatus,
+    submissionType: z.literal('CONTRACT_ONLY'),
+    ebNewContractor: z.boolean(),
+    ebStateContractIdentifier: z.string().min(1),
+    ebContractorID: z.string().min(1),
+})
 
 const genericRateFormDataSchema = z.object({
     id: z.string().optional(), // 10.4.23 eng pairing - we discussed future reactor that would delete this from the rate revision form data schema all together.
@@ -488,8 +560,6 @@ const submittableRateFormDataSchema = genericRateFormDataSchema.extend({
 const updateDraftContractFormDataSchema = contractFormDataSchema
     .omit({
         ebContractor: true,
-        ebLinkedBaseContractID: true,
-        ebLinkedPreviousAmendmentID: true,
     })
     .extend({
         contractType: preprocessNulls(contractTypeSchema.optional()),
@@ -512,6 +582,9 @@ const updateDraftContractFormDataSchema = contractFormDataSchema
         ebAmendmentNumber: z.string().optional().nullish(),
         ebStateContractIdentifier: z.string().optional().nullish(),
         ebContractorID: z.string().optional().nullish(),
+        // Not written by ordinary form saves; included so dependent-field clearing can null them.
+        ebLinkedBaseContractID: z.string().optional().nullish(),
+        ebLinkedPreviousAmendmentID: z.string().optional().nullish(),
     })
 
 type UpdateDraftContractFormDataType = Partial<
@@ -535,6 +608,7 @@ export {
     submittableActuaryContactSchema,
     submittableContractFormDataSchema,
     submittableEQROContractFormDataSchema,
+    submittableEBContractFormDataSchema,
     submittableRateFormDataSchema,
     contractFormDataSchema,
     rateFormDataSchema,
@@ -546,6 +620,7 @@ export {
     contractTypeSchema,
     populationCoveredSchema,
     eqroContractFormDataSchema,
+    ebContractFormDataSchema,
     updateDraftContractFormDataSchema,
 }
 
