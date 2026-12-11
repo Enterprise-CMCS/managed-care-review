@@ -51,6 +51,7 @@ import {
     IncompleteSubmissionBanner,
     SubmissionWithdrawnBanner,
     StatusUpdatedBanner,
+    SubmissionSuccessBanner,
 } from '../../components/Banner'
 import { getSubmissionPath } from '../../routeHelpers'
 import { StatusTag } from '../../components/ContractTable'
@@ -65,6 +66,10 @@ export const SubmissionSummary = (): React.ReactElement => {
         useState<boolean>(false)
     const [showTempUndoUnlockBanner, setShowTempUndoUnlockBanner] =
         useState<boolean>(false)
+    const [
+        showTempSubmissionSuccessBanner,
+        setShowTempSubmissionSuccessBanner,
+    ] = useState<boolean>(false)
     const [searchParams, setSearchParams] = useSearchParams()
     const { loggedInUser } = useAuth()
     const { id } = useRouteParams()
@@ -169,6 +174,14 @@ export const SubmissionSummary = (): React.ReactElement => {
 
             //This ensures the banner goes away upon refresh or navigation
             searchParams.delete('showTempUndoUnlockBanner')
+            setSearchParams(searchParams, { replace: true })
+        }
+        //Initial submit
+        if (searchParams.get('showTempSubmissionSuccessBanner') === 'true') {
+            setShowTempSubmissionSuccessBanner(true)
+
+            //This ensures the banner goes away upon refresh or navigation
+            searchParams.delete('showTempSubmissionSuccessBanner')
             setSearchParams(searchParams, { replace: true })
         }
     }, [searchParams, setSearchParams])
@@ -578,6 +591,13 @@ export const SubmissionSummary = (): React.ReactElement => {
                     <DocumentWarningBanner className={styles.banner} />
                 )}
 
+                {showTempSubmissionSuccessBanner && (
+                    <SubmissionSuccessBanner
+                        className={styles.banner}
+                        submissionName={name}
+                        contractType={contractSubmissionType}
+                    />
+                )}
                 {renderStatusAlerts()}
                 {renderActionSection()}
 
