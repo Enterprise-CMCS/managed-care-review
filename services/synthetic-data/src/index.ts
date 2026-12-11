@@ -79,9 +79,20 @@ export {
     type ContractUnlockResubmitResult,
 } from './scenarios/contractUnlockResubmit'
 export {
+    buildEnrollmentBrokerInputs,
+    enrollmentBrokerMarker,
+    enrollmentBrokerScenarioKeys,
+    type EnrollmentBrokerVariant,
+} from './builders/enrollmentBroker'
+export {
+    runEnrollmentBrokerScenario,
+    type EnrollmentBrokerResult,
+} from './scenarios/enrollmentBroker'
+export {
     SyntheticCreateContractDocument,
     SyntheticFetchContractDocument,
     SyntheticFetchCurrentUserDocument,
+    SyntheticFetchEbContractorsDocument,
     SyntheticGenerateUploadUrlDocument,
     SyntheticSubmitContractDocument,
     SyntheticUnlockContractDocument,
