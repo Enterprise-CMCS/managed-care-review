@@ -340,10 +340,55 @@ const eqroContractFormDataSchema = genericContractFormDataSchema.extend({
         genericContractFormDataSchema.shape.federalAuthorities.default([]),
 })
 
-// Enrollment Broker draft form data. Same not-applicable fields as EQRO, and EB
-// additionally does not collect population covered, programs, or managed care entities.
-const ebContractFormDataSchema = eqroContractFormDataSchema.extend({
+// Enrollment Broker draft form data. Built on the generic schema rather than the
+// EQRO one so the two submission types can change independently.
+const ebContractFormDataSchema = genericContractFormDataSchema.extend({
+    contractDateStart: preprocessNulls(
+        genericContractFormDataSchema.shape.contractDateStart.optional()
+    ),
+    contractDateEnd: preprocessNulls(
+        genericContractFormDataSchema.shape.contractDateEnd.optional()
+    ),
+    contractExecutionStatus: preprocessNulls(
+        genericContractFormDataSchema.shape.contractExecutionStatus.optional()
+    ),
+    // Fields not applicable to Enrollment Broker submissions should be undefined.
     populationCovered: preprocessNulls(z.undefined().optional()),
+    riskBasedContract: preprocessNulls(z.undefined().optional()),
+    dsnpContract: preprocessNulls(z.undefined().optional()),
+    inLieuServicesAndSettings: preprocessNulls(z.undefined().optional()),
+    modifiedBenefitsProvided: preprocessNulls(z.undefined().optional()),
+    modifiedGeoAreaServed: preprocessNulls(z.undefined().optional()),
+    modifiedMedicaidBeneficiaries: preprocessNulls(z.undefined().optional()),
+    modifiedRiskSharingStrategy: preprocessNulls(z.undefined().optional()),
+    modifiedIncentiveArrangements: preprocessNulls(z.undefined().optional()),
+    modifiedWitholdAgreements: preprocessNulls(z.undefined().optional()),
+    modifiedStateDirectedPayments: preprocessNulls(z.undefined().optional()),
+    modifiedPassThroughPayments: preprocessNulls(z.undefined().optional()),
+    modifiedPaymentsForMentalDiseaseInstitutions: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedMedicalLossRatioStandards: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedOtherFinancialPaymentIncentive: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedEnrollmentProcess: preprocessNulls(z.undefined().optional()),
+    modifiedGrevienceAndAppeal: preprocessNulls(z.undefined().optional()),
+    modifiedNetworkAdequacyStandards: preprocessNulls(z.undefined().optional()),
+    modifiedLengthOfContract: preprocessNulls(z.undefined().optional()),
+    modifiedNonRiskPaymentArrangements: preprocessNulls(
+        z.undefined().optional()
+    ),
+    statutoryRegulatoryAttestation: preprocessNulls(z.undefined().optional()),
+    statutoryRegulatoryAttestationDescription: preprocessNulls(
+        z.undefined().optional()
+    ),
+    procurementAttestation: preprocessNulls(z.undefined().optional()),
+    // should always be an empty array to match GQL types
+    federalAuthorities:
+        genericContractFormDataSchema.shape.federalAuthorities.default([]),
     // arrays stay arrays to match GQL types, but must be empty
     programIDs: genericContractFormDataSchema.shape.programIDs
         .max(0)
