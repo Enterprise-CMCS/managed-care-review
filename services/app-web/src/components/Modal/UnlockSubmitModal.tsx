@@ -23,6 +23,7 @@ import {
     unlockMutationWrapper,
 } from '@mc-review/helpers'
 import { useTealium } from '../../hooks'
+import { getSubmissionPath } from '../../routeHelpers'
 import {
     ChipOnlyModalDescription,
     EQROModalDescription,
@@ -207,6 +208,13 @@ export const UnlockSubmitModal = ({
         ? RoutesRecord.DASHBOARD_ILOS
         : RoutesRecord.DASHBOARD_SUBMISSIONS
 
+    // Where to go after a submit or resubmit, with the name for the success banner.
+    // A first ILOS submission opens its submission summary, which shows the banner.
+    const submittedPath = (name: string, dashboardParams = ''): string =>
+        modalType === 'SUBMIT_ILOS_CONTRACT'
+            ? `${getSubmissionPath('SUBMISSIONS_SUMMARY', 'ILOS', submissionData.id)}?justSubmitted=${encodeURIComponent(name)}`
+            : `${submittedDashboardPath}?justSubmitted=${name}${dashboardParams}`
+
     const modalFormInitialValues = {
         unlockSubmitModalInput: '',
     }
@@ -320,9 +328,7 @@ export const UnlockSubmitModal = ({
             modalRef.current?.toggleModal(undefined, false)
 
             if (modalType !== 'UNLOCK_CONTRACT' && submissionName) {
-                await navigate(
-                    `${submittedDashboardPath}?justSubmitted=${submissionName}`
-                )
+                await navigate(submittedPath(submissionName))
             } else {
                 await client.refetchQueries({
                     include: [FetchContractWithQuestionsDocument],
@@ -344,14 +350,20 @@ export const UnlockSubmitModal = ({
                 submissionData.__typename === 'Contract'
             ) {
                 await client.refetchQueries({
-                    include: [
-                        isILOSModal
-                            ? IndexIlosSubmissionsStrippedDocument
-                            : IndexContractsStrippedDocument,
-                    ],
+                    include: isILOSModal
+                        ? [
+                              IndexIlosSubmissionsStrippedDocument,
+                              // A first ILOS submission opens its summary next,
+                              // so it must not render the cached draft.
+                              FetchContractWithQuestionsDocument,
+                          ]
+                        : [IndexContractsStrippedDocument],
                 })
                 await navigate(
-                    `${submittedDashboardPath}?justSubmitted=${submissionName}&contractType=${submissionData.contractSubmissionType}&id=${submissionData.id}`
+                    submittedPath(
+                        submissionName,
+                        `&contractType=${submissionData.contractSubmissionType}&id=${submissionData.id}`
+                    )
                 )
             } else {
                 await client.refetchQueries({

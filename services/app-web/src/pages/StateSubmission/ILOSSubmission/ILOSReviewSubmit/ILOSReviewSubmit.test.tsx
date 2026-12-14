@@ -535,7 +535,7 @@ describe('ILOSReviewSubmit', () => {
         )
     })
 
-    it('opens the submit modal and submits to the ILOS dashboard', async () => {
+    it('opens the submit modal and submits to the ILOS submission summary', async () => {
         let testLocation: Location | undefined
         renderPage({
             extraMocks: [submitContractMockSuccess({ id: CONTRACT_ID })],
@@ -563,11 +563,11 @@ describe('ILOSReviewSubmit', () => {
         )
 
         await waitFor(() =>
-            expect(testLocation?.pathname).toBe('/dashboard/ilos')
+            expect(testLocation?.pathname).toBe(
+                `/submissions/ilos/${CONTRACT_ID}`
+            )
         )
-        expect(testLocation?.search).toBe(
-            `?justSubmitted=MCR-ILOS-MN-0005&contractType=ILOS&id=${CONTRACT_ID}`
-        )
+        expect(testLocation?.search).toBe('?justSubmitted=MCR-ILOS-MN-0005')
     })
 
     it('asks for a summary of changes when resubmitting an unlocked submission', async () => {
