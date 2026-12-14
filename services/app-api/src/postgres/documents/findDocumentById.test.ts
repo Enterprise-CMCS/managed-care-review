@@ -134,6 +134,8 @@ describe('findDocumentById', () => {
         )
 
         expect(fetchedDoc).toMatchObject({
+            type: 'CONTRACT_DOC',
+            ownerStateCode: contract.stateCode,
             id: addRow!.id,
             name: addedDoc.name,
             s3URL: addedDoc.s3URL,

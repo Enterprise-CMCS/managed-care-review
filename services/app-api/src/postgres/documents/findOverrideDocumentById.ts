@@ -20,7 +20,23 @@ export type OverrideDocumentType = Exclude<
     | 'RATE_QUESTION_RESPONSE_DOC'
 >
 
+type OverrideDocumentWithOwner = SharedDocument & { ownerStateCode: string }
+
+const contractRevisionOverride = {
+    select: {
+        contractRevisionID: true,
+        contractOverride: { select: { contractID: true } },
+    },
+} as const
+const rateRevisionOverride = {
+    select: {
+        rateRevisionID: true,
+        rateOverride: { select: { rateID: true } },
+    },
+} as const
+
 const includeContractRevisionForOverrideDocumentLookup = {
+    contract: { select: { stateCode: true } },
     contractDocuments: {
         orderBy: {
             position: 'asc',
@@ -50,6 +66,7 @@ const includeContractRevisionForOverrideDocumentLookup = {
 } satisfies Prisma.ContractRevisionTableInclude
 
 const includeRateRevisionForOverrideDocumentLookup = {
+    rate: { select: { stateCode: true } },
     rateDocuments: {
         orderBy: {
             position: 'asc',
@@ -143,7 +160,7 @@ const findDocumentFromMergedRevision = ({
  *
  * The caller must pass one of the overridable document types so this function
  * queries only the matching override table. ADD and OVERRIDE rows return the
- * effective merged document in SharedDocument shape; DELETE rows return
+ * effective merged document with the owning revision’s state; DELETE rows return
  * undefined.
  *
  * @param client Prisma client used for document and override lookups.
@@ -154,7 +171,7 @@ export async function findOverrideDocumentById(
     client: ExtendedPrismaClient,
     documentID: string,
     docType: OverrideDocumentType
-): Promise<SharedDocument | undefined | Error> {
+): Promise<OverrideDocumentWithOwner | undefined | Error> {
     try {
         switch (docType) {
             case 'CONTRACT_DOC':
@@ -191,13 +208,11 @@ export async function findOverrideDocumentById(
 async function getContractDocumentOverrideById(
     prisma: ExtendedPrismaClient,
     documentID: string
-): Promise<SharedDocument | undefined> {
+): Promise<OverrideDocumentWithOwner | undefined> {
     const targetRow = await prisma.contractDocumentOverride.findFirst({
         where: { id: documentID, documentOp: { not: 'DELETE' } },
         include: {
-            contractRevisionOverride: {
-                select: { contractRevisionID: true },
-            },
+            contractRevisionOverride,
         },
     })
 
@@ -207,11 +222,15 @@ async function getContractDocumentOverrideById(
 
     const revisionID = targetRow.contractRevisionOverride.contractRevisionID
     const revision = await prisma.contractRevisionTable.findUnique({
-        where: { id: revisionID },
+        where: { id: revisionID, undoUnlockInfoID: null },
         include: includeContractRevisionForOverrideDocumentLookup,
     })
 
-    if (!revision) {
+    if (
+        !revision ||
+        revision.contractID !==
+            targetRow.contractRevisionOverride.contractOverride.contractID
+    ) {
         return undefined
     }
 
@@ -220,10 +239,13 @@ async function getContractDocumentOverrideById(
         contractRevision: revision,
     })
 
-    return findDocumentFromMergedRevision({
+    const document = findDocumentFromMergedRevision({
         documents: mergedRevision.contractDocuments,
         targetRow: targetRow as DocumentOverrideRow,
     })
+    return (
+        document && { ...document, ownerStateCode: revision.contract.stateCode }
+    )
 }
 
 /**
@@ -240,14 +262,12 @@ async function getContractDocumentOverrideById(
 async function getContractSupportingDocumentOverrideById(
     prisma: ExtendedPrismaClient,
     documentID: string
-): Promise<SharedDocument | undefined> {
+): Promise<OverrideDocumentWithOwner | undefined> {
     const targetRow = await prisma.contractSupportingDocumentOverride.findFirst(
         {
             where: { id: documentID, documentOp: { not: 'DELETE' } },
             include: {
-                contractRevisionOverride: {
-                    select: { contractRevisionID: true },
-                },
+                contractRevisionOverride,
             },
         }
     )
@@ -258,11 +278,15 @@ async function getContractSupportingDocumentOverrideById(
 
     const revisionID = targetRow.contractRevisionOverride.contractRevisionID
     const revision = await prisma.contractRevisionTable.findUnique({
-        where: { id: revisionID },
+        where: { id: revisionID, undoUnlockInfoID: null },
         include: includeContractRevisionForOverrideDocumentLookup,
     })
 
-    if (!revision) {
+    if (
+        !revision ||
+        revision.contractID !==
+            targetRow.contractRevisionOverride.contractOverride.contractID
+    ) {
         return undefined
     }
 
@@ -271,10 +295,13 @@ async function getContractSupportingDocumentOverrideById(
         contractRevision: revision,
     })
 
-    return findDocumentFromMergedRevision({
+    const document = findDocumentFromMergedRevision({
         documents: mergedRevision.supportingDocuments,
         targetRow: targetRow as DocumentOverrideRow,
     })
+    return (
+        document && { ...document, ownerStateCode: revision.contract.stateCode }
+    )
 }
 
 /**
@@ -290,13 +317,11 @@ async function getContractSupportingDocumentOverrideById(
 async function getRateDocumentOverrideById(
     prisma: ExtendedPrismaClient,
     documentID: string
-): Promise<SharedDocument | undefined> {
+): Promise<OverrideDocumentWithOwner | undefined> {
     const targetRow = await prisma.rateDocumentOverride.findFirst({
         where: { id: documentID, documentOp: { not: 'DELETE' } },
         include: {
-            rateRevisionOverride: {
-                select: { rateRevisionID: true },
-            },
+            rateRevisionOverride,
         },
     })
 
@@ -306,11 +331,14 @@ async function getRateDocumentOverrideById(
 
     const revisionID = targetRow.rateRevisionOverride.rateRevisionID
     const revision = await prisma.rateRevisionTable.findUnique({
-        where: { id: revisionID },
+        where: { id: revisionID, undoUnlockInfoID: null },
         include: includeRateRevisionForOverrideDocumentLookup,
     })
 
-    if (!revision) {
+    if (
+        !revision ||
+        revision.rateID !== targetRow.rateRevisionOverride.rateOverride.rateID
+    ) {
         return undefined
     }
 
@@ -319,10 +347,11 @@ async function getRateDocumentOverrideById(
         rateRevision: revision,
     })
 
-    return findDocumentFromMergedRevision({
+    const document = findDocumentFromMergedRevision({
         documents: mergedRevision.rateDocuments,
         targetRow: targetRow as DocumentOverrideRow,
     })
+    return document && { ...document, ownerStateCode: revision.rate.stateCode }
 }
 
 /**
@@ -339,13 +368,11 @@ async function getRateDocumentOverrideById(
 async function getRateSupportingDocumentOverrideById(
     prisma: ExtendedPrismaClient,
     documentID: string
-): Promise<SharedDocument | undefined> {
+): Promise<OverrideDocumentWithOwner | undefined> {
     const targetRow = await prisma.rateSupportingDocumentOverride.findFirst({
         where: { id: documentID, documentOp: { not: 'DELETE' } },
         include: {
-            rateRevisionOverride: {
-                select: { rateRevisionID: true },
-            },
+            rateRevisionOverride,
         },
     })
 
@@ -355,11 +382,14 @@ async function getRateSupportingDocumentOverrideById(
 
     const revisionID = targetRow.rateRevisionOverride.rateRevisionID
     const revision = await prisma.rateRevisionTable.findUnique({
-        where: { id: revisionID },
+        where: { id: revisionID, undoUnlockInfoID: null },
         include: includeRateRevisionForOverrideDocumentLookup,
     })
 
-    if (!revision) {
+    if (
+        !revision ||
+        revision.rateID !== targetRow.rateRevisionOverride.rateOverride.rateID
+    ) {
         return undefined
     }
 
@@ -368,8 +398,9 @@ async function getRateSupportingDocumentOverrideById(
         rateRevision: revision,
     })
 
-    return findDocumentFromMergedRevision({
+    const document = findDocumentFromMergedRevision({
         documents: mergedRevision.supportingDocuments,
         targetRow: targetRow as DocumentOverrideRow,
     })
+    return document && { ...document, ownerStateCode: revision.rate.stateCode }
 }
