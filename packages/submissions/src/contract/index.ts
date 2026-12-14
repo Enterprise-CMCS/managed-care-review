@@ -8,6 +8,7 @@ export * from './FederalAuthorities'
 export * from './ModifiedProvisions'
 export * from './contractHelpers'
 export * from './eqroFormDataValidations'
+export * from './ebFormDataValidations'
 
 export type {
     FederalAuthority,

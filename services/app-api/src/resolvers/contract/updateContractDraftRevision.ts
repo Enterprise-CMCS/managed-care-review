@@ -10,11 +10,13 @@ import { GraphQLError } from 'graphql/index'
 import {
     validateContractDraftRevisionInput,
     validateEQROContractDraftRevisionInput,
+    validateEBContractDraftRevisionInput,
 } from '../../domain-models/contractAndRates'
 import { canSyntheticDataWrite, canWrite } from '../../oauth/oauthAuthorization'
 import {
     parseAndUpdateChipOnlyFields,
     parseAndUpdateEqroFields,
+    parseAndUpdateEbFields,
 } from '../../domain-models/contractAndRates/dataValidatorHelpers'
 import { parseAndValidateDocuments } from '../documentHelpers'
 
@@ -131,8 +133,8 @@ export function updateContractDraftRevision(
                     throw createUserInputError(errMessage)
                 }
 
-                const isEQROsubmission =
-                    contractWithHistory.contractSubmissionType === 'EQRO'
+                const contractSubmissionType =
+                    contractWithHistory.contractSubmissionType
 
                 // Parse and validate documents
                 const validatedContractDocuments = parseAndValidateDocuments(
@@ -172,18 +174,26 @@ export function updateContractDraftRevision(
                 }
 
                 // Using zod to validate and transform graphQL types into domain types.
-                const parsedFormData = isEQROsubmission
-                    ? validateEQROContractDraftRevisionInput(
-                          formDataWithValidatedDocs,
-                          contractWithHistory.stateCode,
-                          store
-                      )
-                    : validateContractDraftRevisionInput(
-                          formDataWithValidatedDocs,
-                          contractWithHistory.stateCode,
-                          store,
-                          featureFlags
-                      )
+                const draftValidators = {
+                    HEALTH_PLAN: () =>
+                        validateContractDraftRevisionInput(
+                            formDataWithValidatedDocs,
+                            contractWithHistory.stateCode,
+                            store,
+                            featureFlags
+                        ),
+                    EQRO: () =>
+                        validateEQROContractDraftRevisionInput(
+                            formDataWithValidatedDocs,
+                            contractWithHistory.stateCode,
+                            store
+                        ),
+                    ENROLLMENT_BROKER: () =>
+                        validateEBContractDraftRevisionInput(
+                            formDataWithValidatedDocs
+                        ),
+                }
+                const parsedFormData = draftValidators[contractSubmissionType]()
 
                 if (parsedFormData instanceof Error) {
                     const errMessage = parsedFormData.message
@@ -195,13 +205,24 @@ export function updateContractDraftRevision(
                     throw createUserInputError(errMessage)
                 }
 
-                // Parse EQRO fields
-                const editableFormData = isEQROsubmission
-                    ? parseAndUpdateEqroFields(
-                          contractWithHistory.draftRevision.formData,
-                          parsedFormData
-                      )
-                    : parseAndUpdateChipOnlyFields(parsedFormData, featureFlags)
+                // Clear fields that depend on changed answers
+                const currentFormData =
+                    contractWithHistory.draftRevision.formData
+                const fieldUpdaters = {
+                    HEALTH_PLAN: () =>
+                        parseAndUpdateChipOnlyFields(
+                            parsedFormData,
+                            featureFlags
+                        ),
+                    EQRO: () =>
+                        parseAndUpdateEqroFields(
+                            currentFormData,
+                            parsedFormData
+                        ),
+                    ENROLLMENT_BROKER: () =>
+                        parseAndUpdateEbFields(currentFormData, parsedFormData),
+                }
+                const editableFormData = fieldUpdaters[contractSubmissionType]()
 
                 const contractorID = editableFormData.ebContractorID
                 if (contractorID != null) {

@@ -25,7 +25,10 @@ import {
     fetchTestContract,
     submitTestContract,
 } from '../../testHelpers/gqlContractHelpers'
-import { mockGqlContractDraftRevisionFormDataInput } from '../../testHelpers'
+import {
+    mockGqlContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
+} from '../../testHelpers'
 
 describe(`Tests UpdateContractDraftRevision`, () => {
     const cmsUser = testCMSUser()
@@ -647,7 +650,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     server,
                     draft.id,
                     fetched.draftRevision?.updatedAt,
-                    mockGqlContractDraftRevisionFormDataInput(
+                    mockGqlEBContractDraftRevisionFormDataInput(
                         fetched.stateCode,
                         fetched.draftRevision?.formData
                     )
@@ -682,10 +685,11 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                         input: {
                             contractID: draft.id,
                             lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
-                            formData: mockGqlContractDraftRevisionFormDataInput(
-                                draft.stateCode,
-                                { ebContractorID: contractorID }
-                            ),
+                            formData:
+                                mockGqlEBContractDraftRevisionFormDataInput(
+                                    draft.stateCode,
+                                    { ebContractorID: contractorID }
+                                ),
                         },
                     },
                 })
@@ -721,7 +725,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     input: {
                         contractID: draft.id,
                         lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
-                        formData: mockGqlContractDraftRevisionFormDataInput(
+                        formData: mockGqlEBContractDraftRevisionFormDataInput(
                             draft.stateCode,
                             {
                                 ebContractorID:
@@ -757,7 +761,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 server,
                 draft.id,
                 draft.draftRevision?.updatedAt,
-                mockGqlContractDraftRevisionFormDataInput(draft.stateCode, {
+                mockGqlEBContractDraftRevisionFormDataInput(draft.stateCode, {
                     contractType: 'AMENDMENT',
                     ...ebFields,
                 })
@@ -778,6 +782,59 @@ describe(`Tests UpdateContractDraftRevision`, () => {
             )
         })
 
+        it('rejects fields Enrollment Broker does not collect', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createAndUpdateTestEBContract(server)
+
+            const result = await executeGraphQLOperation(server, {
+                query: UpdateContractDraftRevisionDocument,
+                variables: {
+                    input: {
+                        contractID: draft.id,
+                        lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
+                        formData: mockGqlEBContractDraftRevisionFormDataInput(
+                            draft.stateCode,
+                            { populationCovered: 'MEDICAID' }
+                        ),
+                    },
+                },
+            })
+
+            expect(result.errors?.[0].message).toContain('populationCovered')
+            const fetched = await fetchTestContract(server, draft.id)
+            expect(fetched.draftRevision).toEqual(draft.draftRevision)
+        })
+
+        it('clears amendment-dependent fields when contractType changes', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createAndUpdateTestEBContract(server)
+            expect(draft.draftRevision?.formData).toEqual(
+                expect.objectContaining({
+                    contractType: 'AMENDMENT',
+                    ebAmendmentNumber: 'Amendment 2',
+                    ebBaseContractInMCReview: false,
+                    ebPreviousAmendmentInMCReview: true,
+                })
+            )
+
+            const updated = await updateTestContractDraftRevision(
+                server,
+                draft.id,
+                draft.draftRevision?.updatedAt,
+                { contractType: 'BASE' }
+            )
+
+            expect(updated.draftRevision?.formData).toEqual(
+                expect.objectContaining({
+                    contractType: 'BASE',
+                    ebAmendmentNumber: null,
+                    ebBaseContractInMCReview: null,
+                    ebPreviousAmendmentInMCReview: null,
+                    ebStateContractIdentifier: 'EB-2026-001',
+                })
+            )
+        })
+
         it.each([null, undefined])(
             'clears optional EB fields when updated with %s',
             async (emptyValue) => {
@@ -788,15 +845,18 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     server,
                     draft.id,
                     draft.draftRevision?.updatedAt,
-                    mockGqlContractDraftRevisionFormDataInput(draft.stateCode, {
-                        contractType: 'AMENDMENT',
-                        ebNewContractor: emptyValue,
-                        ebBaseContractInMCReview: emptyValue,
-                        ebPreviousAmendmentInMCReview: emptyValue,
-                        ebAmendmentNumber: emptyValue,
-                        ebStateContractIdentifier: emptyValue,
-                        ebContractorID: emptyValue,
-                    })
+                    mockGqlEBContractDraftRevisionFormDataInput(
+                        draft.stateCode,
+                        {
+                            contractType: 'AMENDMENT',
+                            ebNewContractor: emptyValue,
+                            ebBaseContractInMCReview: emptyValue,
+                            ebPreviousAmendmentInMCReview: emptyValue,
+                            ebAmendmentNumber: emptyValue,
+                            ebStateContractIdentifier: emptyValue,
+                            ebContractorID: emptyValue,
+                        }
+                    )
                 )
 
                 expect(updated.draftRevision?.formData).toEqual(

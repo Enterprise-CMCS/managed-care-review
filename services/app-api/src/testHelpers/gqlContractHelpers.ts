@@ -35,8 +35,10 @@ import type {
     ContractSubmissionType,
     ContractType,
 } from '../domain-models'
-import { mockGqlContractDraftRevisionFormDataInput } from './gqlContractInputMocks'
-import { mockEBContractFormData } from './contractDataMocks'
+import {
+    mockGqlContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
+} from './gqlContractInputMocks'
 import type { GraphQLFormattedError } from 'graphql/index'
 import { extractGraphQLResponse } from './apolloV4ResponseHelper'
 
@@ -397,13 +399,10 @@ const createAndUpdateTestEBContract = async (
         server,
         draftContract.id,
         draftContract.draftRevision?.updatedAt,
-        mockGqlContractDraftRevisionFormDataInput(stateCode, {
-            contractType: 'AMENDMENT',
-            submissionType: 'CONTRACT_ONLY',
-            submissionDescription: 'A complete Enrollment Broker submission',
-            ...mockEBContractFormData(),
-            ...contractFormDataOverrides,
-        })
+        mockGqlEBContractDraftRevisionFormDataInput(
+            stateCode,
+            contractFormDataOverrides
+        )
     )
 }
 
@@ -671,7 +670,11 @@ const updateTestContractDraftRevision = async (
         )
     }
 
-    const updatedFormData = mockGqlContractDraftRevisionFormDataInput(
+    const mockFormDataInput =
+        draftContract.contractSubmissionType === 'ENROLLMENT_BROKER'
+            ? mockGqlEBContractDraftRevisionFormDataInput
+            : mockGqlContractDraftRevisionFormDataInput
+    const updatedFormData = mockFormDataInput(
         draftContract.stateCode as StateCodeType,
         formData
     )
