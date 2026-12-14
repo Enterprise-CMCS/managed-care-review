@@ -260,6 +260,7 @@ const StateUserRoutes = ({
                         element={
                             <SubmissionSummaryRoutes
                                 showEqroSubmissions={showEqroSubmissions}
+                                showIlosSubmissions={showIlosSubmissions}
                             />
                         }
                     />
@@ -419,6 +420,7 @@ const CMSUserRoutes = ({
                         element={
                             <SubmissionSummaryRoutes
                                 showEqroSubmissions={showEqroSubmissions}
+                                showIlosSubmissions={showIlosSubmissions}
                             />
                         }
                     />

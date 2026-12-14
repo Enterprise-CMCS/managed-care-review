@@ -54,6 +54,10 @@ export const SubmissionSideNav = () => {
         featureFlags.EQRO_SUBMISSIONS.flag,
         featureFlags.EQRO_SUBMISSIONS.defaultValue
     )
+    const showIlosSubmissions: boolean = ldClient?.variation(
+        featureFlags.ILOS_SUBMISSIONS.flag,
+        featureFlags.ILOS_SUBMISSIONS.defaultValue
+    )
 
     const isSelectedLink = (route: string | string[]): string => {
         //We pass an array of the form routes in order to display the sideNav on all of the pages
@@ -114,6 +118,13 @@ export const SubmissionSideNav = () => {
     if (contractSubmissionType === 'EQRO' && !showEqroSubmissions) {
         return <Error404 />
     }
+
+    if (contractSubmissionType === 'ILOS' && !showIlosSubmissions) {
+        return <Error404 />
+    }
+
+    // ILOS submissions have no contract or rate questions yet
+    const isILOS = contractSubmissionType === 'ILOS'
 
     //The sideNav should not be visible to a state user if the submission is a draft that has never been submitted
     const showSidebar =
@@ -181,7 +192,7 @@ export const SubmissionSideNav = () => {
 
     const generateRateLinks = () => {
         // EQRO submission do not have rates
-        if (!isStateUser || contractSubmissionType === 'EQRO') {
+        if (!isStateUser || contractSubmissionType === 'EQRO' || isILOS) {
             return []
         }
 
@@ -246,8 +257,10 @@ export const SubmissionSideNav = () => {
                         <div className={styles.backLinkContainer}>
                             <NavLinkWithLogging
                                 to={{
-                                    pathname:
-                                        RoutesRecord.DASHBOARD_SUBMISSIONS,
+                                    // ILOS submissions are listed on their own dashboard tab
+                                    pathname: isILOS
+                                        ? RoutesRecord.DASHBOARD_ILOS
+                                        : RoutesRecord.DASHBOARD_SUBMISSIONS,
                                 }}
                                 event_name="back_button"
                             >
@@ -289,7 +302,7 @@ export const SubmissionSideNav = () => {
                                         ? 'Submission'
                                         : 'Submission summary'}
                                 </NavLinkWithLogging>,
-                                generateContractQuestion(),
+                                ...(isILOS ? [] : [generateContractQuestion()]),
                                 ...generateRateLinks(),
                             ]}
                         />

@@ -9,10 +9,13 @@ export function SubmissionSuccessBanner({
     submissionName,
     submissionId,
     contractType,
+    showSummaryLink = true,
 }: {
     submissionName: string
     submissionId?: string
     contractType?: ContractSubmissionType
+    // Off when the banner is already on the submission summary page
+    showSummaryLink?: boolean
 }): React.ReactElement {
     const heading = submissionName + ' was sent to CMS'
 
@@ -23,8 +26,10 @@ export function SubmissionSuccessBanner({
         if (contractType === 'HEALTH_PLAN') {
             return 'To make edits, ask your DMCO lead analyst to unlock your submission.'
         }
+        if (contractType === 'ILOS') {
+            return 'CMS received your ILOS actuarial report. There are no additional actions needed at this time.'
+        }
         // No message or "View submission summary" link for other types.
-        // ILOS has no submission summary page yet, so its link would 404.
         return null
     }
 
@@ -41,15 +46,17 @@ export function SubmissionSuccessBanner({
                 {alertMessage && contractType && (
                     <>
                         <p className={styles.alertText}>{alertMessage}</p>
-                        <NavLinkWithLogging
-                            to={getSubmissionPath(
-                                'SUBMISSIONS_SUMMARY',
-                                contractType,
-                                submissionId
-                            )}
-                        >
-                            View submission summary
-                        </NavLinkWithLogging>
+                        {showSummaryLink && (
+                            <NavLinkWithLogging
+                                to={getSubmissionPath(
+                                    'SUBMISSIONS_SUMMARY',
+                                    contractType,
+                                    submissionId
+                                )}
+                            >
+                                View submission summary
+                            </NavLinkWithLogging>
+                        )}
                     </>
                 )}
             </AccessibleAlertBanner>
