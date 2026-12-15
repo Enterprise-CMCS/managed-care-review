@@ -87,6 +87,8 @@ import {
 } from './documents/sharedS3Objects'
 import { fetchAllStateProgramsResolver } from './statePrograms'
 import { fetchEBContractorsResolver } from './ebContractors/fetchEBContractors'
+import type { SdpApi } from '../sdp/sdpApi'
+import { testSdpConnectionResolver } from './sdp/testSdpConnection'
 
 export function configureResolvers(
     store: Store,
@@ -94,13 +96,15 @@ export function configureResolvers(
     launchDarkly: LDService,
     s3Client: S3ClientT,
     applicationEndpoint: string,
-    documentZip: DocumentZipService
+    documentZip: DocumentZipService,
+    sdpApi?: SdpApi
 ): Resolvers {
     const resolvers: Resolvers = {
         Date: GraphQLDate,
         DateTime: GraphQLDateTime,
         JSON: GraphQLJSON,
         Query: {
+            testSdpConnection: testSdpConnectionResolver(launchDarkly, sdpApi),
             fetchEBContractors: fetchEBContractorsResolver(store),
             fetchCurrentUser: fetchCurrentUserResolver(),
             fetchDocument: fetchDocumentResolver(store, s3Client),

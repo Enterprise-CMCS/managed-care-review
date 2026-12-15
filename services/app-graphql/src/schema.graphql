@@ -25,6 +25,9 @@ type FetchEBContractorsPayload {
 }
 
 type Query {
+    "Tests the configured SDP submissions connection. Returns SUCCESS on success and a GraphQL error on failure."
+    testSdpConnection: String
+
     "Enrollment Broker contractors; deprecated entries are excluded unless explicitly requested."
     fetchEBContractors(
         input: FetchEBContractorsInput!
