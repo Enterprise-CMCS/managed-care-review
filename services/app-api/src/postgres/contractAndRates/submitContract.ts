@@ -5,6 +5,7 @@ import type { PrismaTransactionType } from '../prismaTypes'
 import { submitContractAndOrRates } from './submitContractAndOrRates'
 import type { ExtendedPrismaClient } from '../prismaClient'
 import {
+    ebReviewDetermination,
     eqroValidationAndReviewDetermination,
     healthPlanReviewDetermination,
 } from '@mc-review/submissions'
@@ -200,6 +201,66 @@ async function healthPlanContractReviewDeterminationAction(
     return updatedContract
 }
 
+async function ebContractReviewDeterminationAction(
+    tx: PrismaTransactionType,
+    contract: ContractType
+): Promise<ContractType | Error> {
+    if (contract.contractSubmissionType !== 'ENROLLMENT_BROKER') {
+        return new Error(
+            'Cannot determine review on non-ENROLLMENT_BROKER contracts'
+        )
+    }
+
+    const canDetermineReview =
+        ['SUBMITTED', 'RESUBMITTED'].includes(contract.status) &&
+        !['APPROVED', 'WITHDRAWN'].includes(contract.reviewStatus)
+
+    if (!canDetermineReview) {
+        return new Error(
+            `Cannot determine review on contract with status ${contract.consolidatedStatus}`
+        )
+    }
+
+    const latestSubmission = contract.packageSubmissions[0]
+    if (!latestSubmission) {
+        return new Error(
+            'Cannot determine review: contract has no submitted revision'
+        )
+    }
+
+    const subjectToReview = ebReviewDetermination(
+        latestSubmission.contractRevision.formData
+    )
+
+    const reviewAction = await tx.contractActionTable.create({
+        data: {
+            updatedByID: undefined,
+            actionType: subjectToReview
+                ? 'UNDER_REVIEW'
+                : 'NOT_SUBJECT_TO_REVIEW',
+            contractID: contract.id,
+        },
+    })
+
+    // Review determination is created after the submit event and becomes the
+    // latest visible action for this contract.
+    await tx.contractTable.update({
+        where: {
+            id: contract.id,
+        },
+        data: {
+            lastActionDate: reviewAction.updatedAt,
+        },
+    })
+
+    const updatedContract = await findContractWithHistory(tx, contract.id)
+    if (updatedContract instanceof Error) {
+        return updatedContract
+    }
+
+    return updatedContract
+}
+
 // ILOS submissions are always under review, so there is no determination to make.
 async function ilosContractReviewAction(
     tx: PrismaTransactionType,
@@ -297,6 +358,17 @@ async function submitContract(
                 return eqroReviewUpdate
             }
 
+            if (result.contractSubmissionType === 'ENROLLMENT_BROKER') {
+                const ebReviewUpdate =
+                    await ebContractReviewDeterminationAction(tx, result)
+
+                if (ebReviewUpdate instanceof Error) {
+                    throw ebReviewUpdate
+                }
+
+                return ebReviewUpdate
+            }
+
             if (result.contractSubmissionType === 'ILOS') {
                 const ilosReviewUpdate = await ilosContractReviewAction(
                     tx,
@@ -337,6 +409,7 @@ export {
     submitContractInsideTransaction,
     eqroContractReviewDeterminationAction,
     healthPlanContractReviewDeterminationAction,
+    ebContractReviewDeterminationAction,
     ilosContractReviewAction,
 }
 
