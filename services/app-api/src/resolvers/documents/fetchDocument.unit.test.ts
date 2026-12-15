@@ -31,20 +31,33 @@ const oauthClient: NonNullable<Context['oauthClient']> = {
     isDelegatedUser: false,
 }
 
-const contractRevision = { contract: owner, undoUnlockInfoID: null }
-const rateRevision = { rate: owner, undoUnlockInfoID: null }
+const contractRevision = { contract: owner, submitInfoID: 'submit' }
+const rateRevision = { rate: owner, submitInfoID: 'submit' }
 const contractQuestion = { contract: owner, actions: [] }
 const rateQuestion = { rate: owner, actions: [] }
 
-const baseDocuments = [
-    ['CONTRACT_DOC', 'contractDocument', { contractRevision }],
+const revisionDocuments = [
+    ['CONTRACT_DOC', 'contractDocument', 'contractRevision', contractRevision],
     [
         'CONTRACT_SUPPORTING_DOC',
         'contractSupportingDocument',
-        { contractRevision },
+        'contractRevision',
+        contractRevision,
     ],
-    ['RATE_DOC', 'rateDocument', { rateRevision }],
-    ['RATE_SUPPORTING_DOC', 'rateSupportingDocument', { rateRevision }],
+    ['RATE_DOC', 'rateDocument', 'rateRevision', rateRevision],
+    [
+        'RATE_SUPPORTING_DOC',
+        'rateSupportingDocument',
+        'rateRevision',
+        rateRevision,
+    ],
+] as const
+
+const baseDocuments = [
+    ...revisionDocuments.map(
+        ([type, table, relation, revision]) =>
+            [type, table, { [relation]: revision }] as const
+    ),
     [
         'CONTRACT_QUESTION_DOC',
         'contractQuestionDocument',
@@ -189,17 +202,23 @@ describe('fetchDocument authorization', () => {
         expect(getURL).not.toHaveBeenCalled()
     })
 
+    it.each(revisionDocuments)(
+        'does not sign a %s on an unsubmitted revision',
+        async (type, table, relation, revision) => {
+            const { fetch, getURL } = baseLookup(table, {
+                [relation]: { ...revision, submitInfoID: null },
+            })
+
+            for (const providedType of [type, undefined]) {
+                await expect(
+                    fetch({ user: testAdminUser() }, providedType)
+                ).rejects.toMatchObject({ extensions: { code: 'NOT_FOUND' } })
+            }
+            expect(getURL).not.toHaveBeenCalled()
+        }
+    )
+
     it.each([
-        [
-            'discarded draft',
-            'contractDocument',
-            {
-                contractRevision: {
-                    ...contractRevision,
-                    undoUnlockInfoID: 'undo',
-                },
-            },
-        ],
         [
             'unresolved owner',
             'rateDocument',
@@ -314,11 +333,10 @@ describe('fetchDocument override lookups', () => {
                     },
                 ],
             }
+            const findRevision = vi.fn().mockResolvedValue(revision)
             const { fetch, getURL } = setupLookup({
                 [table]: { findFirst: vi.fn().mockResolvedValue(targetRow) },
-                [`${parent}RevisionTable`]: {
-                    findUnique: vi.fn().mockResolvedValue(revision),
-                },
+                [`${parent}RevisionTable`]: { findUnique: findRevision },
             })
 
             await expect(
@@ -335,6 +353,11 @@ describe('fetchDocument override lookups', () => {
                 fixture.s3Key,
                 'HEALTH_PLAN_DOCS',
                 3600
+            )
+            expect(findRevision).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    where: { id: revision.id, submitInfoID: { not: null } },
+                })
             )
         }
     )

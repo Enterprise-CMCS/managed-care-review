@@ -160,8 +160,8 @@ const findDocumentFromMergedRevision = ({
  *
  * The caller must pass one of the overridable document types so this function
  * queries only the matching override table. ADD and OVERRIDE rows return the
- * effective merged document with the owning revision’s state; DELETE rows return
- * undefined.
+ * effective merged document with the owning submitted revision’s state;
+ * DELETE rows and overrides of unsubmitted revisions return undefined.
  *
  * @param client Prisma client used for document and override lookups.
  * @param documentID Override document row id supplied by the client.
@@ -222,7 +222,7 @@ async function getContractDocumentOverrideById(
 
     const revisionID = targetRow.contractRevisionOverride.contractRevisionID
     const revision = await prisma.contractRevisionTable.findUnique({
-        where: { id: revisionID, undoUnlockInfoID: null },
+        where: { id: revisionID, submitInfoID: { not: null } },
         include: includeContractRevisionForOverrideDocumentLookup,
     })
 
@@ -278,7 +278,7 @@ async function getContractSupportingDocumentOverrideById(
 
     const revisionID = targetRow.contractRevisionOverride.contractRevisionID
     const revision = await prisma.contractRevisionTable.findUnique({
-        where: { id: revisionID, undoUnlockInfoID: null },
+        where: { id: revisionID, submitInfoID: { not: null } },
         include: includeContractRevisionForOverrideDocumentLookup,
     })
 
@@ -331,7 +331,7 @@ async function getRateDocumentOverrideById(
 
     const revisionID = targetRow.rateRevisionOverride.rateRevisionID
     const revision = await prisma.rateRevisionTable.findUnique({
-        where: { id: revisionID, undoUnlockInfoID: null },
+        where: { id: revisionID, submitInfoID: { not: null } },
         include: includeRateRevisionForOverrideDocumentLookup,
     })
 
@@ -382,7 +382,7 @@ async function getRateSupportingDocumentOverrideById(
 
     const revisionID = targetRow.rateRevisionOverride.rateRevisionID
     const revision = await prisma.rateRevisionTable.findUnique({
-        where: { id: revisionID, undoUnlockInfoID: null },
+        where: { id: revisionID, submitInfoID: { not: null } },
         include: includeRateRevisionForOverrideDocumentLookup,
     })
 

@@ -3,35 +3,64 @@ import {
     executeGraphQLOperation,
 } from '../../testHelpers/gqlHelpers'
 import { FetchDocumentDocument } from '../../gen/gqlClient'
-import { createAndUpdateTestContractWithoutRates } from '../../testHelpers/gqlContractHelpers'
+import {
+    createAndSubmitTestContractWithRate,
+    createAndUpdateTestContractWithRate,
+    submitTestContract,
+    undoUnlockTestContract,
+    unlockTestContract,
+} from '../../testHelpers/gqlContractHelpers'
 import { testS3Client } from '../../testHelpers'
-import { testStateUser } from '../../testHelpers/userHelpers'
+import { testCMSUser, testStateUser } from '../../testHelpers/userHelpers'
 
 describe('fetchDocument', () => {
     const mockS3 = testS3Client()
 
-    it('fetch document without error', async () => {
+    it('fetches documents from submitted revisions but not from draft revisions', async () => {
         const stateServer = await constructTestPostgresServer({
             s3Client: mockS3,
         })
-
-        const stateSubmission =
-            await createAndUpdateTestContractWithoutRates(stateServer)
-        const doc = stateSubmission.draftRevision?.formData.contractDocuments[0]
-
-        const fetchResult = await executeGraphQLOperation(stateServer, {
-            query: FetchDocumentDocument,
-            variables: {
-                input: {
-                    documentID: doc!.id,
-                    documentType: 'CONTRACT_DOC',
-                },
-            },
+        const cmsServer = await constructTestPostgresServer({
+            context: { user: testCMSUser() },
         })
+        const fetchDocument = (documentID: string) =>
+            executeGraphQLOperation(stateServer, {
+                query: FetchDocumentDocument,
+                variables: {
+                    input: { documentID, documentType: 'CONTRACT_DOC' },
+                },
+            })
 
-        expect(fetchResult.errors).toBeUndefined()
-        expect(fetchResult.data?.fetchDocument.document).toBeDefined()
-        expect(fetchResult.data?.fetchDocument.document.id).toBe(doc!.id)
+        const draft = await createAndUpdateTestContractWithRate(stateServer)
+        const draftDoc = draft.draftRevision?.formData.contractDocuments[0]
+        const draftResult = await fetchDocument(draftDoc!.id!)
+        expect(draftResult.errors?.[0].extensions?.code).toBe('NOT_FOUND')
+
+        const submitted = await submitTestContract(stateServer, draft.id)
+        const submittedDoc =
+            submitted.packageSubmissions[0].contractRevision.formData
+                .contractDocuments[0]
+
+        const unlocked = await unlockTestContract(
+            cmsServer,
+            draft.id,
+            'test unlock'
+        )
+        const unlockedDoc = unlocked.draftRevision.formData.contractDocuments[0]
+        expect(unlockedDoc.id).not.toBe(submittedDoc.id)
+
+        const unlockedResult = await fetchDocument(unlockedDoc.id!)
+        expect(unlockedResult.errors?.[0].extensions?.code).toBe('NOT_FOUND')
+
+        const submittedResult = await fetchDocument(submittedDoc.id!)
+        expect(submittedResult.errors).toBeUndefined()
+        expect(submittedResult.data?.fetchDocument.document.id).toBe(
+            submittedDoc.id
+        )
+
+        await undoUnlockTestContract(cmsServer, draft.id)
+        const discardedResult = await fetchDocument(unlockedDoc.id!)
+        expect(discardedResult.errors?.[0].extensions?.code).toBe('NOT_FOUND')
     })
 
     it('Not found error with bad document id', async () => {
@@ -65,16 +94,16 @@ describe('fetchDocument', () => {
             s3Client: mockS3,
         })
 
-        // Create a contract
-        const stateSubmission =
-            await createAndUpdateTestContractWithoutRates(stateServer)
-        const doc = stateSubmission.draftRevision?.formData.contractDocuments[0]
+        const contract = await createAndSubmitTestContractWithRate(stateServer)
+        const doc =
+            contract.packageSubmissions[0].contractRevision.formData
+                .contractDocuments[0]
 
         const fetchResult = await executeGraphQLOperation(stateServer, {
             query: FetchDocumentDocument,
             variables: {
                 input: {
-                    documentID: doc!.id,
+                    documentID: doc.id!,
                     documentType: 'CONTRACT_DOC',
                     expiresIn: 900000000,
                 },
@@ -97,16 +126,16 @@ describe('fetchDocument', () => {
             s3Client: mockS3,
         })
 
-        // Create a contract
-        const stateSubmission =
-            await createAndUpdateTestContractWithoutRates(stateServer)
-        const doc = stateSubmission.draftRevision?.formData.contractDocuments[0]
+        const contract = await createAndSubmitTestContractWithRate(stateServer)
+        const doc =
+            contract.packageSubmissions[0].contractRevision.formData
+                .contractDocuments[0]
 
         const fetchResult = await executeGraphQLOperation(stateServer, {
             query: FetchDocumentDocument,
             variables: {
                 input: {
-                    documentID: doc!.id,
+                    documentID: doc.id!,
                     documentType: 'CONTRACT_DOC',
                     expiresIn: 0,
                 },
@@ -129,9 +158,7 @@ describe('fetchDocument', () => {
             s3Client: mockS3,
         })
 
-        // Create a contract
-        const stateSubmission =
-            await createAndUpdateTestContractWithoutRates(stateServer)
+        const contract = await createAndSubmitTestContractWithRate(stateServer)
 
         // Create OAuth client context without client_credentials grant
         const oauthServer = await constructTestPostgresServer({
@@ -148,13 +175,15 @@ describe('fetchDocument', () => {
             s3Client: mockS3,
         })
 
-        const doc = stateSubmission.draftRevision?.formData.contractDocuments[0]
+        const doc =
+            contract.packageSubmissions[0].contractRevision.formData
+                .contractDocuments[0]
 
         const fetchResult = await executeGraphQLOperation(oauthServer, {
             query: FetchDocumentDocument,
             variables: {
                 input: {
-                    documentID: doc!.id,
+                    documentID: doc.id!,
                     documentType: 'CONTRACT_DOC',
                 },
             },

@@ -24,12 +24,13 @@ const isOverrideDocumentType = (
     docType === 'RATE_SUPPORTING_DOC'
 
 const owner = { select: { stateCode: true } } as const
-// Undo-unlock history exposes revision IDs and unlock details, not draft documents.
+// Only submitted revisions are eligible. Initial drafts, active unlocked
+// revisions, and discarded unlocked revisions all have no submitInfoID.
 const contractRevision = {
-    select: { undoUnlockInfoID: true, contract: owner },
+    select: { submitInfoID: true, contract: owner },
 } as const
 const rateRevision = {
-    select: { undoUnlockInfoID: true, rate: owner },
+    select: { submitInfoID: true, rate: owner },
 } as const
 
 // Match the parent Q&A reads: visibility depends on the latest action at each level.
@@ -57,10 +58,9 @@ export async function findDocumentById(
     const withOwner = (
         document: SharedDocument,
         type: DocumentTypes,
-        ownerStateCode: string | undefined,
-        visible: boolean
+        ownerStateCode: string | undefined
     ): DocumentWithOwner => {
-        if (!ownerStateCode || !visible) throw notFound
+        if (!ownerStateCode) throw notFound
         const { id, name, s3URL, sha256, s3BucketName, s3Key } = document
         return {
             id,
@@ -80,65 +80,61 @@ export async function findDocumentById(
                 where,
                 include: { contractRevision },
             })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'CONTRACT_DOC',
-                    doc.contractRevision.contract.stateCode,
-                    doc.contractRevision.undoUnlockInfoID === null
-                )
+            if (!doc) return
+            if (!doc.contractRevision.submitInfoID) throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_DOC',
+                doc.contractRevision.contract.stateCode
+            )
         },
         CONTRACT_SUPPORTING_DOC: async () => {
             const doc = await client.contractSupportingDocument.findUnique({
                 where,
                 include: { contractRevision },
             })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'CONTRACT_SUPPORTING_DOC',
-                    doc.contractRevision.contract.stateCode,
-                    doc.contractRevision.undoUnlockInfoID === null
-                )
+            if (!doc) return
+            if (!doc.contractRevision.submitInfoID) throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_SUPPORTING_DOC',
+                doc.contractRevision.contract.stateCode
+            )
         },
         RATE_DOC: async () => {
             const doc = await client.rateDocument.findUnique({
                 where,
                 include: { rateRevision },
             })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'RATE_DOC',
-                    doc.rateRevision.rate.stateCode,
-                    doc.rateRevision.undoUnlockInfoID === null
-                )
+            if (!doc) return
+            if (!doc.rateRevision.submitInfoID) throw notFound
+            return withOwner(doc, 'RATE_DOC', doc.rateRevision.rate.stateCode)
         },
         RATE_SUPPORTING_DOC: async () => {
             const doc = await client.rateSupportingDocument.findUnique({
                 where,
                 include: { rateRevision },
             })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'RATE_SUPPORTING_DOC',
-                    doc.rateRevision.rate.stateCode,
-                    doc.rateRevision.undoUnlockInfoID === null
-                )
+            if (!doc) return
+            if (!doc.rateRevision.submitInfoID) throw notFound
+            return withOwner(
+                doc,
+                'RATE_SUPPORTING_DOC',
+                doc.rateRevision.rate.stateCode
+            )
         },
         CONTRACT_QUESTION_DOC: async () => {
             const doc = await client.contractQuestionDocument.findUnique({
                 where,
                 include: { actions, question: contractQuestion },
             })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'CONTRACT_QUESTION_DOC',
-                    doc.question.contract.stateCode,
-                    !isDeleted(doc) && !isDeleted(doc.question)
-                )
+            if (!doc) return
+            if (isDeleted(doc) || isDeleted(doc.question)) throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_QUESTION_DOC',
+                doc.question.contract.stateCode
+            )
         },
         CONTRACT_QUESTION_RESPONSE_DOC: async () => {
             const doc =
@@ -151,28 +147,31 @@ export async function findDocumentById(
                         },
                     },
                 })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'CONTRACT_QUESTION_RESPONSE_DOC',
-                    doc.response.question.contract.stateCode,
-                    !isDeleted(doc) &&
-                        !isDeleted(doc.response) &&
-                        !isDeleted(doc.response.question)
-                )
+            if (!doc) return
+            if (
+                isDeleted(doc) ||
+                isDeleted(doc.response) ||
+                isDeleted(doc.response.question)
+            )
+                throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_QUESTION_RESPONSE_DOC',
+                doc.response.question.contract.stateCode
+            )
         },
         RATE_QUESTION_DOC: async () => {
             const doc = await client.rateQuestionDocument.findUnique({
                 where,
                 include: { actions, question: rateQuestion },
             })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'RATE_QUESTION_DOC',
-                    doc.question.rate.stateCode,
-                    !isDeleted(doc) && !isDeleted(doc.question)
-                )
+            if (!doc) return
+            if (isDeleted(doc) || isDeleted(doc.question)) throw notFound
+            return withOwner(
+                doc,
+                'RATE_QUESTION_DOC',
+                doc.question.rate.stateCode
+            )
         },
         RATE_QUESTION_RESPONSE_DOC: async () => {
             const doc = await client.rateQuestionResponseDocument.findUnique({
@@ -182,15 +181,18 @@ export async function findDocumentById(
                     response: { select: { actions, question: rateQuestion } },
                 },
             })
-            if (doc)
-                return withOwner(
-                    doc,
-                    'RATE_QUESTION_RESPONSE_DOC',
-                    doc.response.question.rate.stateCode,
-                    !isDeleted(doc) &&
-                        !isDeleted(doc.response) &&
-                        !isDeleted(doc.response.question)
-                )
+            if (!doc) return
+            if (
+                isDeleted(doc) ||
+                isDeleted(doc.response) ||
+                isDeleted(doc.response.question)
+            )
+                throw notFound
+            return withOwner(
+                doc,
+                'RATE_QUESTION_RESPONSE_DOC',
+                doc.response.question.rate.stateCode
+            )
         },
     } satisfies Record<
         DocumentTypes,
@@ -213,8 +215,7 @@ export async function findDocumentById(
                     return withOwner(
                         overrideDoc,
                         docType,
-                        overrideDoc.ownerStateCode,
-                        true
+                        overrideDoc.ownerStateCode
                     )
             }
         } else {
