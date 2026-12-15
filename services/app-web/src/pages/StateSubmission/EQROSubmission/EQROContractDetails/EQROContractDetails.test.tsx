@@ -1380,7 +1380,7 @@ describe('EQROContractDetails', () => {
 
             await waitFor(() => {
                 expect(
-                    screen.getByText('This is not a valid file type.')
+                    screen.getByText('Error: This is not a valid file type.')
                 ).toBeInTheDocument()
                 expect(continueButton).not.toHaveAttribute('aria-disabled')
             })
@@ -1534,7 +1534,7 @@ describe('EQROContractDetails', () => {
             dragAndDrop(targetEl, [TEST_PNG_FILE])
 
             expect(
-                await screen.findByText('This is not a valid file type.')
+                await screen.findByText('Error: This is not a valid file type.')
             ).toBeInTheDocument()
 
             expect(continueButton).not.toHaveAttribute('aria-disabled')
