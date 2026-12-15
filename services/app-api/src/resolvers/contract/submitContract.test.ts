@@ -2823,16 +2823,24 @@ describe('submitContract', () => {
         it.each([
             {
                 contractType: 'BASE' as const,
+                broker: 'new',
                 overrides: { ebNewContractor: true },
                 reviewAction: 'UNDER_REVIEW',
             },
             {
+                contractType: 'BASE' as const,
+                broker: 'existing',
+                overrides: { ebNewContractor: false },
+                reviewAction: 'UNDER_REVIEW',
+            },
+            {
                 contractType: 'AMENDMENT' as const,
+                broker: 'existing',
                 overrides: {},
                 reviewAction: 'NOT_SUBJECT_TO_REVIEW',
             },
         ])(
-            'submits a complete EB $contractType, records $reviewAction, and sends no emails',
+            'submits a complete EB $contractType with $broker broker, records $reviewAction, and sends no emails',
             async ({ contractType, overrides, reviewAction }) => {
                 const mockEmailer = testEmailer()
                 const server = await constructTestPostgresServer({
