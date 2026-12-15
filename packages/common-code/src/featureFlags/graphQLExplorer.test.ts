@@ -8,7 +8,7 @@ describe('isGraphQLExplorerEnabled', () => {
         { stageName: 'val', flagValue: true, expected: true },
         { stageName: 'val', flagValue: false, expected: false },
         { stageName: 'dev', flagValue: undefined, expected: false },
-        { stageName: 'local', flagValue: 'true', expected: false },
+        { stageName: 'dev', flagValue: 'true', expected: false },
         { stageName: 'local', flagValue: true, expected: true },
     ])(
         'returns $expected for stage $stageName with flag $flagValue',

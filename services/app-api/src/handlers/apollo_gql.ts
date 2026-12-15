@@ -132,7 +132,7 @@ function contextForRequestForFetcher(
     event: APIGatewayProxyEvent
     context: any
 }) => Promise<Context> {
-    return async ({ event, context }) => {
+    return async ({ event }) => {
         // Get the already-initialized tracer (initialized during cold start)
         const stageName = process.env.stage
         const tracer = trace.getTracer('app-api-' + stageName)
