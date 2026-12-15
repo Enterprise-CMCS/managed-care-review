@@ -31,6 +31,10 @@ type SubmitSyntheticContractOptions = {
     marker: string
     documentName: string
     rates?: ReadonlyArray<SyntheticContractRate>
+    builders?: {
+        createInput: typeof buildSyntheticContractCreateInput
+        formData: typeof buildSyntheticContractFormData
+    }
 }
 
 function minnesotaContractProgramId(): string {
@@ -50,6 +54,8 @@ function minnesotaContractProgramId(): string {
 
 /**
  * Creates and submits one Minnesota contract through the public API.
+ * Custom builders supply type-specific form data without duplicating the
+ * create, upload, save, and submit sequence. The default is a health plan.
  * When rates are supplied they are the contract's complete intended rate set:
  * CREATE entries request new rates and LINK entries reuse existing rate IDs.
  */
@@ -59,6 +65,10 @@ export async function submitSyntheticContract({
     marker,
     documentName,
     rates = [],
+    builders = {
+        createInput: buildSyntheticContractCreateInput,
+        formData: buildSyntheticContractFormData,
+    },
 }: SubmitSyntheticContractOptions): Promise<SubmittedSyntheticContract> {
     const programId = minnesotaContractProgramId()
     const submissionType =
@@ -67,7 +77,7 @@ export async function submitSyntheticContract({
         SyntheticCreateContractDocument,
         {
             input: {
-                ...buildSyntheticContractCreateInput(marker, programId),
+                ...builders.createInput(marker, programId),
                 submissionType,
             },
         }
@@ -115,11 +125,7 @@ export async function submitSyntheticContract({
                 contractID: contract.id,
                 lastSeenUpdatedAt,
                 formData: {
-                    ...buildSyntheticContractFormData(
-                        marker,
-                        programId,
-                        contractDocument
-                    ),
+                    ...builders.formData(marker, programId, contractDocument),
                     submissionType,
                 },
             },

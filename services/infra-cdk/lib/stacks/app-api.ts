@@ -550,6 +550,8 @@ export class AppApiStack extends BaseStack {
             }
         )
 
+        const sdpCredentialStage = isReview ? 'dev' : this.stage
+
         // Create GraphQL function with VPC and layers
         this.graphqlFunction = this.createLambdaFunction(
             'graphql',
@@ -558,7 +560,10 @@ export class AppApiStack extends BaseStack {
             {
                 timeout: Duration.seconds(30), // Extended timeout for GraphQL operations
                 memorySize: 1024,
-                environment,
+                environment: {
+                    ...environment,
+                    SDP_API_SECRET_NAME: `sdp-api-credentials-${sdpCredentialStage}-cdk`, // allows connection to the environment-specific SDP API credentials
+                },
                 role,
                 vpc: this.vpc,
                 vpcSubnets: {

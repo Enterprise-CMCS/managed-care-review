@@ -136,7 +136,7 @@ const SubmissionsDashboard = (): React.ReactElement => {
                 programs: programs.filter((program) =>
                     displayRateFormData.programIDs.includes(program.id)
                 ),
-                submittedAt: sub.initiallySubmittedAt,
+                submittedAt: sub.initiallySubmittedAt ?? undefined,
                 status: sub.consolidatedStatus,
                 updatedAt: useStoredContractActionDates
                     ? new Date(sub.lastUpdatedForDisplay)

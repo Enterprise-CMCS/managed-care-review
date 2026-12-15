@@ -10,7 +10,7 @@ import { Vpc } from 'aws-cdk-lib/aws-ec2'
 import type { Construct } from 'constructs'
 import { OidcGraphqlEndpoint } from '../lib/constructs/api/oidc-graphql-endpoint'
 import { AppApiStack } from '../lib/stacks/app-api'
-import { getEnvironment } from '../lib/config/environments'
+import { getEnvironment, isReviewEnvironment } from '../lib/config/environments'
 
 function app() {
     // Skip heavy existing application bundles in stack-structure assertions.
@@ -163,14 +163,23 @@ void describe('AppApiStack compatibility', () => {
         })
     )
 
-    for (const stage of ['dev', 'val', 'qa', 'prod', 'oidc-review']) {
+    const sdpCredentialStages = {
+        dev: 'dev',
+        val: 'val',
+        qa: 'qa',
+        prod: 'prod',
+        'oidc-review': 'dev',
+    }
+    for (const [stage, sdpCredentialStage] of Object.entries(
+        sdpCredentialStages
+    )) {
         void it(`retains existing auth, WAF and logging in ${stage} without IDM config`, () => {
             process.env.VPC_ID = 'vpc-00000000'
             process.env.CDK_DEFAULT_ACCOUNT = '123456789012'
             process.env.AWS_REGION = 'us-east-1'
             process.env.DD_API_KEY = 'offline' // pragma: allowlist secret
             process.env.SYNTHETIC_DATA_ENABLED = 'false'
-            const withDomain = stage !== 'oidc-review'
+            const withDomain = !isReviewEnvironment(stage)
             if (withDomain) {
                 process.env.API_DOMAIN_NAME = 'api.example.invalid'
                 process.env.CLOUDFRONT_CERT_ARN =
@@ -186,6 +195,14 @@ void describe('AppApiStack compatibility', () => {
                 serviceName: 'app-api',
             })
             const template = Template.fromStack(stack)
+            template.hasResourceProperties('AWS::Lambda::Function', {
+                FunctionName: `app-api-${stage}-cdk-graphql`,
+                Environment: {
+                    Variables: {
+                        SDP_API_SECRET_NAME: `sdp-api-credentials-${sdpCredentialStage}-cdk`, // pragma: allowlist secret
+                    },
+                },
+            })
             const apiId = logicalId(stack, stack.apiGateway)
             const graphqlId = Object.keys(
                 template.findResources('AWS::ApiGateway::Resource', {
@@ -282,8 +299,7 @@ void describe('AppApiStack compatibility', () => {
                     }
                 )
             }
-            const logRemovalPolicy =
-                stage === 'oidc-review' ? 'Delete' : 'Retain'
+            const logRemovalPolicy = withDomain ? 'Retain' : 'Delete'
             template.hasResource('AWS::Logs::LogGroup', {
                 Properties: {
                     LogGroupName: `/aws/lambda/app-api-${stage}-cdk-oidc-authorizer`,

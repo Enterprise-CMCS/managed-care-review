@@ -41,14 +41,14 @@ const undoUnlockPackage = ({
     return {
         __typename: 'ContractUndoUnlockPackage',
         undoUnlockInfo: {
-            updatedAt: undoneAt,
+            updatedAt: undoneAt.toISOString(),
             updatedBy: cmsUser,
             updatedReason: 'Unlock was accidental',
         },
         draftContractRevisionSnapshot: {
             id: `discarded-revision-${undoneAt.toISOString()}`,
             unlockInfo: {
-                updatedAt: unlockedAt,
+                updatedAt: unlockedAt.toISOString(),
                 updatedBy: cmsUser,
                 updatedReason: 'Unlocking for edits',
             },
@@ -143,7 +143,7 @@ describe('Change History', () => {
                     cause: 'CONTRACT_SUBMISSION',
                     __typename: 'ContractPackageSubmission',
                     submitInfo: {
-                        updatedAt: new Date('12/18/2023'),
+                        updatedAt: new Date('12/18/2023').toISOString(),
                         updatedBy: {
                             email: 'example@state.com',
                             role: 'STATE_USER',
@@ -155,12 +155,12 @@ describe('Change History', () => {
                     submittedRevisions: [],
                     contractRevision: {
                         contractName: 'MCR-MN-0005-SNBC',
-                        createdAt: new Date('01/01/2024'),
-                        updatedAt: new Date('12/31/2024'),
+                        createdAt: new Date('01/01/2024').toISOString(),
+                        updatedAt: new Date('12/31/2024').toISOString(),
                         id: '123',
                         contractID: 'test-abc-123',
                         submitInfo: {
-                            updatedAt: new Date('12/18/2023'),
+                            updatedAt: new Date('12/18/2023').toISOString(),
                             updatedBy: {
                                 email: 'example@state.com',
                                 role: 'STATE_USER',
@@ -170,7 +170,7 @@ describe('Change History', () => {
                             updatedReason: 'withdraw rate',
                         },
                         unlockInfo: {
-                            updatedAt: new Date('12/18/2023'),
+                            updatedAt: new Date('12/18/2023').toISOString(),
                             updatedBy: {
                                 email: 'example@state.com',
                                 role: 'STATE_USER',
@@ -192,13 +192,17 @@ describe('Change History', () => {
                                     s3URL: 's3://bucketname/key/contractsupporting1',
                                     sha256: 'fakesha',
                                     name: 'contractSupporting1',
-                                    dateAdded: new Date('01/15/2024'),
+                                    dateAdded: new Date(
+                                        '01/15/2024'
+                                    ).toISOString(),
                                 },
                                 {
                                     s3URL: 's3://bucketname/key/contractSupporting2',
                                     sha256: 'fakesha',
                                     name: 'contractSupporting2',
-                                    dateAdded: new Date('01/13/2024'),
+                                    dateAdded: new Date(
+                                        '01/13/2024'
+                                    ).toISOString(),
                                 },
                             ],
                             stateContacts: [],
@@ -209,11 +213,17 @@ describe('Change History', () => {
                                     s3URL: 's3://bucketname/key/contract',
                                     sha256: 'fakesha',
                                     name: 'contract',
-                                    dateAdded: new Date('01/01/2024'),
+                                    dateAdded: new Date(
+                                        '01/01/2024'
+                                    ).toISOString(),
                                 },
                             ],
-                            contractDateStart: new Date(),
-                            contractDateEnd: new Date(),
+                            contractDateStart: new Date()
+                                .toISOString()
+                                .slice(0, 10),
+                            contractDateEnd: new Date()
+                                .toISOString()
+                                .slice(0, 10),
                             managedCareEntities: ['MCO'],
                             federalAuthorities: ['STATE_PLAN'],
                             inLieuServicesAndSettings: true,
@@ -269,7 +279,7 @@ describe('Change History', () => {
             reviewStatusActions: [
                 {
                     __typename: 'ContractReviewStatusActions' as const,
-                    updatedAt: new Date('2100-02-01'),
+                    updatedAt: '2100-02-01T00:00:00.000Z',
                     updatedBy: {
                         __typename: 'UpdatedBy' as const,
                         email: 'admin@example.com',

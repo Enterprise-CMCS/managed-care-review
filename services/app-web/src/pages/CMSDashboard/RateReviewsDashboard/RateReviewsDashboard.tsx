@@ -126,8 +126,8 @@ const RateReviewsDashboard = (): React.ReactElement => {
                             ))
                 ),
                 submittedAt: rate.initiallySubmittedAt,
-                rateDateStart: displayRateFormData.rateDateStart,
-                rateDateEnd: displayRateFormData.rateDateEnd,
+                rateDateStart: displayRateFormData.rateDateStart ?? null,
+                rateDateEnd: displayRateFormData.rateDateEnd ?? null,
                 status: rate.status,
                 updatedAt: lastUpdated,
                 rateType: displayRateFormData.rateType

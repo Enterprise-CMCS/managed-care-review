@@ -49,12 +49,10 @@ type QuestionDocumentWithLink = {
 }
 
 type IndexQuestionType =
-    | IndexContractQuestionsPayload
-    | IndexRateQuestionsPayload
+    IndexContractQuestionsPayload | IndexRateQuestionsPayload
 
 type QuestionType =
-    | Omit<RateQuestion, 'rateID'>
-    | Omit<ContractQuestion, 'contractID'>
+    Omit<RateQuestion, 'rateID'> | Omit<ContractQuestion, 'contractID'>
 
 const divisionFullNames = {
     DMCO: 'Division of Managed Care Operations (DMCO)',
@@ -91,14 +89,14 @@ const extractDocumentsFromQuestion = (
     const documents = [
         ...question.documents.map((doc) => ({
             ...doc,
-            createdAt: question.createdAt,
+            createdAt: new Date(question.createdAt),
             addedBy: question.addedBy,
             downloadURL: doc.downloadURL ?? null,
         })),
         ...question.responses.flatMap((response) =>
             response.documents.map((doc) => ({
                 ...doc,
-                createdAt: response.createdAt,
+                createdAt: new Date(response.createdAt),
                 addedBy: response.addedBy,
                 downloadURL: doc.downloadURL ?? null,
                 responseID: response.id,

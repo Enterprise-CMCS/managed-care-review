@@ -8,8 +8,8 @@ import { AccessibleAlertBanner } from '../AccessibleAlertBanner/AccessibleAlertB
 
 export type ApprovalProps = {
     updatedBy: UpdatedBy
-    updatedAt: Date
-    dateReleasedToState: string
+    updatedAt: Date | string
+    dateReleasedToState?: string | null
 }
 
 export const SubmissionApprovedBanner = ({

@@ -23,4 +23,10 @@
         padding-left: 1rem;
     }
     margin-bottom: 1rem;
+
+    &[class*='usa-alert'] [class*='usa-alert__body'] {
+        margin-left: auto;
+        margin-right: auto;
+        @include custom.alert-body-layout;
+    }
 }

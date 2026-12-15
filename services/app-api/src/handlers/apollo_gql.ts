@@ -58,6 +58,7 @@ import {
 import { configureCorsHeaders } from '../cors/configureCorsHelpers'
 import { logError } from '../logger'
 import { OAuthScope } from '../generated/enums'
+import { configureSdpApi } from '../sdp/sdpApi'
 
 let ldClient: LDClient
 let s3Client: S3ClientT
@@ -585,6 +586,12 @@ async function initializeGQLHandler(): Promise<Handler> {
         authMode === 'LOCAL' ? localGenerateDocumentZip : generateDocumentZip
     const documentZip = documentZipService(store, generateDocZip)
 
+    // Configure SDP API client
+    const sdpApi = configureSdpApi({
+        region,
+        secretName: process.env.SDP_API_SECRET_NAME,
+    })
+
     // Print out all the variables we've been configured with. Leave sensitive ones out, please.
     const config = {
         authMode,
@@ -611,7 +618,8 @@ async function initializeGQLHandler(): Promise<Handler> {
         launchDarkly,
         s3Client,
         applicationEndpoint,
-        documentZip
+        documentZip,
+        sdpApi
     )
 
     const userFetcher =
