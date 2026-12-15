@@ -6,7 +6,11 @@ import {
     CreateOauthClientInput,
     CreateOauthClientMutation,
     OAuthUser,
+    OauthClient,
+    FetchOauthClientsPayload,
+    CreateOauthClientPayload,
 } from '../gen/gqlClient'
+import { oauthUserResponse } from './userResponseFixtures'
 import { GraphQLError } from 'graphql'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -20,7 +24,12 @@ const fetchOauthClientsMockSuccess =
             result: {
                 data: {
                     fetchOauthClients: {
-                        __typename: 'FetchOauthClientsPayload' as const,
+                        ...({
+                            __typename: 'FetchOauthClientsPayload',
+                        } satisfies Pick<
+                            FetchOauthClientsPayload,
+                            '__typename'
+                        >),
                         oauthClients: [
                             {
                                 id: 'id-123',
@@ -40,7 +49,9 @@ const fetchOauthClientsMockSuccess =
                                 },
                                 createdAt: '2025-06-25T22:56:09.407Z',
                                 updatedAt: '2025-06-25T22:56:09.407Z',
-                                __typename: 'OauthClient',
+                                ...({
+                                    __typename: 'OauthClient',
+                                } satisfies Pick<OauthClient, '__typename'>),
                             },
                         ],
                     },
@@ -51,23 +62,23 @@ const fetchOauthClientsMockSuccess =
 
 const fetchOauthClientsMockFail =
     (): MockLink.MockedResponse<FetchOauthClientsQuery> => {
-    const graphQLError = new GraphQLError('Error fetching Oauth clients.', {
-        extensions: {
-            code: 'INTERNAL_SERVER_ERROR',
-            CAUSE: 'DB_ERROR',
-        },
-    })
-    return {
-        request: {
-            query: FetchOauthClientsDocument,
-            variables: {},
-        },
-        result: {
-            data: null,
-            errors: [graphQLError],
-        },
+        const graphQLError = new GraphQLError('Error fetching Oauth clients.', {
+            extensions: {
+                code: 'INTERNAL_SERVER_ERROR',
+                CAUSE: 'DB_ERROR',
+            },
+        })
+        return {
+            request: {
+                query: FetchOauthClientsDocument,
+                variables: {},
+            },
+            result: {
+                data: null,
+                errors: [graphQLError],
+            },
+        }
     }
-}
 
 const createOauthClientMockSuccess = ({
     input,
@@ -86,9 +97,14 @@ const createOauthClientMockSuccess = ({
         result: {
             data: {
                 createOauthClient: {
-                    __typename: 'CreateOauthClientPayload',
+                    ...({
+                        __typename: 'CreateOauthClientPayload',
+                    } satisfies Pick<CreateOauthClientPayload, '__typename'>),
                     oauthClient: {
-                        __typename: 'OauthClient',
+                        ...({ __typename: 'OauthClient' } satisfies Pick<
+                            OauthClient,
+                            '__typename'
+                        >),
                         id: uuidv4(),
                         clientId: `oauth-client-${uuidv4()}`,
                         clientSecret: `shhhhsecret`, //pragma: allowlist secret
@@ -97,7 +113,7 @@ const createOauthClientMockSuccess = ({
                         description: input.description ?? null,
                         createdAt: new Date().toISOString(),
                         updatedAt: new Date().toISOString(),
-                        user: user,
+                        user: oauthUserResponse(user),
                     },
                 },
             },
