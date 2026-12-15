@@ -636,22 +636,34 @@ export function submitContract(
                               submitContractResult,
                               statePrograms
                           )
-                        : await emailer.sendCMSNewContract(
-                              submitContractResult,
-                              stateAnalystsEmails,
-                              statePrograms
-                          )
+                        : isILOS
+                          ? await emailer.sendCMSNewILOSSubmission(
+                                submitContractResult,
+                                stateAnalystsEmails,
+                                statePrograms
+                            )
+                          : await emailer.sendCMSNewContract(
+                                submitContractResult,
+                                stateAnalystsEmails,
+                                statePrograms
+                            )
                     stateContractEmailResult = isEQRO
                         ? await emailer.sendStateNewEQROContract(
                               submitContractResult,
                               submitterEmails,
                               statePrograms
                           )
-                        : await emailer.sendStateNewContract(
-                              submitContractResult,
-                              submitterEmails,
-                              statePrograms
-                          )
+                        : isILOS
+                          ? await emailer.sendStateNewILOSSubmission(
+                                submitContractResult,
+                                submitterEmails,
+                                statePrograms
+                            )
+                          : await emailer.sendStateNewContract(
+                                submitContractResult,
+                                submitterEmails,
+                                statePrograms
+                            )
                 }
 
                 if (

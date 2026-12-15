@@ -434,7 +434,7 @@ describe('ILOSReviewSubmit', () => {
         expect(
             within(externalRate).getByRole('heading', {
                 level: 3,
-                name: 'External rate certification',
+                name: 'MCR-MN-20240101-EXTERNAL',
             })
         ).toBeInTheDocument()
         expect(

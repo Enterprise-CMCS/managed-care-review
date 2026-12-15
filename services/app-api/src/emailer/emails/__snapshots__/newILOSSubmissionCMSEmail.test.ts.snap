@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`sends the email for a new ILOS submission with a linked and an external rate to the CMS reviewers 1`] = `
+"<h3 style="font-size: 22px; font-weight: 400; line-height: normal">Submission MCR-ILOS-MN-0004 was received from MN.</h3>
+<b>Submission type</b>: In Lieu of Service (ILOS) actuarial report<br />
+<b>Submitted by</b>: example@example.com<br />
+<b>Submitted on</b>: 12/31/2022<br />
+<b>Program(s) covered</b>: Special Needs Basic Care<br />
+<b>ILOS rating period this covers</b>: 01/30/2026 to 01/29/2027<br />
+<b>Associated rate(s)</b>: rate cert, MCR-MN-20260130-20270129-EXTERNAL<br />
+<br />
+<a href="http://localhost/submissions/ilos/test-contract-123">View submission</a>
+"
+`;

@@ -14,6 +14,7 @@ import {
     ContractSubmissionType,
 } from '../gen/gqlClient'
 import { type ProgramArgType, typedStatePrograms } from '../statePrograms'
+import { formatRateNameDate } from '@mc-review/dates'
 import { ActuaryFirmsRecord } from './healthPlanFormDataConstants'
 
 type RateRevisionWithIsLinked = {
@@ -200,6 +201,26 @@ function packageName(
     return `MCR-${stateCode.toUpperCase()}-${padNumber}-${formattedProgramNames}`
 }
 
+/**
+ * Builds the name of an ILOS external rate from the state and rating period, e.g. MCR-MI-20230701-20240630-EXTERNAL.
+ * @param stateCode The state of the ILOS submission
+ * @param rate The external rate's rating period
+ * @returns The name. A missing rating period date is left out.
+ */
+function ilosExternalRateName(
+    stateCode: string,
+    rate: { rateDateStart?: Date | null; rateDateEnd?: Date | null }
+): string {
+    const dateStart = rate.rateDateStart
+        ? `-${formatRateNameDate(rate.rateDateStart)}`
+        : ''
+    const dateEnd = rate.rateDateEnd
+        ? `-${formatRateNameDate(rate.rateDateEnd)}`
+        : ''
+
+    return `MCR-${stateCode.toUpperCase()}${dateStart}${dateEnd}-EXTERNAL`
+}
+
 const findStatePrograms = (stateCode: string): ProgramArgType[] => {
     const programs = typedStatePrograms.states.find(
         (state) => state.code === stateCode
@@ -221,6 +242,7 @@ export {
     getIndexFromRevisionVersion,
     findStatePrograms,
     packageName,
+    ilosExternalRateName,
     programNames,
     naturalSort,
 }

@@ -1,15 +1,11 @@
 import React from 'react'
-import { formatRateNameDate } from '@mc-review/dates'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 import {
     getVisibleLatestContractFormData,
     getVisibleLatestRateRevisions,
+    ilosExternalRateName,
 } from '@mc-review/submissions'
-import {
-    Contract,
-    IlosExternalRate,
-    UnlockedContract,
-} from '../../../gen/gqlClient'
+import { Contract, UnlockedContract } from '../../../gen/gqlClient'
 import { useAuth } from '../../../contexts/AuthContext'
 import { DataDetail } from '../../DataDetail'
 import { MultiColumnGrid } from '../../MultiColumnGrid'
@@ -25,18 +21,6 @@ export type ILOSAssociatedRatesSummarySectionProps = {
     editNavigateTo?: string
     explainMissingData?: boolean
 }
-
-// External rates have no rate certification name in MC-Review, so the title is
-// built from the state and rating period, e.g. MCR-MI-20230701-20240630-EXTERNAL.
-// It leaves out CERTIFICATION or AMENDMENT because the state is not asked which
-// one an external rate is.
-const externalRateTitle = (
-    stateCode: string,
-    rate: IlosExternalRate
-): string =>
-    rate.rateDateStart && rate.rateDateEnd
-        ? `MCR-${stateCode}-${formatRateNameDate(rate.rateDateStart)}-${formatRateNameDate(rate.rateDateEnd)}-EXTERNAL`
-        : 'External rate certification'
 
 /**
  * Associated rate certifications section for ILOS.
@@ -86,7 +70,7 @@ export const ILOSAssociatedRatesSummarySection = ({
                     >
                         <div className={styles.rateNameContainer}>
                             <h3 className={styles.rateName}>
-                                {externalRateTitle(
+                                {ilosExternalRateName(
                                     contract.stateCode,
                                     externalRate
                                 )}
