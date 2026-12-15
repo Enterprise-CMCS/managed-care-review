@@ -29,7 +29,7 @@ import { usePage } from '../../../contexts/PageContext'
 
 type DivisionSelectOptions = {
     label: string
-    value: Division
+    value: Division | null
 }
 
 function DivisionSelect({
@@ -48,13 +48,13 @@ function DivisionSelect({
         selectedOption: OnChangeValue<DivisionSelectOptions, false>,
         row: CmsUser
     ) {
-        if (selectedOption && 'value' in selectedOption) {
+        if (selectedOption) {
             const err = await setDivision(row.id, selectedOption.value)
             if (err) {
                 setUpdateErrored(true)
             } else {
                 logDropdownSelectionEvent({
-                    text: selectedOption.value,
+                    text: selectedOption.label,
                     heading: 'Division',
                 })
                 setUpdateErrored(false)
@@ -66,15 +66,13 @@ function DivisionSelect({
         { label: 'DMCO', value: 'DMCO' },
         { label: 'DMCP', value: 'DMCP' },
         { label: 'OACT', value: 'OACT' },
+        { label: 'No division', value: null },
     ]
 
-    const findOptionByValue = (
-        value: Division | null | undefined
-    ): DivisionSelectOptions | null => {
-        if (!value) return null
-        return options.find((option) => option.value === value) || null
-    }
-    const defaultOption = findOptionByValue(currentAssignment)
+    const selectedOption =
+        options.find(
+            (option) => option.value === (currentAssignment ?? null)
+        ) ?? null
 
     return (
         <AccessibleSelect
@@ -91,8 +89,9 @@ function DivisionSelect({
                     return baseStyles
                 },
             }}
-            value={defaultOption}
+            value={selectedOption}
             options={options}
+            getOptionValue={(option) => option.value ?? ''}
             onChange={(selectedOption) => handleChange(selectedOption, user)}
         />
     )
@@ -210,7 +209,7 @@ function CMSUserTableWithData({
 
 type SetDivisionCallbackType = (
     userID: string,
-    division: Division
+    division: Division | null
 ) => Promise<undefined | Error>
 
 export const DivisionAssignmentTable = (): React.ReactElement => {
@@ -223,7 +222,7 @@ export const DivisionAssignmentTable = (): React.ReactElement => {
     )
 
     const setDivisionCallback: SetDivisionCallbackType = useCallback(
-        async (userID: string, division: Division) => {
+        async (userID, division) => {
             const res = await updateDivisionAssignment(
                 updateDivisionAssignmentMutation,
                 {

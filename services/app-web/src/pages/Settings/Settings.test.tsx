@@ -44,11 +44,7 @@ const combinedAuthorizedUsers: {
     mockUser: <T>(
         userData?: Partial<T>
     ) =>
-        | AdminUser
-        | BusinessOwnerUser
-        | HelpdeskUser
-        | CmsUser
-        | CmsApproverUser
+        AdminUser | BusinessOwnerUser | HelpdeskUser | CmsUser | CmsApproverUser
 }[] = [...iterableAdminUsersMockData, ...iterableCmsUsersMockData]
 
 const CommonSettingsRoute = () => (
@@ -598,7 +594,7 @@ describe('Settings page error tests', () => {
 })
 
 describe('Admin only settings page tests', () => {
-    it('renders division assignment combobox for admin user', async () => {
+    it('lets an admin select No division and sends null', async () => {
         renderWithProviders(<CommonSettingsRoute />, {
             apolloProvider: {
                 mocks: [
@@ -611,6 +607,10 @@ describe('Admin only settings page tests', () => {
                     updateDivisionMockSuccess({
                         cmsUserID: '1',
                         divisionAssignment: 'OACT',
+                    }),
+                    updateDivisionMockSuccess({
+                        cmsUserID: '1',
+                        divisionAssignment: null,
                     }),
                 ],
             },
@@ -643,6 +643,7 @@ describe('Admin only settings page tests', () => {
 
         const divisionChooser = within(zukRow).getByRole('combobox')
         expect(divisionChooser).toBeInTheDocument()
+        expect(within(zukRow).getByText('No division')).toBeInTheDocument()
 
         await userEvent.click(divisionChooser)
 
@@ -654,7 +655,15 @@ describe('Admin only settings page tests', () => {
 
         await userEvent.click(oact)
 
-        expect(within(zukRow).getByText('OACT')).toBeInTheDocument()
+        expect(await within(zukRow).findByText('OACT')).toBeInTheDocument()
+
+        await userEvent.click(divisionChooser)
+        await userEvent.click(
+            within(zukRow).getByRole('option', { name: 'No division' })
+        )
+        expect(
+            await within(zukRow).findByText('No division')
+        ).toBeInTheDocument()
     })
     it('renders Oauth clients combobox and page for admin user', async () => {
         const { user } = renderWithProviders(<CommonSettingsRoute />, {
