@@ -1,55 +1,143 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import { featureFlags } from '@mc-review/common-code'
 import {
     fetchCurrentUserMock,
     mockContractPackageSubmitted,
     mockValidCMSUser,
+    mockValidUser,
 } from '@mc-review/mocks'
+import { Contract, User } from '../../../gen/gqlClient'
 import { renderWithProviders } from '../../../testHelpers'
 import { ILOSAssociatedRatesSummarySection } from './ILOSAssociatedRatesSummarySection'
 
+const submittedILOS = (): Contract =>
+    mockContractPackageSubmitted({ contractSubmissionType: 'ILOS' })
+
+const renderSection = ({
+    contract,
+    user,
+    rateEditUnlock = false,
+    explainMissingData,
+}: {
+    contract: Contract
+    user: User
+    rateEditUnlock?: boolean
+    explainMissingData?: boolean
+}) =>
+    renderWithProviders(
+        <ILOSAssociatedRatesSummarySection
+            contract={contract}
+            isStateUser={user.role === 'STATE_USER'}
+            explainMissingData={explainMissingData}
+        />,
+        {
+            apolloProvider: {
+                mocks: [fetchCurrentUserMock({ user, statusCode: 200 })],
+            },
+            featureFlags: {
+                [featureFlags.RATE_EDIT_UNLOCK.flag]: rateEditUnlock,
+            },
+        }
+    )
+
 describe('ILOSAssociatedRatesSummarySection', () => {
-    it('links linked rate titles to the rate summary for CMS users', async () => {
-        const contract = mockContractPackageSubmitted({
-            contractSubmissionType: 'ILOS',
-        })
+    it('shows only the linked rate name, linked to its rate summary, for CMS users', async () => {
+        const contract = submittedILOS()
         const rateRevision = contract.packageSubmissions[0].rateRevisions[0]
+        const rateName = rateRevision.formData.rateCertificationName ?? ''
 
-        renderWithProviders(
-            <ILOSAssociatedRatesSummarySection
-                contract={contract}
-                isStateUser={false}
-                submissionName="MCR-ILOS-MN-0005"
-            />,
-            {
-                apolloProvider: {
-                    mocks: [
-                        fetchCurrentUserMock({
-                            user: mockValidCMSUser(),
-                            statusCode: 200,
-                        }),
-                    ],
-                },
-            }
-        )
+        renderSection({ contract, user: mockValidCMSUser() })
 
-        // Linked rates are drawn by RateDetailsSummarySection, one card per revision
-        const linkedRate = await waitFor(() => {
-            const card = document.getElementById(
-                `rate-details-${rateRevision.id}`
-            )
-            expect(card).toBeInTheDocument()
-            return card as HTMLElement
-        })
-        const titleLink = await within(linkedRate).findByRole('link', {
-            name: rateRevision.formData.rateCertificationName ?? '',
-        })
-        expect(titleLink).toHaveAttribute(
-            'href',
-            `/rates/${rateRevision.rateID}`
-        )
+        const linkedRate = await screen.findByTestId('ilos-linked-rate')
+        expect(
+            within(linkedRate).getByRole('link', { name: rateName })
+        ).toHaveAttribute('href', `/rates/${rateRevision.rateID}`)
+
+        // None of the rate's own details are repeated here
+        expect(
+            screen.queryByText('Rate certification type')
+        ).not.toBeInTheDocument()
+        expect(screen.queryByText('Certifying actuary')).not.toBeInTheDocument()
         // Submitted submissions have no Edit link
         expect(
             screen.queryByRole('link', { name: /Edit/ })
         ).not.toBeInTheDocument()
+    })
+
+    it('shows the linked rate name without a link when a state user cannot open rate pages', async () => {
+        const contract = submittedILOS()
+        const rateName =
+            contract.packageSubmissions[0].rateRevisions[0].formData
+                .rateCertificationName ?? ''
+
+        renderSection({ contract, user: mockValidUser() })
+
+        const linkedRate = await screen.findByTestId('ilos-linked-rate')
+        expect(within(linkedRate).getByText(rateName)).toBeInTheDocument()
+        expect(within(linkedRate).queryByRole('link')).not.toBeInTheDocument()
+    })
+
+    it('links the linked rate name for a state user when rate pages are turned on', async () => {
+        const contract = submittedILOS()
+        const rateRevision = contract.packageSubmissions[0].rateRevisions[0]
+
+        renderSection({
+            contract,
+            user: mockValidUser(),
+            rateEditUnlock: true,
+        })
+
+        const linkedRate = await screen.findByTestId('ilos-linked-rate')
+        expect(
+            within(linkedRate).getByRole('link', {
+                name: rateRevision.formData.rateCertificationName ?? '',
+            })
+        ).toHaveAttribute('href', `/rates/${rateRevision.rateID}`)
+    })
+
+    it('still shows the control name of a rate kept outside MC-Review', async () => {
+        const contract = submittedILOS()
+        const submission = contract.packageSubmissions[0]
+        submission.rateRevisions = []
+        submission.contractRevision.formData = {
+            ...submission.contractRevision.formData,
+            ilosExternalRates: [
+                {
+                    __typename: 'ILOSExternalRate',
+                    id: 'external-rate-1',
+                    rateControlName: 'MN-RATE-CONTROL-2024-001',
+                    rateDateStart: new Date('2024-01-01'),
+                    rateDateEnd: new Date('2024-12-31'),
+                    position: 0,
+                },
+            ],
+        }
+
+        renderSection({ contract, user: mockValidCMSUser() })
+
+        const externalRate = await screen.findByTestId('ilos-external-rate')
+        expect(
+            within(externalRate).getByText('MN-RATE-CONTROL-2024-001')
+        ).toBeInTheDocument()
+        expect(screen.queryByTestId('ilos-linked-rate')).not.toBeInTheDocument()
+    })
+
+    it('asks the state to contact CMS when a submitted report has no rates', async () => {
+        const contract = submittedILOS()
+        const submission = contract.packageSubmissions[0]
+        submission.rateRevisions = []
+        submission.contractRevision.formData = {
+            ...submission.contractRevision.formData,
+            ilosExternalRates: [],
+        }
+
+        renderSection({ contract, user: mockValidUser() })
+
+        // Same wording as the health plan rate details section
+        expect(
+            await screen.findByText(
+                'You must contact your CMS point of contact and request an unlock.'
+            )
+        ).toBeInTheDocument()
     })
 })

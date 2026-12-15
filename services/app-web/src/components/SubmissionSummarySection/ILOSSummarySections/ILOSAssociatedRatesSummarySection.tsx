@@ -1,4 +1,6 @@
 import React from 'react'
+import { useLDClient } from 'launchdarkly-react-client-sdk'
+import { featureFlags } from '@mc-review/common-code'
 import { formatRateNameDate } from '@mc-review/dates'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 import {
@@ -11,17 +13,17 @@ import {
     UnlockedContract,
 } from '../../../gen/gqlClient'
 import { useAuth } from '../../../contexts/AuthContext'
-import { DataDetail } from '../../DataDetail'
+import { DataDetail, DataDetailMissingField } from '../../DataDetail'
 import { MultiColumnGrid } from '../../MultiColumnGrid'
 import { SectionCard } from '../../SectionCard'
-import { RateDetailsSummarySection } from '../RateDetailsSummarySection'
+import { SectionHeader } from '../../SectionHeader'
+import { NavLinkWithLogging } from '../../TealiumLogging'
 import styles from '../SubmissionSummarySection.module.scss'
 import { formatILOSRatingPeriod } from './ilosSummaryHelpers'
 
 export type ILOSAssociatedRatesSummarySectionProps = {
     contract: Contract | UnlockedContract
     isStateUser: boolean
-    submissionName: string
     editNavigateTo?: string
     explainMissingData?: boolean
 }
@@ -40,16 +42,24 @@ const externalRateTitle = (
 
 /**
  * Associated rate certifications section for ILOS.
+ * A linked rate shows only its rate certification name, linked to its rate summary.
+ * The rate's own details live on that page.
  */
 export const ILOSAssociatedRatesSummarySection = ({
     contract,
     isStateUser,
-    submissionName,
     editNavigateTo,
     explainMissingData,
 }: ILOSAssociatedRatesSummarySectionProps): React.ReactElement => {
     const { loggedInUser } = useAuth()
+    const ldClient = useLDClient()
     const isCMSUser = hasCMSUserPermissions(loggedInUser)
+    // State users can only open a rate summary when rate pages are turned on for them
+    const showStateRatePages: boolean = ldClient?.variation(
+        featureFlags.RATE_EDIT_UNLOCK.flag,
+        featureFlags.RATE_EDIT_UNLOCK.defaultValue
+    )
+    const canOpenRateSummary = !isStateUser || showStateRatePages
     const isSubmitted =
         contract.status === 'SUBMITTED' || contract.status === 'RESUBMITTED'
     const isEditing = !(isSubmitted || isCMSUser) && !!editNavigateTo
@@ -118,16 +128,62 @@ export const ILOSAssociatedRatesSummarySection = ({
             </>
         ) : undefined
 
+    const hasNoRates =
+        linkedRateRevisions.length === 0 && externalRates.length === 0
+    // Same wording and rule as the health plan rate details section
+    const viewerIsStateUser = loggedInUser?.role === 'STATE_USER'
+    const showNoRatesMessage = hasNoRates && (isSubmitted || viewerIsStateUser)
+    const noRatesMessage = (): string => {
+        if (viewerIsStateUser) {
+            return isSubmitted
+                ? 'You must contact your CMS point of contact and request an unlock.'
+                : 'You must add a rate certification before you can resubmit.'
+        }
+        if (isCMSUser) {
+            return 'You must unlock the submission so the state can add a rate certification.'
+        }
+        return 'CMS must unlock the submission so the state can add a rate certification.'
+    }
+
     return (
-        <RateDetailsSummarySection
-            contract={contract}
-            rateRevisions={linkedRateRevisions}
-            headerText="Associated rate certifications"
-            submissionName={submissionName}
-            statePrograms={contract.state.programs}
-            editNavigateTo={editNavigateTo}
-            explainMissingData={explainMissingData}
-            additionalRates={externalRateCards}
-        />
+        <SectionCard id="rateDetails" className={styles.summarySection}>
+            <SectionHeader
+                header="Associated rate certifications"
+                editNavigateTo={editNavigateTo}
+                hideBorderTop
+                hideBorderBottom
+                headingLevel="h2"
+            />
+            {linkedRateRevisions.map((rateRevision) => {
+                const rateName =
+                    rateRevision.formData.rateCertificationName ??
+                    'Rate certification'
+                return (
+                    <SectionCard
+                        id={`ilos-linked-rate-${rateRevision.rateID}`}
+                        key={rateRevision.id}
+                        data-testid="ilos-linked-rate"
+                    >
+                        <div className={styles.rateNameContainer}>
+                            <h3 className={styles.rateName}>
+                                {canOpenRateSummary ? (
+                                    <NavLinkWithLogging
+                                        to={`/rates/${rateRevision.rateID}`}
+                                    >
+                                        {rateName}
+                                    </NavLinkWithLogging>
+                                ) : (
+                                    rateName
+                                )}
+                            </h3>
+                        </div>
+                    </SectionCard>
+                )
+            })}
+            {externalRateCards}
+            {showNoRatesMessage && (
+                <DataDetailMissingField requiredText={noRatesMessage()} />
+            )}
+        </SectionCard>
     )
 }

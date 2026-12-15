@@ -191,11 +191,12 @@ describe('ILOSReviewSubmit', () => {
         expect(
             within(table).getByRole('columnheader', { name: 'Date added' })
         ).toBeInTheDocument()
+        // ILOS documents have no category, so that column is left out
         expect(
-            within(table).getByRole('columnheader', {
+            within(table).queryByRole('columnheader', {
                 name: 'Document category',
             })
-        ).toBeInTheDocument()
+        ).not.toBeInTheDocument()
         expect(
             await within(section).findByText('ilos-cost-report.pdf')
         ).toBeInTheDocument()
@@ -241,7 +242,7 @@ describe('ILOSReviewSubmit', () => {
         expect(within(dateCell).getByText('N/A')).toHaveClass('srOnly')
     })
 
-    it('shows each linked rate with the same details and documents as a health plan rate', async () => {
+    it('shows each linked rate by its rate certification name only', async () => {
         renderPage()
         await screen.findByTestId('ilos-review-submit')
 
@@ -253,88 +254,22 @@ describe('ILOSReviewSubmit', () => {
             })
         ).toBeInTheDocument()
 
-        // Linked rates are drawn by RateDetailsSummarySection, as on health plan pages
-        const linkedRate = document.getElementById(
-            'rate-details-linked-rate-revision-id'
-        ) as HTMLElement
-        expect(section).toContainElement(linkedRate)
+        const linkedRate = within(section).getByTestId('ilos-linked-rate')
         expect(
-            within(linkedRate).getByRole('heading', {
-                level: 3,
-                name: 'Rate ID: MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
-            })
+            within(linkedRate).getByRole('heading', { level: 3 })
         ).toHaveTextContent(
             'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201'
         )
-        // State users have no access to rate summaries, so the title is not a link
+        // Rate pages are off for state users by default, so the name is not a link
+        expect(within(linkedRate).queryByRole('link')).not.toBeInTheDocument()
+
+        // The rate's own details stay on its rate summary page
+        expect(within(section).queryByRole('table')).not.toBeInTheDocument()
         expect(
-            within(linkedRate).queryByRole('link', {
-                name: /MCR-MN-0003-SNBC-RATE/,
-            })
+            within(section).queryByTestId('rateType')
         ).not.toBeInTheDocument()
-
-        const rateCertTable = within(linkedRate).getByRole('table', {
-            name: /Rate certification/,
-        })
         expect(
-            await within(rateCertTable).findByText('rate certification')
-        ).toBeInTheDocument()
-        expect(
-            within(rateCertTable).getByRole('columnheader', {
-                name: 'Date added',
-            })
-        ).toBeInTheDocument()
-
-        const supportingTable = within(linkedRate).getByRole('table', {
-            name: /Rate supporting documents/,
-        })
-        expect(
-            await within(supportingTable).findByText('rateSupporting1')
-        ).toBeInTheDocument()
-        expect(
-            within(supportingTable).getAllByText('Rate-supporting').length
-        ).toBeGreaterThan(0)
-
-        // Same fields as a rate on a health plan submission
-        expect(
-            within(linkedRate).getByTestId('ratePrograms')
-        ).toHaveTextContent('Rates this rate certification covers')
-        expect(within(linkedRate).getByTestId('rateType')).toHaveTextContent(
-            'Rate certification typeNew rate certification'
-        )
-        expect(
-            within(linkedRate).getByTestId('ratingPeriod')
-        ).toHaveTextContent('Rating period')
-        expect(
-            within(linkedRate).getByTestId('dateCertified')
-        ).toHaveTextContent('Date certified')
-        expect(
-            within(linkedRate).getByTestId('rateCapitationType')
-        ).toHaveTextContent(
-            'Does the actuary certify capitation rates specific to each rate cell or a rate range?'
-        )
-        expect(
-            within(linkedRate).getByTestId('certifyingActuary')
-        ).toHaveTextContent('Certifying actuary')
-        expect(
-            within(linkedRate).getByTestId('communicationPreference')
-        ).toHaveTextContent('Actuaries’ communication preference')
-        expect(
-            within(linkedRate).getByRole('heading', {
-                level: 3,
-                name: 'Rate documents',
-            })
-        ).toBeInTheDocument()
-
-        // A linked rate was submitted elsewhere, so it never asks for missing data
-        expect(linkedRate).not.toHaveTextContent(
-            'You must provide this information'
-        )
-        // No download link while the ILOS submission is being edited
-        expect(
-            within(linkedRate).queryByRole('link', {
-                name: /Download rate documents/,
-            })
+            within(section).queryByTestId('certifyingActuary')
         ).not.toBeInTheDocument()
 
         expect(
@@ -477,11 +412,10 @@ describe('ILOSReviewSubmit', () => {
         // Each rate card's title is the first heading in the card
         const titles = Array.from(
             section.querySelectorAll(
-                '[id^="rate-details-"], [data-testid="ilos-external-rate"]'
+                '[data-testid="ilos-linked-rate"], [data-testid="ilos-external-rate"]'
             )
         ).map((card) => card.querySelector('h3')?.textContent)
-        // RateDetailsSummarySection draws all linked rates before the external
-        // rates, so the two kinds can't be mixed together
+        // All linked rates come before the external rates
         expect(titles).toEqual([
             'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
             'MCR-MN-20240101-20241231-EXTERNAL',

@@ -125,7 +125,6 @@ export const ILOSReviewSubmit = (): React.ReactElement => {
                 <ILOSAssociatedRatesSummarySection
                     contract={contract}
                     isStateUser={isStateUser}
-                    submissionName={submissionName}
                     editNavigateTo={getPath(
                         'SUBMISSIONS_ASSOCIATED_RATE_CERTIFICATIONS'
                     )}

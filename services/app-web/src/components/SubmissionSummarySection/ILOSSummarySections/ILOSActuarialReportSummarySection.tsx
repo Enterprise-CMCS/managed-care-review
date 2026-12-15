@@ -84,7 +84,6 @@ export const ILOSActuarialReportSummarySection = ({
             <UploadedDocumentsTable
                 documents={formData.ilosDocuments}
                 caption="ILOS actuarial report"
-                documentCategory="Document"
                 previousSubmissionDate={lastSubmittedAt}
                 isInitialSubmission={isInitialSubmission}
                 hideDynamicFeedback={isSubmitted || !isStateUser}

@@ -160,7 +160,6 @@ export const ILOSSubmissionSummary = (): React.ReactElement => {
                 <ILOSAssociatedRatesSummarySection
                     contract={contract}
                     isStateUser={isStateUser}
-                    submissionName={name}
                     explainMissingData={explainMissingData}
                 />
                 <ContactsSummarySection
