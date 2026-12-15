@@ -209,7 +209,10 @@ function packageName(
  */
 function ilosExternalRateName(
     stateCode: string,
-    rate: { rateDateStart?: Date | null; rateDateEnd?: Date | null }
+    rate: {
+        rateDateStart?: Date | string | null
+        rateDateEnd?: Date | string | null
+    }
 ): string {
     const dateStart = rate.rateDateStart
         ? `-${formatRateNameDate(rate.rateDateStart)}`

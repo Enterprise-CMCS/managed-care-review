@@ -19,8 +19,8 @@ export type ILOSSubmissionInDashboardType = {
     id: string
     name: string
     stateName: string
-    rateDateStart?: Date
-    rateDateEnd?: Date
+    rateDateStart?: string
+    rateDateEnd?: string
     submittedAt?: string
     status: ConsolidatedContractStatus
 }

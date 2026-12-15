@@ -192,8 +192,8 @@ export const RateDetailsSummarySection = ({
     }
 
     const formatDatePeriod = (
-        startDate: Date | undefined,
-        endDate: Date | undefined
+        startDate: string | null | undefined,
+        endDate: string | null | undefined
     ): string | undefined => {
         if (!startDate || !endDate) {
             return undefined

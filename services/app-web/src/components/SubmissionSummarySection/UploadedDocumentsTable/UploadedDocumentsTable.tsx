@@ -17,7 +17,7 @@ import type { SharedRateCertDisplay } from '../RateDetailsSummarySection/RateDet
 export type UploadedDocumentsTableProps = {
     documents: GenericDocument[]
     caption: string | null
-    previousSubmissionDate: Date | null // used to calculate NEW tag based on doc dateAdded
+    previousSubmissionDate?: Date | string | null // used to calculate NEW tag based on doc dateAdded
     hideDynamicFeedback: boolean // used to determine if we display static data the dynamic feedback UI (validations, edit buttons). If true, assume submission summary experience, if false, assume review submit experience
     packagesWithSharedRateCerts?: SharedRateCertDisplay[] // deprecated - could be deleted after we resolve all historical data linked rates
     isInitialSubmission?: boolean // used to determine if we display the date added field
@@ -96,7 +96,7 @@ export const UploadedDocumentsTable = ({
             return false // design requirement, don't show new tag to state users on review submit
         }
 
-        if (!doc || !doc.s3Key) {
+        if (!doc?.s3Key || !doc.dateAdded) {
             return false // this is a document with bad s3 data
         }
 

@@ -68,13 +68,14 @@ const StateSubmissionsDashboard = (): React.ReactElement => {
                                 program.id
                             )
                         }),
-                        submittedAt: sub.initiallySubmittedAt,
+                        submittedAt: sub.initiallySubmittedAt ?? undefined,
                         status: sub.consolidatedStatus,
-                        updatedAt: useStoredContractActionDates
-                            ? new Date(sub.lastUpdatedForDisplay)
-                            : subReviewActions
-                              ? subReviewActions.updatedAt
-                              : currentRevision.updatedAt,
+                        updatedAt: new Date(
+                            useStoredContractActionDates
+                                ? sub.lastUpdatedForDisplay
+                                : (subReviewActions?.updatedAt ??
+                                      currentRevision.updatedAt)
+                        ),
                         contractSubmissionType: sub.contractSubmissionType,
                     })
                 } else {
@@ -95,11 +96,13 @@ const StateSubmissionsDashboard = (): React.ReactElement => {
                                 program.id
                             )
                         }),
-                        submittedAt: sub.initiallySubmittedAt,
+                        submittedAt: sub.initiallySubmittedAt ?? undefined,
                         status: sub.consolidatedStatus,
-                        updatedAt: useStoredContractActionDates
-                            ? new Date(sub.lastUpdatedForDisplay)
-                            : currentRevision.updatedAt,
+                        updatedAt: new Date(
+                            useStoredContractActionDates
+                                ? sub.lastUpdatedForDisplay
+                                : currentRevision.updatedAt
+                        ),
                         contractSubmissionType: sub.contractSubmissionType,
                     })
                 }

@@ -7,8 +7,8 @@ const submittedILOS: ILOSSubmissionInDashboardType = {
     id: 'ilos-submitted-id',
     name: 'MCR-ILOS-MN-0001',
     stateName: 'Minnesota',
-    rateDateStart: new Date('2023-07-01'),
-    rateDateEnd: new Date('2024-06-30'),
+    rateDateStart: '2023-07-01',
+    rateDateEnd: '2024-06-30',
     submittedAt: '2026-10-10T18:00:00.000Z',
     status: 'SUBMITTED',
 }

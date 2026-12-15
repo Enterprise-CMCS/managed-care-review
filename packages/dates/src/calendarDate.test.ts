@@ -1,4 +1,20 @@
-import { isValidDateString } from './calendarDate'
+import {
+    formatCalendarDate,
+    formatRateNameDate,
+    isValidDateString,
+} from './calendarDate'
+
+it('preserves GraphQL calendar dates and treats timestamps as instants', () => {
+    expect(formatCalendarDate('2025-03-09', 'UTC')).toBe('03/09/2025')
+    expect(formatCalendarDate('2025-03-09', 'America/Los_Angeles')).toBe(
+        '03/09/2025'
+    )
+    expect(formatRateNameDate('2025-03-09')).toBe('20250309')
+    expect(
+        formatCalendarDate('2025-03-09T03:00:00Z', 'America/Los_Angeles')
+    ).toBe('03/08/2025')
+    expect(formatCalendarDate(null, 'UTC')).toBe('')
+})
 
 // testing function isValidDateString
 // returns true only if user enters date in '01/01/2026' or '1/1/2026' formats

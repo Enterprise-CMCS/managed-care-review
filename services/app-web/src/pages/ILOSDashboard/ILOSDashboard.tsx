@@ -72,7 +72,7 @@ const ILOSDashboard = (): React.ReactElement => {
                         currentRevision.formData.ilosRateDateStart ?? undefined,
                     rateDateEnd:
                         currentRevision.formData.ilosRateDateEnd ?? undefined,
-                    submittedAt: sub.initiallySubmittedAt,
+                    submittedAt: sub.initiallySubmittedAt ?? undefined,
                     status: sub.consolidatedStatus,
                 })
             })

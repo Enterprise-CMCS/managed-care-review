@@ -77,7 +77,11 @@ export const Modal = ({
             className={`${styles.modal} ${className}`}
         >
             {modalHeading && (
-                <ModalHeading id={`${id}-heading`}>{modalHeading}</ModalHeading>
+                // data-focus: the modal opens with focus on its heading.
+                // react-uswds would otherwise focus the first footer button.
+                <ModalHeading id={`${id}-heading`} tabIndex={-1} data-focus>
+                    {modalHeading}
+                </ModalHeading>
             )}
             {modalAlert && (
                 <GenericApiErrorBanner
