@@ -2820,6 +2820,47 @@ describe('submitContract', () => {
     })
 
     describe('Enrollment Broker contract tests', () => {
+        it.each([
+            {
+                contractType: 'BASE' as const,
+                broker: 'new',
+                ebNewContractor: true,
+                reviewAction: 'UNDER_REVIEW',
+            },
+            {
+                contractType: 'BASE' as const,
+                broker: 'existing',
+                ebNewContractor: false,
+                reviewAction: 'UNDER_REVIEW',
+            },
+            {
+                contractType: 'AMENDMENT' as const,
+                broker: 'existing',
+                ebNewContractor: false,
+                reviewAction: 'NOT_SUBJECT_TO_REVIEW',
+            },
+        ])(
+            'submits an EB $contractType with $broker broker and records $reviewAction',
+            async ({ contractType, ebNewContractor, reviewAction }) => {
+                const server = await constructTestPostgresServer({
+                    s3Client: mockS3,
+                })
+                const draft = await createAndUpdateTestEBContract(
+                    server,
+                    'FL',
+                    {
+                        ...mockEBContractFormData(),
+                        contractType,
+                        ebNewContractor,
+                    }
+                )
+                const submitted = await submitTestContract(server, draft.id)
+                expect(submitted.reviewStatusActions?.[0]?.actionType).toBe(
+                    reviewAction
+                )
+            }
+        )
+
         it('retains EB fields after submission', async () => {
             const server = await constructTestPostgresServer({
                 s3Client: mockS3,
