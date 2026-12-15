@@ -18,7 +18,7 @@ function mockQuestionsPayload(
                         __typename: 'ContractQuestion' as const,
                         id: 'dmco-question-1-id',
                         contractID,
-                        createdAt: new Date('2022-12-15'),
+                        createdAt: '2022-12-15T00:00:00.000Z',
                         addedBy: mockValidCMSUser({
                             divisionAssignment: undefined,
                         }) as CmsUser,
@@ -38,7 +38,7 @@ function mockQuestionsPayload(
                                 id: 'response-to-dmco-1-id',
                                 questionID: 'dmco-question-1-id',
                                 addedBy: mockValidUser() as StateUser,
-                                createdAt: new Date('2022-12-16'),
+                                createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
                                     {
                                         id: 'response-to-dmco-1-document-1',
@@ -57,7 +57,7 @@ function mockQuestionsPayload(
                         __typename: 'ContractQuestion' as const,
                         id: 'dmco-question-2-id',
                         contractID,
-                        createdAt: new Date('2022-12-18'),
+                        createdAt: '2022-12-18T00:00:00.000Z',
                         addedBy: mockValidCMSUser() as CmsUser,
                         round: 1,
                         documents: [
@@ -81,7 +81,7 @@ function mockQuestionsPayload(
                                 id: 'response-to-dmco-2-id',
                                 questionID: 'dmco-question-2-id',
                                 addedBy: mockValidUser() as StateUser,
-                                createdAt: new Date('2022-12-20'),
+                                createdAt: '2022-12-20T00:00:00.000Z',
                                 documents: [
                                     {
                                         id: 'response-to-dmco-2-document-1',
@@ -105,7 +105,7 @@ function mockQuestionsPayload(
                         __typename: 'ContractQuestion' as const,
                         id: 'dmcp-question-1-id',
                         contractID,
-                        createdAt: new Date('2022-12-15'),
+                        createdAt: '2022-12-15T00:00:00.000Z',
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'DMCP',
                         }) as CmsUser,
@@ -125,7 +125,7 @@ function mockQuestionsPayload(
                                 id: 'response-to-dmcp-1-id',
                                 questionID: 'dmcp-question-1-id',
                                 addedBy: mockValidUser() as StateUser,
-                                createdAt: new Date('2022-12-16'),
+                                createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
                                     {
                                         id: 'response-to-dmcp-1-document-1',
@@ -149,7 +149,7 @@ function mockQuestionsPayload(
                         __typename: 'ContractQuestion' as const,
                         id: 'oact-question-1-id',
                         contractID,
-                        createdAt: new Date('2022-12-15'),
+                        createdAt: '2022-12-15T00:00:00.000Z',
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'OACT',
                         }) as CmsUser,
@@ -169,7 +169,7 @@ function mockQuestionsPayload(
                                 id: 'response-to-oact-1-id',
                                 questionID: 'oact-question-1-id',
                                 addedBy: mockValidUser() as StateUser,
-                                createdAt: new Date('2022-12-16'),
+                                createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
                                     {
                                         id: 'response-to-oact-1-document-1',

@@ -222,7 +222,7 @@ export const SubmittedAtSummary = ({
     initiallySubmittedAt,
     label,
 }: {
-    initiallySubmittedAt: Date
+    initiallySubmittedAt: Date | string
     label?: string
 }) => {
     return (
@@ -245,7 +245,7 @@ export const UpdatedAtSummary = ({
     updatedAt,
     label,
 }: {
-    updatedAt: Date
+    updatedAt: Date | string
     label?: string
 }) => {
     return (

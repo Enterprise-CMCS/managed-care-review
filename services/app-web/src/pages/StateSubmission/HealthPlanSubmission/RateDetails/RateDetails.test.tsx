@@ -250,19 +250,22 @@ describe('RateDetails', () => {
                                                     s3URL: 's3://bucketname/one-one/one-one.png',
                                                     name: 'one one',
                                                     sha256: 'fakeSha1',
-                                                    dateAdded: new Date(),
+                                                    dateAdded:
+                                                        new Date().toISOString(),
                                                 },
                                                 {
                                                     s3URL: 's3://bucketname/one-two/one-two.png',
                                                     name: 'one two',
                                                     sha256: 'fakeSha2',
-                                                    dateAdded: new Date(),
+                                                    dateAdded:
+                                                        new Date().toISOString(),
                                                 },
                                                 {
                                                     s3URL: 's3://bucketname/one-three/one-three.png',
                                                     name: 'one three',
                                                     sha256: 'fakeSha3',
-                                                    dateAdded: new Date(),
+                                                    dateAdded:
+                                                        new Date().toISOString(),
                                                 },
                                             ],
                                         },
@@ -1154,7 +1157,7 @@ describe('RateDetails', () => {
                         ...strippedRateDataMock().latestSubmittedRevision,
                         submitInfo: {
                             __typename: 'UpdateInformation',
-                            updatedAt: new Date('2022-04-10'),
+                            updatedAt: '2022-04-10T00:00:00.000Z',
                             updatedBy: {
                                 email: 'aang@example.com',
                                 role: 'ADMIN_USER',
@@ -1178,7 +1181,7 @@ describe('RateDetails', () => {
                         ...strippedRateDataMock().latestSubmittedRevision,
                         submitInfo: {
                             __typename: 'UpdateInformation',
-                            updatedAt: new Date('2024-04-10'),
+                            updatedAt: '2024-04-10T00:00:00.000Z',
                             updatedBy: {
                                 email: 'aang@example.com',
                                 role: 'STATE_USER',
@@ -1202,7 +1205,7 @@ describe('RateDetails', () => {
                         ...strippedRateDataMock().latestSubmittedRevision,
                         submitInfo: {
                             __typename: 'UpdateInformation',
-                            updatedAt: new Date('2024-04-08'),
+                            updatedAt: '2024-04-08T00:00:00.000Z',
                             updatedBy: {
                                 email: 'aang@example.com',
                                 role: 'STATE_USER',
@@ -1300,7 +1303,7 @@ describe('RateDetails', () => {
                         ...strippedRateDataMock().latestSubmittedRevision,
                         submitInfo: {
                             __typename: 'UpdateInformation',
-                            updatedAt: new Date('2022-04-10'),
+                            updatedAt: '2022-04-10T00:00:00.000Z',
                             updatedBy: {
                                 email: 'aang@example.com',
                                 role: 'ADMIN_USER',
@@ -1324,7 +1327,7 @@ describe('RateDetails', () => {
                         ...strippedRateDataMock().latestSubmittedRevision,
                         submitInfo: {
                             __typename: 'UpdateInformation',
-                            updatedAt: new Date('2024-04-10'),
+                            updatedAt: '2024-04-10T00:00:00.000Z',
                             updatedBy: {
                                 email: 'aang@example.com',
                                 role: 'STATE_USER',
@@ -1348,7 +1351,7 @@ describe('RateDetails', () => {
                         ...strippedRateDataMock().latestSubmittedRevision,
                         submitInfo: {
                             __typename: 'UpdateInformation',
-                            updatedAt: new Date('2024-04-08'),
+                            updatedAt: '2024-04-08T00:00:00.000Z',
                             updatedBy: {
                                 email: 'aang@example.com',
                                 role: 'STATE_USER',
