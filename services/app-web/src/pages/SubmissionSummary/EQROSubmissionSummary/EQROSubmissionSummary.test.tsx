@@ -15,7 +15,7 @@ import {
 import { renderWithProviders } from '../../../testHelpers'
 import { EQROSubmissionSummary } from './EQROSubmissionSummary'
 import { SubmissionSideNav } from '../../SubmissionSideNav'
-import { Route, Routes } from 'react-router-dom'
+import { Location, Route, Routes } from 'react-router-dom'
 
 describe('EQROSubmissionSummary - Unlock submission button tests', () => {
     describe('CMS User unlock submission button', () => {
@@ -1542,6 +1542,117 @@ describe('EQROSubmissionSummary - Unlock submission button tests', () => {
                     screen.getByTestId('submissionApprovedBanner')
                 ).toBeInTheDocument()
             })
+        })
+    })
+    describe('submission success banner', () => {
+        it('renders the success banner with the review decision and clears the url flag after an initial submit', async () => {
+            let testLocation: Location
+            const contract = mockContractPackageSubmitted({
+                id: 'test-abc-123',
+                contractSubmissionType: 'EQRO',
+                status: 'SUBMITTED',
+                consolidatedStatus: 'SUBMITTED',
+            })
+
+            renderWithProviders(
+                <Routes>
+                    <Route element={<SubmissionSideNav />}>
+                        <Route
+                            path={RoutesRecord.SUBMISSIONS_SUMMARY}
+                            element={<EQROSubmissionSummary />}
+                        />
+                    </Route>
+                </Routes>,
+                {
+                    apolloProvider: {
+                        mocks: [
+                            fetchCurrentUserMock({
+                                user: mockValidStateUser(),
+                                statusCode: 200,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                        ],
+                    },
+                    routerProvider: {
+                        route: '/submissions/eqro/test-abc-123?showTempSubmissionSuccessBanner=true',
+                    },
+                    featureFlags: {
+                        [featureFlags.EQRO_SUBMISSIONS.flag]: true,
+                    },
+                    location: (location) => (testLocation = location),
+                }
+            )
+
+            const banner = await screen.findByTestId('submissionSuccessBanner')
+            expect(
+                within(banner).getByRole('heading', {
+                    level: 4,
+                    name: /was sent to CMS/,
+                })
+            ).toBeInTheDocument()
+            // The review determination banner still renders alongside it
+            expect(screen.getByText('Review decision')).toBeInTheDocument()
+
+            // flag is consumed once so the banner does not survive a refresh
+            await waitFor(() => {
+                expect(testLocation.search).toBe('')
+            })
+        })
+
+        it('does not render the success banner without the url flag', async () => {
+            const contract = mockContractPackageSubmitted({
+                id: 'test-abc-123',
+                contractSubmissionType: 'EQRO',
+                status: 'SUBMITTED',
+                consolidatedStatus: 'SUBMITTED',
+            })
+
+            renderWithProviders(
+                <Routes>
+                    <Route element={<SubmissionSideNav />}>
+                        <Route
+                            path={RoutesRecord.SUBMISSIONS_SUMMARY}
+                            element={<EQROSubmissionSummary />}
+                        />
+                    </Route>
+                </Routes>,
+                {
+                    apolloProvider: {
+                        mocks: [
+                            fetchCurrentUserMock({
+                                user: mockValidStateUser(),
+                                statusCode: 200,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                        ],
+                    },
+                    routerProvider: {
+                        route: '/submissions/eqro/test-abc-123',
+                    },
+                    featureFlags: {
+                        [featureFlags.EQRO_SUBMISSIONS.flag]: true,
+                    },
+                }
+            )
+
+            await waitFor(() => {
+                expect(
+                    screen.getByTestId('submission-summary')
+                ).toBeInTheDocument()
+            })
+            expect(
+                screen.queryByTestId('submissionSuccessBanner')
+            ).not.toBeInTheDocument()
         })
     })
 })

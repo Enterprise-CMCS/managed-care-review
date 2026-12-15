@@ -15,7 +15,6 @@ const Template: StoryFn<
 export const HealthPlan = Template.bind({})
 HealthPlan.args = {
     submissionName: 'MCR-MN-0005-SNBC',
-    submissionId: 'abc-123',
     contractType: 'HEALTH_PLAN',
 }
 HealthPlan.decorators = [(StoryFn) => ProvidersDecorator(StoryFn, {})]
@@ -23,7 +22,6 @@ HealthPlan.decorators = [(StoryFn) => ProvidersDecorator(StoryFn, {})]
 export const EQRO = Template.bind({})
 EQRO.args = {
     submissionName: 'MCR-MN-0010-EQRO',
-    submissionId: 'def-456',
     contractType: 'EQRO',
 }
 EQRO.decorators = [(StoryFn) => ProvidersDecorator(StoryFn, {})]
