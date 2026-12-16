@@ -6,9 +6,8 @@ import {
     Contract,
     SubmitContractDocument,
     UnlockContractDocument,
+    FetchContractDocument,
     FetchContractWithQuestionsDocument,
-    IndexContractsStrippedDocument,
-    IndexIlosSubmissionsStrippedDocument,
 } from '../../gen/gqlClient'
 import { useMutation } from '@apollo/client/react'
 import { useFormik } from 'formik'
@@ -17,7 +16,7 @@ import { Modal } from './Modal'
 import { PoliteErrorMessage } from '../PoliteErrorMessage'
 import * as Yup from 'yup'
 import { GenericApiErrorProps } from '../Banner/GenericApiErrorBanner/GenericApiErrorBanner'
-import { ERROR_MESSAGES, RoutesRecord } from '@mc-review/constants'
+import { ERROR_MESSAGES } from '@mc-review/constants'
 import {
     submitMutationWrapper,
     unlockMutationWrapper,
@@ -47,7 +46,6 @@ type ModalTypes =
 type UnlockSubmitModalProps = {
     submissionData: Rate | Contract
     modalType: ModalTypes
-    submissionName?: string
     modalRef: React.RefObject<ModalRef | null>
     setIsSubmitting?: React.Dispatch<React.SetStateAction<boolean>>
 }
@@ -154,7 +152,7 @@ const modalValueDictionary: Record<ModalTypes, ModalValueType> = {
         modalHeading: 'Ready to submit?',
         onSubmitText: 'Submit',
         modalDescription:
-            'Submitting this ILOS actuarial report will send it to CMS to begin their review.',
+            'Submitting this ILOS Actuarial Report will send it to CMS to begin their review.',
         errorHeading: ERROR_MESSAGES.submit_error_heading,
         errorSuggestion: ERROR_MESSAGES.submit_error_suggestion,
     },
@@ -162,7 +160,7 @@ const modalValueDictionary: Record<ModalTypes, ModalValueType> = {
         modalHeading: 'Summarize changes',
         onSubmitText: 'Resubmit',
         modalDescription:
-            "When you resubmit, this ILOS actuarial report will be sent to CMS for review and you won't be able to make further changes.",
+            "When you resubmit, this ILOS Actuarial Report will be sent to CMS for review and you won't be able to make further changes.",
         inputHint: 'Provide summary of all changes made to this submission',
         unlockSubmitModalInputValidation:
             'You must provide a summary of changes',
@@ -181,14 +179,8 @@ const CONTRACT_SUBMIT_AND_RESUBMIT_MODAL_TYPES: ModalTypes[] = [
     'RESUBMIT_ILOS_CONTRACT',
 ]
 
-const ILOS_MODAL_TYPES: ModalTypes[] = [
-    'SUBMIT_ILOS_CONTRACT',
-    'RESUBMIT_ILOS_CONTRACT',
-]
-
 export const UnlockSubmitModal = ({
     submissionData,
-    submissionName,
     modalType,
     modalRef,
     setIsSubmitting,
@@ -201,19 +193,6 @@ export const UnlockSubmitModal = ({
     const navigate = useNavigate()
 
     const modalValues: ModalValueType = modalValueDictionary[modalType]
-
-    // ILOS submissions are listed on their own dashboard tab
-    const isILOSModal = ILOS_MODAL_TYPES.includes(modalType)
-    const submittedDashboardPath = isILOSModal
-        ? RoutesRecord.DASHBOARD_ILOS
-        : RoutesRecord.DASHBOARD_SUBMISSIONS
-
-    // Where to go after a submit or resubmit, with the name for the success banner.
-    // A first ILOS submission opens its submission summary, which shows the banner.
-    const submittedPath = (name: string, dashboardParams = ''): string =>
-        modalType === 'SUBMIT_ILOS_CONTRACT'
-            ? `${getSubmissionPath('SUBMISSIONS_SUMMARY', 'ILOS', submissionData.id)}?justSubmitted=${encodeURIComponent(name)}`
-            : `${submittedDashboardPath}?justSubmitted=${name}${dashboardParams}`
 
     const modalFormInitialValues = {
         unlockSubmitModalInput: '',
@@ -323,16 +302,41 @@ export const UnlockSubmitModal = ({
                 break
         }
 
+        // After submit, land on the summary page so the user sees the review determination banner
+        const summaryPath =
+            submissionData.__typename === 'Contract'
+                ? getSubmissionPath(
+                      'SUBMISSIONS_SUMMARY',
+                      submissionData.contractSubmissionType,
+                      submissionData.id
+                  )
+                : undefined
+
+        // Only an initial submit shows the temporary success banner on the summary page, resubmits do not
+        const isInitialSubmit = [
+            'SUBMIT_CONTRACT',
+            'SUBMIT_CHIP_ONLY',
+            'SUBMIT_EQRO_CONTRACT',
+            'SUBMIT_ILOS_CONTRACT',
+        ].includes(modalType)
+        const postSubmitPath =
+            summaryPath && isInitialSubmit
+                ? `${summaryPath}?showTempSubmissionSuccessBanner=true`
+                : summaryPath
+
         //Allow submitting/unlocking to continue on EMAIL_ERROR.
         if (result instanceof Error && result.cause === 'EMAIL_ERROR') {
             modalRef.current?.toggleModal(undefined, false)
 
-            if (modalType !== 'UNLOCK_CONTRACT' && submissionName) {
-                await navigate(submittedPath(submissionName))
-            } else {
-                await client.refetchQueries({
-                    include: [FetchContractWithQuestionsDocument],
-                })
+            // The mutation errored after saving, so refetch to replace the cached pre-submit status
+            await client.refetchQueries({
+                include: [
+                    FetchContractDocument,
+                    FetchContractWithQuestionsDocument,
+                ],
+            })
+            if (modalType !== 'UNLOCK_CONTRACT' && postSubmitPath) {
+                await navigate(postSubmitPath)
             }
         } else if (result instanceof Error) {
             setModalAlert({
@@ -346,25 +350,9 @@ export const UnlockSubmitModal = ({
             modalRef.current?.toggleModal(undefined, false)
             if (
                 CONTRACT_SUBMIT_AND_RESUBMIT_MODAL_TYPES.includes(modalType) &&
-                submissionName &&
-                submissionData.__typename === 'Contract'
+                postSubmitPath
             ) {
-                await client.refetchQueries({
-                    include: isILOSModal
-                        ? [
-                              IndexIlosSubmissionsStrippedDocument,
-                              // A first ILOS submission opens its summary next,
-                              // so it must not render the cached draft.
-                              FetchContractWithQuestionsDocument,
-                          ]
-                        : [IndexContractsStrippedDocument],
-                })
-                await navigate(
-                    submittedPath(
-                        submissionName,
-                        `&contractType=${submissionData.contractSubmissionType}&id=${submissionData.id}`
-                    )
-                )
+                await navigate(postSubmitPath)
             } else {
                 await client.refetchQueries({
                     include: [FetchContractWithQuestionsDocument],

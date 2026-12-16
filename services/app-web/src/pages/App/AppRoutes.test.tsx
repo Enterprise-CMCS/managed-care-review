@@ -798,7 +798,7 @@ describe('AppRoutes and routing configuration', () => {
                 expect(
                     await screen.findByRole('heading', {
                         level: 2,
-                        name: 'ILOS actuarial reports',
+                        name: 'In Lieu of Services Actuarial Reports (ILOS)',
                     })
                 ).toBeInTheDocument()
                 expect(screen.getByTestId(dashboardTestID)).toBeInTheDocument()

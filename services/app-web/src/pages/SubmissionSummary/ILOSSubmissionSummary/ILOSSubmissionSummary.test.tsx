@@ -28,8 +28,8 @@ const mockILOSFormData = (
         contractType: 'BASE',
         submissionDescription: '',
         programIDs: [PMAP_PROGRAM_ID],
-        ilosRateDateStart: new Date('2024-01-01'),
-        ilosRateDateEnd: new Date('2024-12-31'),
+        ilosRateDateStart: '2024-01-01',
+        ilosRateDateEnd: '2024-12-31',
         ilosDocuments: [
             {
                 __typename: 'GenericDocument',
@@ -37,7 +37,7 @@ const mockILOSFormData = (
                 name: 'ilos-cost-report.pdf',
                 s3URL: 's3://bucketname/key/ilos-cost-report.pdf',
                 sha256: 'fakesha',
-                dateAdded: new Date('2024-11-27'),
+                dateAdded: '2024-11-27',
             },
         ],
         ilosExternalRates: [],
@@ -125,14 +125,14 @@ describe('ILOSSubmissionSummary', () => {
         ).toBeInTheDocument()
         expect(within(summary).getByText('Submitted')).toBeInTheDocument()
 
-        // ILOS actuarial report
+        // ILOS Actuarial Report
         const actuarialReport = within(
             document.getElementById('ilosActuarialReport') as HTMLElement
         )
         expect(
             actuarialReport.getByRole('heading', {
                 level: 2,
-                name: 'ILOS actuarial report',
+                name: 'ILOS Actuarial Report',
             })
         ).toBeInTheDocument()
         expect(actuarialReport.getByText('PMAP')).toBeInTheDocument()
@@ -151,6 +151,12 @@ describe('ILOSSubmissionSummary', () => {
         expect(
             screen.getByRole('heading', { name: 'State contacts' })
         ).toBeInTheDocument()
+        expect(
+            screen.getByRole('heading', { name: 'Change history' })
+        ).toBeInTheDocument()
+        expect(
+            screen.getAllByTestId('change-history-record').length
+        ).toBeGreaterThan(0)
 
         // Read-only: no edit links from review and submit
         expect(
@@ -158,7 +164,7 @@ describe('ILOSSubmissionSummary', () => {
         ).not.toBeInTheDocument()
     })
 
-    it('shows the rate control name when no rates were linked', async () => {
+    it('names an external rate by its rate control name when no rates were linked', async () => {
         renderSummary({
             contract: mockSubmittedILOS(
                 {},
@@ -168,8 +174,8 @@ describe('ILOSSubmissionSummary', () => {
                             __typename: 'ILOSExternalRate',
                             id: 'external-rate-1',
                             rateControlName: 'MN-RATE-CONTROL-2024-001',
-                            rateDateStart: new Date('2024-01-01'),
-                            rateDateEnd: new Date('2024-12-31'),
+                            rateDateStart: '2024-01-01',
+                            rateDateEnd: '2024-12-31',
                             position: 0,
                         },
                     ],
@@ -179,31 +185,31 @@ describe('ILOSSubmissionSummary', () => {
         })
 
         await screen.findByTestId('ilos-submission-summary')
-        expect(screen.getByText('MN-RATE-CONTROL-2024-001')).toBeInTheDocument()
+        expect(
+            within(screen.getByTestId('ilos-external-rate')).getByRole(
+                'heading',
+                { level: 3, name: 'MN-RATE-CONTROL-2024-001' }
+            )
+        ).toBeInTheDocument()
     })
 
     it('shows the success banner once after the first submission', async () => {
         let testLocation: Location | undefined
         renderSummary({
-            route: `${SUMMARY_URL}?justSubmitted=${SUBMISSION_NAME}`,
+            route: `${SUMMARY_URL}?showTempSubmissionSuccessBanner=true`,
             onLocation: (location) => (testLocation = location),
         })
 
         expect(
-            // The shared alert puts a screen-reader-only "success," before its heading
             await screen.findByRole('heading', {
                 name: new RegExp(`${SUBMISSION_NAME} was sent to CMS$`),
             })
         ).toBeInTheDocument()
         expect(
             screen.getByText(
-                'CMS received your ILOS actuarial report. There are no additional actions needed at this time.'
+                'CMS received your ILOS Actuarial Report. There are no additional actions needed at this time.'
             )
         ).toBeInTheDocument()
-        // Already on the summary page, so no link back to it
-        expect(
-            screen.queryByRole('link', { name: 'View submission summary' })
-        ).not.toBeInTheDocument()
 
         // The parameter is cleared so the banner is gone on refresh
         await waitFor(() => expect(testLocation?.search).toBe(''))
@@ -243,7 +249,7 @@ describe('ILOSSubmissionSummary', () => {
         expect(
             screen.getByRole('heading', {
                 level: 2,
-                name: 'ILOS actuarial report',
+                name: 'ILOS Actuarial Report',
             })
         ).toBeInTheDocument()
         expect(

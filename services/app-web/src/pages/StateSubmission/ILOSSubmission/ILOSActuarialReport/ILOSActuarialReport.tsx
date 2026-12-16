@@ -269,7 +269,7 @@ export const ILOSActuarialReport = ({
                         >
                             <fieldset className="usa-fieldset">
                                 <legend className="srOnly">
-                                    ILOS actuarial report
+                                    ILOS Actuarial Report
                                 </legend>
 
                                 {shouldValidate && (

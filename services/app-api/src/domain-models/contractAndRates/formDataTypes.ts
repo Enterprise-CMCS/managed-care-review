@@ -374,6 +374,70 @@ const eqroContractFormDataSchema = genericContractFormDataSchema.extend({
     ilosExternalRates: z.array(ilosExternalRateSchema).max(0).default([]),
 })
 
+// Enrollment Broker draft form data. Built on the generic schema rather than the
+// EQRO one so the two submission types can change independently.
+const ebContractFormDataSchema = genericContractFormDataSchema.extend({
+    contractDateStart: preprocessNulls(
+        genericContractFormDataSchema.shape.contractDateStart.optional()
+    ),
+    contractDateEnd: preprocessNulls(
+        genericContractFormDataSchema.shape.contractDateEnd.optional()
+    ),
+    contractExecutionStatus: preprocessNulls(
+        genericContractFormDataSchema.shape.contractExecutionStatus.optional()
+    ),
+    // Fields not applicable to Enrollment Broker submissions should be undefined.
+    populationCovered: preprocessNulls(z.undefined().optional()),
+    riskBasedContract: preprocessNulls(z.undefined().optional()),
+    dsnpContract: preprocessNulls(z.undefined().optional()),
+    inLieuServicesAndSettings: preprocessNulls(z.undefined().optional()),
+    modifiedBenefitsProvided: preprocessNulls(z.undefined().optional()),
+    modifiedGeoAreaServed: preprocessNulls(z.undefined().optional()),
+    modifiedMedicaidBeneficiaries: preprocessNulls(z.undefined().optional()),
+    modifiedRiskSharingStrategy: preprocessNulls(z.undefined().optional()),
+    modifiedIncentiveArrangements: preprocessNulls(z.undefined().optional()),
+    modifiedWitholdAgreements: preprocessNulls(z.undefined().optional()),
+    modifiedStateDirectedPayments: preprocessNulls(z.undefined().optional()),
+    modifiedPassThroughPayments: preprocessNulls(z.undefined().optional()),
+    modifiedPaymentsForMentalDiseaseInstitutions: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedMedicalLossRatioStandards: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedOtherFinancialPaymentIncentive: preprocessNulls(
+        z.undefined().optional()
+    ),
+    modifiedEnrollmentProcess: preprocessNulls(z.undefined().optional()),
+    modifiedGrevienceAndAppeal: preprocessNulls(z.undefined().optional()),
+    modifiedNetworkAdequacyStandards: preprocessNulls(z.undefined().optional()),
+    modifiedLengthOfContract: preprocessNulls(z.undefined().optional()),
+    modifiedNonRiskPaymentArrangements: preprocessNulls(
+        z.undefined().optional()
+    ),
+    statutoryRegulatoryAttestation: preprocessNulls(z.undefined().optional()),
+    statutoryRegulatoryAttestationDescription: preprocessNulls(
+        z.undefined().optional()
+    ),
+    procurementAttestation: preprocessNulls(z.undefined().optional()),
+    // should always be an empty array to match GQL types
+    federalAuthorities:
+        genericContractFormDataSchema.shape.federalAuthorities.default([]),
+    // arrays stay arrays to match GQL types, but must be empty
+    programIDs: genericContractFormDataSchema.shape.programIDs
+        .max(0)
+        .default([]),
+    managedCareEntities: genericContractFormDataSchema.shape.managedCareEntities
+        .max(0)
+        .default([]),
+    // ILOS fields are not applicable to EQRO submissions. The lists stay [] to match the
+    // non-null GQL list types and reject any entries.
+    ilosRateDateStart: preprocessNulls(z.undefined().optional()),
+    ilosRateDateEnd: preprocessNulls(z.undefined().optional()),
+    ilosDocuments: z.array(ilosDocumentSchema).max(0).default([]),
+    ilosExternalRates: z.array(ilosExternalRateSchema).max(0).default([]),
+})
+
 // ilosContractFormDataSchema is the draft form data for an ILOS submission. ILOS submissions
 // reuse the contract tables but are not contracts: they keep programs, description, state
 // contacts, and the prefilled submissionType and contractType, add the ILOS fields, and blank
@@ -498,6 +562,20 @@ const submittableEQROContractFormDataSchema = eqroContractFormDataSchema.extend(
     }
 )
 
+const submittableEBContractFormDataSchema = ebContractFormDataSchema.extend({
+    contractDateStart: genericContractFormDataSchema.shape.contractDateStart,
+    contractDateEnd: genericContractFormDataSchema.shape.contractDateEnd,
+    stateContacts: genericContractFormDataSchema.shape.stateContacts.nonempty(),
+    contractDocuments:
+        genericContractFormDataSchema.shape.contractDocuments.nonempty(),
+    contractExecutionStatus:
+        genericContractFormDataSchema.shape.contractExecutionStatus,
+    submissionType: z.literal('CONTRACT_ONLY'),
+    ebNewContractor: z.boolean(),
+    ebStateContractIdentifier: z.string().min(1),
+    ebContractorID: z.string().min(1),
+})
+
 // submittableILOSContractFormDataSchema is the schema used during ILOS submission validation.
 // The ILOS rating period is required. Every external rate present needs both dates, as
 // submittableRateFormDataSchema requires them on a rate. parseILOSContract checks that the
@@ -621,8 +699,6 @@ const submittableRateFormDataSchema = genericRateFormDataSchema.extend({
 const draftContractFormDataBaseSchema = contractFormDataSchema
     .omit({
         ebContractor: true,
-        ebLinkedBaseContractID: true,
-        ebLinkedPreviousAmendmentID: true,
     })
     .extend({
         contractType: preprocessNulls(contractTypeSchema.optional()),
@@ -645,6 +721,9 @@ const draftContractFormDataBaseSchema = contractFormDataSchema
         ebAmendmentNumber: z.string().optional().nullish(),
         ebStateContractIdentifier: z.string().optional().nullish(),
         ebContractorID: z.string().optional().nullish(),
+        // Not written by ordinary form saves; included so dependent-field clearing can null them.
+        ebLinkedBaseContractID: z.string().optional().nullish(),
+        ebLinkedPreviousAmendmentID: z.string().optional().nullish(),
     })
 
 // The store write type for a draft update of any submission type. It is derived from the
@@ -685,6 +764,7 @@ export {
     submittableActuaryContactSchema,
     submittableContractFormDataSchema,
     submittableEQROContractFormDataSchema,
+    submittableEBContractFormDataSchema,
     submittableILOSContractFormDataSchema,
     submittableRateFormDataSchema,
     contractFormDataSchema,
@@ -700,6 +780,7 @@ export {
     contractTypeSchema,
     populationCoveredSchema,
     eqroContractFormDataSchema,
+    ebContractFormDataSchema,
     updateDraftContractFormDataSchema,
 }
 

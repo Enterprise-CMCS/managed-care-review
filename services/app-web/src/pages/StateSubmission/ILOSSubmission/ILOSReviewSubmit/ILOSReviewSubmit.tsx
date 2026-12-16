@@ -4,10 +4,7 @@ import { useQuery } from '@apollo/client/react'
 import { GridContainer, ModalRef } from '@trussworks/react-uswds'
 import { RouteT } from '@mc-review/constants'
 import { toGQLError } from '@mc-review/helpers'
-import {
-    getVisibleLatestContractFormData,
-    packageName,
-} from '@mc-review/submissions'
+import { getVisibleLatestContractFormData } from '@mc-review/submissions'
 import {
     ActionButton,
     DynamicStepIndicator,
@@ -89,16 +86,6 @@ export const ILOSReviewSubmit = (): React.ReactElement => {
     const formData = getVisibleLatestContractFormData(contract, isStateUser)
     if (!formData) return <ErrorOrLoadingPage state="GENERIC_ERROR" />
 
-    const statePrograms = contract.state.programs
-    const submissionName =
-        packageName(
-            contract.stateCode,
-            contract.stateNumber,
-            formData.programIDs,
-            statePrograms,
-            contract.contractSubmissionType
-        ) || ''
-
     const getPath = (route: RouteT) =>
         getSubmissionPath(route, 'ILOS', contract.id)
 
@@ -162,7 +149,6 @@ export const ILOSReviewSubmit = (): React.ReactElement => {
 
                 <UnlockSubmitModal
                     submissionData={contract}
-                    submissionName={submissionName}
                     modalType={
                         contract.status === 'UNLOCKED'
                             ? 'RESUBMIT_ILOS_CONTRACT'

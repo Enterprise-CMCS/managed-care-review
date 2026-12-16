@@ -5,12 +5,10 @@ import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { featureFlags } from '@mc-review/common-code'
 import { RoutesRecord } from '@mc-review/constants'
 import { useAuth } from '../../contexts/AuthContext'
-import { ContractSubmissionType } from '../../gen/gqlClient'
 import styles from './StateDashboard.module.scss'
 import { NavLinkWithLogging, Tabs, TabPanel } from '../../components'
 import { ErrorOrLoadingPage } from '../StateSubmission'
 import { usePage } from '../../contexts/PageContext'
-import { SubmissionSuccessBanner } from '../../components/Banner'
 
 const DASHBOARD_ATTRIBUTE = 'state-dashboard-page'
 const TAB_NAMES = {
@@ -60,16 +58,6 @@ export const StateDashboard = (): React.ReactElement => {
         (program) => !program.isRateProgram
     )
 
-    const justSubmittedSubmissionName = new URLSearchParams(
-        location.search
-    ).get('justSubmitted')
-
-    const submissionId = new URLSearchParams(location.search).get('id')
-
-    const contractType = new URLSearchParams(location.search).get(
-        'contractType'
-    ) as ContractSubmissionType | null
-
     const activeTab = isIlosTab ? TAB_NAMES.ILOS : TAB_NAMES.SUBMISSIONS
 
     return (
@@ -82,14 +70,6 @@ export const StateDashboard = (): React.ReactElement => {
                 <GridContainer className={styles.container}>
                     {programs.length ? (
                         <section className={styles.panel}>
-                            {justSubmittedSubmissionName && (
-                                <SubmissionSuccessBanner
-                                    submissionName={justSubmittedSubmissionName}
-                                    submissionId={submissionId || undefined}
-                                    contractType={contractType || undefined}
-                                />
-                            )}
-
                             <div className={styles.panelHeader}>
                                 <h1>Dashboard</h1>
                                 <div>

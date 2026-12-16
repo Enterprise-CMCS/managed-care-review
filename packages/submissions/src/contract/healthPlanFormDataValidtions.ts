@@ -236,7 +236,9 @@ const isMissingProvisions = (
  * @returns {true} - HEALTH_PLAN submission is subject to review
  * @returns {false} - HEALTH_PLAN submission is not subject to review (CHIP-only)
  */
-const healthPlanReviewDetermination = (formData: ContractFormData): boolean => {
+const healthPlanReviewDetermination = (
+    formData: Pick<ContractFormData, 'populationCovered'>
+): boolean => {
     const isChipOnly = formData.populationCovered === 'CHIP'
     return !isChipOnly
 }

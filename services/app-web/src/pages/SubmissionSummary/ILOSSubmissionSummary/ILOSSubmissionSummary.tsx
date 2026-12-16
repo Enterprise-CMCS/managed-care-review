@@ -10,6 +10,7 @@ import { useMemoizedStateHeader, useRouteParams } from '../../../hooks'
 import { FetchContractWithQuestionsDocument } from '../../../gen/gqlClient'
 import { SubmissionSuccessBanner } from '../../../components/Banner'
 import { StatusTag } from '../../../components/ContractTable'
+import { ChangeHistory } from '../../../components/ChangeHistory'
 import {
     ContactsSummarySection,
     ILOSActuarialReportSummarySection,
@@ -21,7 +22,7 @@ import { ErrorOrLoadingPage } from '../../StateSubmission/SharedSubmissionCompon
 import { getSubmissionPath } from '../../../routeHelpers'
 import styles from '../SubmissionSummary.module.scss'
 
-// Read-only summary of a submitted ILOS actuarial report for state and CMS users.
+// Read-only summary of a submitted ILOS Actuarial Report for state and CMS users.
 // Built from the same sections as ILOS review and submit, without edit links.
 // Contract and rate questions are not part of ILOS yet.
 export const ILOSSubmissionSummary = (): React.ReactElement => {
@@ -29,10 +30,10 @@ export const ILOSSubmissionSummary = (): React.ReactElement => {
     const { loggedInUser } = useAuth()
     const { id } = useRouteParams()
     const [searchParams, setSearchParams] = useSearchParams()
-    // Name of the submission that was just sent, for the one-time success banner
-    const [justSubmittedName, setJustSubmittedName] = useState<
-        string | undefined
-    >(undefined)
+    const [
+        showTempSubmissionSuccessBanner,
+        setShowTempSubmissionSuccessBanner,
+    ] = useState<boolean>(false)
 
     const isStateUser = loggedInUser?.role === 'STATE_USER'
     const isHelpDeskUser = loggedInUser?.role === 'HELPDESK_USER'
@@ -64,12 +65,12 @@ export const ILOSSubmissionSummary = (): React.ReactElement => {
     })
 
     useEffect(() => {
-        const submittedName = searchParams.get('justSubmitted')
-        if (submittedName) {
-            setJustSubmittedName(submittedName)
+        // Set by the submit modal after an initial submission
+        if (searchParams.get('showTempSubmissionSuccessBanner') === 'true') {
+            setShowTempSubmissionSuccessBanner(true)
 
             // The banner goes away on refresh or navigation
-            searchParams.delete('justSubmitted')
+            searchParams.delete('showTempSubmissionSuccessBanner')
             setSearchParams(searchParams, { replace: true })
         }
     }, [searchParams, setSearchParams])
@@ -143,12 +144,11 @@ export const ILOSSubmissionSummary = (): React.ReactElement => {
                     Submission summary
                 </h1>
 
-                {justSubmittedName && (
+                {showTempSubmissionSuccessBanner && (
                     <SubmissionSuccessBanner
-                        submissionName={justSubmittedName}
-                        submissionId={contract.id}
+                        className={styles.banner}
+                        submissionName={name}
                         contractType="ILOS"
-                        showSummaryLink={false}
                     />
                 )}
 
@@ -167,6 +167,7 @@ export const ILOSSubmissionSummary = (): React.ReactElement => {
                     isStateUser={isStateUser}
                     explainMissingData={explainMissingData}
                 />
+                <ChangeHistory contract={contract} />
             </GridContainer>
         </div>
     )

@@ -17,13 +17,14 @@ import type { SharedRateCertDisplay } from '../RateDetailsSummarySection/RateDet
 export type UploadedDocumentsTableProps = {
     documents: GenericDocument[]
     caption: string | null
-    previousSubmissionDate: Date | null // used to calculate NEW tag based on doc dateAdded
+    previousSubmissionDate?: Date | string | null // used to calculate NEW tag based on doc dateAdded
     hideDynamicFeedback: boolean // used to determine if we display static data the dynamic feedback UI (validations, edit buttons). If true, assume submission summary experience, if false, assume review submit experience
     packagesWithSharedRateCerts?: SharedRateCertDisplay[] // deprecated - could be deleted after we resolve all historical data linked rates
     isInitialSubmission?: boolean // used to determine if we display the date added field
     isSupportingDocuments?: boolean // used to calculate empty state and styles around the secondary supporting docs tables - would be nice to remove this in favor of more domain agnostic prop such as 'emptyStateText'
     multipleDocumentsAllowed?: boolean // used to determined if we display validations based on doc list length
     documentCategory?: string // used to determine if we display document category column
+    alignDateAddedRight?: boolean // right-justifies the Date added column, as on the ILOS actuarial report
     isLinkedRate?: boolean
     documentDiff?: DocumentDiff
 }
@@ -45,7 +46,11 @@ export const UploadedDocumentsTable = ({
     hideDynamicFeedback = false,
     isLinkedRate = false,
     documentDiff,
+    alignDateAddedRight = false,
 }: UploadedDocumentsTableProps): React.ReactElement => {
+    const dateAddedClassName = alignDateAddedRight
+        ? styles.alignRight
+        : undefined
     const initialDocState = documents.map((doc) => ({
         ...doc,
         url: null,
@@ -96,7 +101,7 @@ export const UploadedDocumentsTable = ({
             return false // design requirement, don't show new tag to state users on review submit
         }
 
-        if (!doc || !doc.s3Key) {
+        if (!doc?.s3Key || !doc.dateAdded) {
             return false // this is a document with bad s3 data
         }
 
@@ -189,7 +194,9 @@ export const UploadedDocumentsTable = ({
                 <thead>
                     <tr>
                         <th scope="col">Document name</th>
-                        <th scope="col">Date added</th>
+                        <th scope="col" className={dateAddedClassName}>
+                            Date added
+                        </th>
                         {documentDiff ? (
                             <th scope="col">Last updated</th>
                         ) : (
@@ -235,7 +242,7 @@ export const UploadedDocumentsTable = ({
                                     {doc.name}
                                 </th>
                             )}
-                            <td>
+                            <td className={dateAddedClassName}>
                                 {canDisplayDateAddedForDocument(doc) ? (
                                     formatCalendarDate(
                                         doc.dateAdded,

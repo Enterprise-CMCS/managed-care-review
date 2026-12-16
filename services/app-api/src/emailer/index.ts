@@ -4,6 +4,8 @@ export {
     newContractCMSEmail,
     newContractStateEmail,
     newEqroContractStateEmail,
+    newILOSSubmissionCMSEmail,
+    newILOSSubmissionStateEmail,
     unlockContractCMSEmail,
     unlockContractStateEmail,
     undoUnlockContractCMSEmail,

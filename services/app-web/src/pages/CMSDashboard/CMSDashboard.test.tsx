@@ -125,7 +125,7 @@ describe('CMSDashboard', () => {
                     expect(
                         await screen.findByRole('heading', {
                             level: 2,
-                            name: 'ILOS actuarial reports',
+                            name: 'In Lieu of Services Actuarial Reports (ILOS)',
                         })
                     ).toBeInTheDocument()
                     expect(screen.getByRole('tabpanel')).toHaveAttribute(
@@ -256,8 +256,8 @@ describe('CMSDashboard', () => {
                             __typename: 'ContractRevisionStripped',
                             id: 'test-rev-123-4',
                             contractID: '123-4',
-                            createdAt: new Date(),
-                            updatedAt: new Date(),
+                            createdAt: new Date().toISOString(),
+                            updatedAt: new Date().toISOString(),
                             contractName: 'MCR-MN-0005-SNBC',
                             submitInfo: {
                                 __typename: 'UpdateInformation',
@@ -280,6 +280,8 @@ describe('CMSDashboard', () => {
                                 populationCovered: 'MEDICAID',
                                 submissionType: 'CONTRACT_ONLY',
                                 contractType: 'BASE',
+                                contractDateStart: '2024-01-01',
+                                contractDateEnd: '2025-01-01',
                                 managedCareEntities: ['MCO'],
                             },
                         },
@@ -390,13 +392,13 @@ describe('CMSDashboard', () => {
                     const mockMN = mockMNState() // this is the state used in apolloMocks
                     const unlocked = mockUnlockedContractStripped({
                         id: 'test-state-edit-in-progress-unlocked',
-                        lastUpdatedForDisplay: new Date('2100-01-22'),
+                        lastUpdatedForDisplay: '2100-01-22T00:00:00.000Z',
                         latestSubmittedRevision: {
                             __typename: 'ContractRevisionStripped',
                             id: 'test-rev-unlocked',
                             contractID: 'test-state-edit-in-progress-unlocked',
-                            createdAt: new Date('2024-01-15'),
-                            updatedAt: new Date('2022-01-15'),
+                            createdAt: '2024-01-15T00:00:00.000Z',
+                            updatedAt: '2022-01-15T00:00:00.000Z',
                             contractName: 'MCR-MN-0001-MSC+-PMAP-SNBC',
                             submitInfo: {
                                 __typename: 'UpdateInformation',
@@ -412,7 +414,7 @@ describe('CMSDashboard', () => {
                             },
                             unlockInfo: {
                                 __typename: 'UpdateInformation',
-                                updatedAt: new Date('2100-01-22'),
+                                updatedAt: '2100-01-22T00:00:00.000Z',
                                 updatedBy: {
                                     __typename: 'UpdatedBy',
                                     email: 'cms@example.com',
@@ -432,6 +434,8 @@ describe('CMSDashboard', () => {
                                 populationCovered: 'MEDICAID',
                                 submissionType: 'CONTRACT_AND_RATES',
                                 contractType: 'BASE',
+                                contractDateStart: '2024-01-01',
+                                contractDateEnd: '2025-01-01',
                                 managedCareEntities: ['MCO'],
                             },
                         },

@@ -96,6 +96,9 @@ describe('FieldCharacterCount component', () => {
         expect(screen.getByTestId('characterCountMessage')).toHaveTextContent(
             '1500 characters allowed'
         )
+        expect(
+            screen.getByRole('textbox', { name: 'default label' })
+        ).toHaveAccessibleDescription('You can enter up to 1500 characters')
     })
 
     it('shows over-limit warning when character count exceeds 1500', async () => {
@@ -117,6 +120,7 @@ describe('FieldCharacterCount component', () => {
         expect(screen.getByTestId('characterCountMessage')).toHaveClass(
             'usa-character-count__status--invalid'
         )
+        expect(textarea).toHaveClass('usa-input--error')
     })
 
     it('shows accurate count of characters remaining', async () => {

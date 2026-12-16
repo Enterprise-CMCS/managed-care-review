@@ -1,20 +1,15 @@
 import React from 'react'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { featureFlags } from '@mc-review/common-code'
-import { formatRateNameDate } from '@mc-review/dates'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 import {
     getVisibleLatestContractFormData,
     getVisibleLatestRateRevisions,
+    ilosExternalRateDisplayName,
 } from '@mc-review/submissions'
-import {
-    Contract,
-    IlosExternalRate,
-    UnlockedContract,
-} from '../../../gen/gqlClient'
+import { Contract, UnlockedContract } from '../../../gen/gqlClient'
 import { useAuth } from '../../../contexts/AuthContext'
 import { DataDetail, DataDetailMissingField } from '../../DataDetail'
-import { MultiColumnGrid } from '../../MultiColumnGrid'
 import { SectionCard } from '../../SectionCard'
 import { SectionHeader } from '../../SectionHeader'
 import { NavLinkWithLogging } from '../../TealiumLogging'
@@ -28,22 +23,43 @@ export type ILOSAssociatedRatesSummarySectionProps = {
     explainMissingData?: boolean
 }
 
-// External rates have no rate certification name in MC-Review, so the title is
-// built from the state and rating period, e.g. MCR-MI-20230701-20240630-EXTERNAL.
-// It leaves out CERTIFICATION or AMENDMENT because the state is not asked which
-// one an external rate is.
-const externalRateTitle = (
-    stateCode: string,
-    rate: IlosExternalRate
-): string =>
-    rate.rateDateStart && rate.rateDateEnd
-        ? `MCR-${stateCode}-${formatRateNameDate(rate.rateDateStart)}-${formatRateNameDate(rate.rateDateEnd)}-EXTERNAL`
-        : 'External rate certification'
+// One rate in the list: its name, then its rating period.
+// Linked rates and external rates look the same.
+const ILOSRateCard = ({
+    id,
+    testID,
+    name,
+    ratingPeriod,
+    ratingPeriodID,
+    explainMissingData,
+}: {
+    id: string
+    testID: string
+    name: React.ReactNode
+    ratingPeriod?: string
+    ratingPeriodID: string
+    explainMissingData?: boolean
+}): React.ReactElement => (
+    <SectionCard id={id} data-testid={testID}>
+        <div className={styles.rateNameContainer}>
+            <h3 className={styles.rateName}>{name}</h3>
+        </div>
+        <dl>
+            <DataDetail
+                id={ratingPeriodID}
+                label="Rating period"
+                explainMissingData={explainMissingData}
+                children={ratingPeriod}
+            />
+        </dl>
+    </SectionCard>
+)
 
 /**
  * Associated rate certifications section for ILOS.
- * A linked rate shows only its rate certification name, linked to its rate summary.
- * The rate's own details live on that page.
+ * Each rate shows only its name and rating period. A linked rate's name links
+ * to its rate summary, where the rest of its details live. An external rate,
+ * one kept outside MC-Review, is named by its rate control name.
  */
 export const ILOSAssociatedRatesSummarySection = ({
     contract,
@@ -85,49 +101,6 @@ export const ILOSAssociatedRatesSummarySection = ({
         (a, b) => a.position - b.position
     )
 
-    const externalRateCards =
-        externalRates.length > 0 ? (
-            <>
-                {externalRates.map((externalRate, index) => (
-                    <SectionCard
-                        id={`ilos-external-rate-${externalRate.id}`}
-                        key={externalRate.id}
-                        data-testid="ilos-external-rate"
-                    >
-                        <div className={styles.rateNameContainer}>
-                            <h3 className={styles.rateName}>
-                                {externalRateTitle(
-                                    contract.stateCode,
-                                    externalRate
-                                )}
-                            </h3>
-                        </div>
-                        <dl>
-                            <MultiColumnGrid columns={2}>
-                                <DataDetail
-                                    id={`rateControlName-${index}`}
-                                    label="Control name"
-                                    children={
-                                        externalRate.rateControlName ||
-                                        'Not provided'
-                                    }
-                                />
-                                <DataDetail
-                                    id={`externalRatingPeriod-${index}`}
-                                    label="Rating period"
-                                    explainMissingData={explainMissingData}
-                                    children={formatILOSRatingPeriod(
-                                        externalRate.rateDateStart,
-                                        externalRate.rateDateEnd
-                                    )}
-                                />
-                            </MultiColumnGrid>
-                        </dl>
-                    </SectionCard>
-                ))}
-            </>
-        ) : undefined
-
     const hasNoRates =
         linkedRateRevisions.length === 0 && externalRates.length === 0
     // Same wording and rule as the health plan rate details section
@@ -151,7 +124,6 @@ export const ILOSAssociatedRatesSummarySection = ({
                 header="Associated rate certifications"
                 editNavigateTo={editNavigateTo}
                 hideBorderTop
-                hideBorderBottom
                 headingLevel="h2"
             />
             {linkedRateRevisions.map((rateRevision) => {
@@ -159,28 +131,43 @@ export const ILOSAssociatedRatesSummarySection = ({
                     rateRevision.formData.rateCertificationName ??
                     'Rate certification'
                 return (
-                    <SectionCard
-                        id={`ilos-linked-rate-${rateRevision.rateID}`}
+                    <ILOSRateCard
                         key={rateRevision.id}
-                        data-testid="ilos-linked-rate"
-                    >
-                        <div className={styles.rateNameContainer}>
-                            <h3 className={styles.rateName}>
-                                {canOpenRateSummary ? (
-                                    <NavLinkWithLogging
-                                        to={`/rates/${rateRevision.rateID}`}
-                                    >
-                                        {rateName}
-                                    </NavLinkWithLogging>
-                                ) : (
-                                    rateName
-                                )}
-                            </h3>
-                        </div>
-                    </SectionCard>
+                        id={`ilos-linked-rate-${rateRevision.rateID}`}
+                        testID="ilos-linked-rate"
+                        name={
+                            canOpenRateSummary ? (
+                                <NavLinkWithLogging
+                                    to={`/rates/${rateRevision.rateID}`}
+                                >
+                                    {rateName}
+                                </NavLinkWithLogging>
+                            ) : (
+                                rateName
+                            )
+                        }
+                        ratingPeriodID={`linkedRatingPeriod-${rateRevision.rateID}`}
+                        ratingPeriod={formatILOSRatingPeriod(
+                            rateRevision.formData.rateDateStart,
+                            rateRevision.formData.rateDateEnd
+                        )}
+                    />
                 )
             })}
-            {externalRateCards}
+            {externalRates.map((externalRate) => (
+                <ILOSRateCard
+                    key={externalRate.id}
+                    id={`ilos-external-rate-${externalRate.id}`}
+                    testID="ilos-external-rate"
+                    name={ilosExternalRateDisplayName(externalRate)}
+                    ratingPeriodID={`externalRatingPeriod-${externalRate.id}`}
+                    ratingPeriod={formatILOSRatingPeriod(
+                        externalRate.rateDateStart,
+                        externalRate.rateDateEnd
+                    )}
+                    explainMissingData={explainMissingData}
+                />
+            ))}
             {showNoRatesMessage && (
                 <DataDetailMissingField requiredText={noRatesMessage()} />
             )}

@@ -55,7 +55,7 @@ export const ILOSActuarialReportSummarySection = ({
     return (
         <SectionCard id="ilosActuarialReport" className={styles.summarySection}>
             <SectionHeader
-                header="ILOS actuarial report"
+                header="ILOS Actuarial Report"
                 editNavigateTo={editNavigateTo}
                 hideBorderTop
                 headingLevel="h2"
@@ -80,13 +80,15 @@ export const ILOSActuarialReportSummarySection = ({
                 header="Uploaded documents"
                 headingLevel="h3"
                 hideBorderBottom
+                className={styles.ilosUploadedDocumentsHeader}
             />
             <UploadedDocumentsTable
                 documents={formData.ilosDocuments}
-                caption="ILOS actuarial report"
+                caption="ILOS Actuarial Report"
                 previousSubmissionDate={lastSubmittedAt}
                 isInitialSubmission={isInitialSubmission}
                 hideDynamicFeedback={isSubmitted || !isStateUser}
+                alignDateAddedRight
             />
         </SectionCard>
     )

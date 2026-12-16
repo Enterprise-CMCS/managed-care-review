@@ -3,6 +3,7 @@ import {
     contractRevisionSchema,
     rateRevisionSchema,
     eqroContractRevisionSchema,
+    ebContractRevisionSchema,
     ilosContractRevisionSchema,
     strippedContractRevisionSchema,
 } from './revisionTypes'
@@ -12,11 +13,13 @@ import {
     contractWithoutDraftRatesSchema,
     rateWithoutDraftContractsSchema,
     eqroContractDraftSchema,
+    ebContractDraftSchema,
     ilosContractDraftSchema,
 } from './baseContractRateTypes'
 import {
     submittableContractFormDataSchema,
     submittableEQROContractFormDataSchema,
+    submittableEBContractFormDataSchema,
     submittableILOSContractFormDataSchema,
     submittableRateFormDataSchema,
 } from './formDataTypes'
@@ -58,6 +61,13 @@ const ilosContractSchema = ilosContractDraftSchema.extend({
     draftRates: z.lazy(() => z.array(draftRateSchema).optional()),
 })
 
+const ebContractSchema = ebContractDraftSchema.extend({
+    withdrawnRates: z.lazy(() =>
+        z.array(rateWithoutDraftContractsSchema).optional()
+    ),
+    draftRates: z.lazy(() => z.array(draftRateSchema).optional()),
+})
+
 const unlockedContractSchema = contractSchema.extend({
     status: unlockedContractStatusSchema,
     // Since this is a contract in UNLOCKED status, there will be a draftRevision and draftRates
@@ -90,6 +100,12 @@ const submittableContractSchema = contractSchema.extend({
 const submittableEQROContractSchema = eqroContractSchema.extend({
     draftRevision: eqroContractRevisionSchema.extend({
         formData: submittableEQROContractFormDataSchema,
+    }),
+})
+
+const submittableEBContractSchema = ebContractSchema.extend({
+    draftRevision: ebContractRevisionSchema.extend({
+        formData: submittableEBContractFormDataSchema,
     }),
 })
 
@@ -148,6 +164,7 @@ export {
     contractSchema,
     strippedContractSchema,
     submittableEQROContractSchema,
+    submittableEBContractSchema,
     ilosContractSchema,
     submittableILOSContractSchema,
     contractSubmitters,

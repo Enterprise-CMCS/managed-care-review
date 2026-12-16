@@ -158,7 +158,7 @@ describe('ILOS submission type', () => {
         ).toBeInTheDocument()
         expect(
             screen.getByText(
-                'Submit your final ILOS cost percentage report (ILOS actuarial report).'
+                'Submit your final ILOS cost percentage report (ILOS Actuarial Report).'
             )
         ).toBeInTheDocument()
         expect(

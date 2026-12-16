@@ -38,8 +38,8 @@ const ilosDraft = (() => {
     }
     draft.draftRevision.formData = {
         ...draft.draftRevision.formData,
-        ilosRateDateStart: new Date('2023-07-01'),
-        ilosRateDateEnd: new Date('2024-06-30'),
+        ilosRateDateStart: '2023-07-01',
+        ilosRateDateEnd: '2024-06-30',
         ilosDocuments: [
             {
                 __typename: 'GenericDocument',
@@ -49,7 +49,7 @@ const ilosDraft = (() => {
                 s3BucketName: 'bucketname',
                 s3Key: 'key/ilos-report.pdf',
                 sha256: 'fakesha',
-                dateAdded: new Date('2024-02-17'),
+                dateAdded: '2024-02-17T00:00:00.000Z',
                 downloadURL: 'https://fakes3.com/key/ilos-report.pdf',
             },
         ],
@@ -207,7 +207,7 @@ describe('ILOSActuarialReport', () => {
         expect(
             await screen.findByRole('heading', {
                 level: 2,
-                name: /Step\s*1\s*of 4\s*ILOS actuarial report/,
+                name: /Step\s*1\s*of 4\s*ILOS Actuarial Report/,
             })
         ).toBeInTheDocument()
         expect(

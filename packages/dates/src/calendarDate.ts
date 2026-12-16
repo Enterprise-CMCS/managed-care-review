@@ -1,5 +1,13 @@
 import { dayjs } from './dayjs'
 
+const isCalendarDate = (date: Date | string) =>
+    typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+
+// GraphQL Date represents a day, not an instant. Use UTC for parsing and
+// display so a calendar day never changes with the viewer's time zone.
+const parseCalendarDate = (date: Date | string) =>
+    isCalendarDate(date) ? dayjs.utc(date, 'YYYY-MM-DD', true) : dayjs(date)
+
 /**
  * We store calendar dates in UTC for consistency. This formats a date time into 'MM/DD/YYYY' based on timezone.
  * @param date date to be formatted
@@ -9,13 +17,15 @@ import { dayjs } from './dayjs'
  * only used for display and not saving. We have decided to show these types of dates in "America/Los_Angeles" in the app.
  */
 function formatCalendarDate(
-    date: Date | undefined | string,
+    date: Date | string | null | undefined,
     timeZone: 'UTC' | 'America/Los_Angeles'
 ): string {
-    if (!date || !dayjs(date).isValid()) {
-        return ''
-    }
-    return dayjs(date).tz(timeZone).format('MM/DD/YYYY')
+    if (!date) return ''
+    const parsed = parseCalendarDate(date)
+    if (!parsed.isValid()) return ''
+
+    const displayDate = isCalendarDate(date) ? parsed : parsed.tz(timeZone)
+    return displayDate.format('MM/DD/YYYY')
 }
 
 /**
@@ -24,7 +34,7 @@ function formatCalendarDate(
  * be only used for display and not saving. We have decided to show these types of dates in "America/Los_Angeles" in the app
  * @param date date to be formatted
  */
-function formatToPacificTime(date: Date | undefined | string): string {
+function formatToPacificTime(date: Date | string | null | undefined): string {
     if (!date || !dayjs(date).isValid()) {
         return ''
     }
@@ -34,11 +44,9 @@ function formatToPacificTime(date: Date | undefined | string): string {
     return `${formattedDate} PT`
 }
 
-function formatRateNameDate(date: Date | undefined): string {
-    if (!date) {
-        return ''
-    }
-    return dayjs(date).tz('UTC').format('YYYYMMDD')
+function formatRateNameDate(date: Date | string | null | undefined): string {
+    const parsed = date ? parseCalendarDate(date) : undefined
+    return parsed?.isValid() ? parsed.utc().format('YYYYMMDD') : ''
 }
 
 function formatUserInputDate(initialValue?: string): string | undefined {

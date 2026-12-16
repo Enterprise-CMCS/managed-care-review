@@ -8,6 +8,7 @@
 
 @forward 'mcrColors'; // Allows access to colors anywhere custom is imported
 
+@use 'sass:math';
 @use 'mcrColors' as *;
 @use 'uswdsImports.scss' as uswds;
 
@@ -174,6 +175,35 @@ $mcr-single-page-width: 40rem; // based on figma - however, 40rem is also media 
 
 .standaloneForm {
     @include standaloneFormPage;
+}
+
+// Resets the USWDS alert body defaults: flex column, min-height and child indent.
+@mixin alert-body-layout {
+    display: block;
+    min-height: 0;
+    @include uswds.u-maxw('desktop');
+    // Icon width plus the alert padding, less the icon's built-in whitespace.
+    $icon-whitespace: math.div(uswds.units(4), 6);
+    padding-left: uswds.units(4) + uswds.units(2.5) - $icon-whitespace;
+    padding-right: uswds.units(2);
+
+    @include uswds.at-media('desktop') {
+        padding-left: uswds.units(8);
+        padding-right: uswds.units(8);
+    }
+
+    > * {
+        margin-left: 0;
+    }
+
+    &::before {
+        left: uswds.units(1);
+        top: uswds.units(1.5);
+
+        @include uswds.at-media('desktop') {
+            left: uswds.units(3);
+        }
+    }
 }
 
 /* TYPOGRAPHY */

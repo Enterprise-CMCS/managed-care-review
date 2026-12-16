@@ -3,11 +3,10 @@ import { renderWithProviders } from '../../../testHelpers/jestHelpers'
 import { SubmissionSuccessBanner } from './SubmissionSuccessBanner'
 
 describe('SubmissionSuccessBanner', () => {
-    it('shows the ILOS message with a link to the submission summary', () => {
+    it('shows the ILOS message under the heading', () => {
         renderWithProviders(
             <SubmissionSuccessBanner
                 submissionName="MCR-MN-0005-PMAP"
-                submissionId="test-ilos-123"
                 contractType="ILOS"
             />
         )
@@ -19,33 +18,29 @@ describe('SubmissionSuccessBanner', () => {
         ).toBeInTheDocument()
         expect(
             screen.getByText(
-                'CMS received your ILOS actuarial report. There are no additional actions needed at this time.'
+                'CMS received your ILOS Actuarial Report. There are no additional actions needed at this time.'
             )
         ).toBeInTheDocument()
-        expect(
-            screen.getByRole('link', { name: 'View submission summary' })
-        ).toHaveAttribute('href', '/submissions/ilos/test-ilos-123')
+        expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })
 
-    it('leaves out the summary link when it is turned off', () => {
+    it('shows the health plan message only for health plan submissions', () => {
         renderWithProviders(
             <SubmissionSuccessBanner
                 submissionName="MCR-MN-0005-PMAP"
-                submissionId="test-ilos-123"
-                contractType="ILOS"
-                showSummaryLink={false}
+                contractType="HEALTH_PLAN"
             />
         )
 
         expect(
-            screen.getByText(/CMS received your ILOS actuarial report/)
+            screen.getByText(/ask your DMCO lead analyst to unlock/)
         ).toBeInTheDocument()
         expect(
-            screen.queryByRole('link', { name: 'View submission summary' })
+            screen.queryByText(/CMS received your ILOS Actuarial Report/)
         ).not.toBeInTheDocument()
     })
 
-    it('shows only the heading when there is no contract type', () => {
+    it('shows only the heading when there is no submission type', () => {
         renderWithProviders(
             <SubmissionSuccessBanner submissionName="MCR-MN-0005-PMAP" />
         )
@@ -55,6 +50,8 @@ describe('SubmissionSuccessBanner', () => {
                 name: /MCR-MN-0005-PMAP was sent to CMS$/,
             })
         ).toBeInTheDocument()
-        expect(screen.queryByRole('link')).not.toBeInTheDocument()
+        expect(
+            screen.getByTestId('submissionSuccessBanner')
+        ).not.toHaveTextContent(/CMS received|DMCO/)
     })
 })

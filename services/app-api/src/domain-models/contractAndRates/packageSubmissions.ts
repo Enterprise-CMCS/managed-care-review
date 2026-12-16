@@ -3,6 +3,7 @@ import {
     contractRevisionSchema,
     rateRevisionSchema,
     eqroContractRevisionSchema,
+    ebContractRevisionSchema,
     ilosContractRevisionSchema,
 } from './revisionTypes'
 import { updateInfoSchema } from './updateInfoType'
@@ -39,6 +40,15 @@ const eqroContractPackageSubmissionSchema = z.object({
 const eqroContractUndoUnlockPackageSchema = z.object({
     undoUnlockInfo: updateInfoSchema,
     draftContractRevisionSnapshot: eqroContractRevisionSchema,
+})
+
+const ebContractPackageSubmissionSchema = z.object({
+    submitInfo: updateInfoSchema,
+    submittedRevisions: z.array(
+        z.union([ebContractRevisionSchema, rateRevisionSchema])
+    ),
+    contractRevision: ebContractRevisionSchema,
+    rateRevisions: z.array(submittedRateRevisionSchema),
 })
 
 // ILOS submissions carry linked rates in rateRevisions like a health plan package.
@@ -119,6 +129,7 @@ export {
     ratePackageSubmissionSchema,
     rateUndoUnlockPackageSchema,
     eqroContractPackageSubmissionSchema,
+    ebContractPackageSubmissionSchema,
     ilosContractPackageSubmissionSchema,
     ilosContractUndoUnlockPackageSchema,
 }

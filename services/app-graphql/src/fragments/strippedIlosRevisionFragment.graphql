@@ -11,6 +11,7 @@ fragment strippedIlosRevisionFragment on ContractRevisionStripped {
     }
     contractName
     formData {
+        programIDs
         ilosRateDateStart
         ilosRateDateEnd
     }

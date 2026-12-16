@@ -13,6 +13,12 @@
         max-width: 100%;
         margin-bottom: 1rem;
     }
+
+    // The heading takes focus when the modal opens. It is not a tab stop, so
+    // it shows no focus ring, the same as USWDS does for the modal window.
+    [class*='usa-modal__heading']:focus {
+        outline: none;
+    }
 }
 
 .submitSuccessButton {

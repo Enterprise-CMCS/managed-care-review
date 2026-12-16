@@ -103,12 +103,12 @@ export const LinkRateSelect = ({
     const updatedRates = rates
         .sort(
             (a, b) =>
-                new Date(
-                    b.latestSubmittedRevision.submitInfo?.updatedAt
-                ).getTime() -
-                new Date(
-                    a.latestSubmittedRevision.submitInfo?.updatedAt
-                ).getTime()
+                Date.parse(
+                    b.latestSubmittedRevision.submitInfo?.updatedAt ?? ''
+                ) -
+                Date.parse(
+                    a.latestSubmittedRevision.submitInfo?.updatedAt ?? ''
+                )
         )
         .filter((rate) => rate.consolidatedStatus !== 'WITHDRAWN')
 

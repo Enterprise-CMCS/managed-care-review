@@ -1,5 +1,6 @@
 export {
     ContractTable,
+    ProgramTags,
     StatusTag,
     getConsolidatedContractStatusText,
     submissionURL,

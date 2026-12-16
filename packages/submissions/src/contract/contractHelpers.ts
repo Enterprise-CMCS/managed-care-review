@@ -200,6 +200,21 @@ function packageName(
     return `MCR-${stateCode.toUpperCase()}-${padNumber}-${formattedProgramNames}`
 }
 
+// Shown in place of the name of an ILOS external rate that has no rate control name
+const ILOS_MISSING_RATE_CONTROL_NAME = 'Email rate control name not provided'
+
+/**
+ * Names an ILOS external rate, a rate kept outside MC-Review, by its rate control name.
+ * Used wherever an external rate is listed: the summary pages and the submission emails.
+ * @param rate The external rate
+ * @returns The rate control name, or ILOS_MISSING_RATE_CONTROL_NAME when the state left it blank
+ */
+function ilosExternalRateDisplayName(rate: {
+    rateControlName?: string | null
+}): string {
+    return rate.rateControlName?.trim() || ILOS_MISSING_RATE_CONTROL_NAME
+}
+
 const findStatePrograms = (stateCode: string): ProgramArgType[] => {
     const programs = typedStatePrograms.states.find(
         (state) => state.code === stateCode
@@ -221,6 +236,8 @@ export {
     getIndexFromRevisionVersion,
     findStatePrograms,
     packageName,
+    ilosExternalRateDisplayName,
+    ILOS_MISSING_RATE_CONTROL_NAME,
     programNames,
     naturalSort,
 }

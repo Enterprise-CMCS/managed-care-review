@@ -22,7 +22,7 @@ const mockILOSContractFormData = (
 ): ContractFormDataType => ({
     programIDs: [defaultFloridaProgram().id],
     submissionType: 'CONTRACT_AND_RATES',
-    submissionDescription: 'An ILOS actuarial report',
+    submissionDescription: 'An ILOS Actuarial Report',
     contractType: 'BASE',
     stateContacts: [
         {

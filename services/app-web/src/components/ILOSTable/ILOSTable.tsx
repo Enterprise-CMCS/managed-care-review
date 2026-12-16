@@ -9,8 +9,8 @@ import { Table } from '@trussworks/react-uswds'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { featureFlags, stateNameToStateCode } from '@mc-review/common-code'
 import { formatCalendarDate } from '@mc-review/dates'
-import { ConsolidatedContractStatus, User } from '../../gen/gqlClient'
-import { StatusTag, submissionURL } from '../ContractTable'
+import { ConsolidatedContractStatus, Program, User } from '../../gen/gqlClient'
+import { ProgramTags, StatusTag, submissionURL } from '../ContractTable'
 import { NavLinkWithLogging } from '../TealiumLogging'
 import { RowCellElement } from '../Tables'
 import styles from '../ContractTable/ContractTable.module.scss'
@@ -19,9 +19,11 @@ export type ILOSSubmissionInDashboardType = {
     id: string
     name: string
     stateName: string
-    rateDateStart?: Date
-    rateDateEnd?: Date
+    programs: Pick<Program, 'id' | 'name'>[]
+    rateDateStart?: string
+    rateDateEnd?: string
     submittedAt?: string
+    updatedAt: Date
     status: ConsolidatedContractStatus
 }
 
@@ -37,11 +39,15 @@ const getColumnClassName = (columnId: string): string | undefined => {
         return styles.columnID
     }
 
-    if (
-        columnId === 'rateDateStart' ||
-        columnId === 'rateDateEnd' ||
-        columnId === 'submittedAt'
-    ) {
+    if (columnId === 'programs') {
+        return styles.programsColumn
+    }
+
+    if (columnId === 'rateDateStart' || columnId === 'rateDateEnd') {
+        return styles.ratingPeriodColumn
+    }
+
+    if (columnId === 'submittedAt' || columnId === 'updatedAt') {
         return styles.dateColumn
     }
 
@@ -99,6 +105,15 @@ export const ILOSTable = ({
                     dataTestID: 'ilos-submission-stateName',
                 },
             }),
+            columnHelper.accessor('programs', {
+                id: 'programs',
+                header: 'Program(s)',
+                cell: (info) => <ProgramTags programs={info.getValue()} />,
+                meta: {
+                    dataTestID: 'ilos-submission-programs',
+                },
+            }),
+            // Document Name column follows once the API returns ILOS document names.
             columnHelper.accessor('rateDateStart', {
                 id: 'rateDateStart',
                 header: 'Rating period start date',
@@ -123,7 +138,7 @@ export const ILOSTable = ({
             }),
             columnHelper.accessor('submittedAt', {
                 id: 'submittedAt',
-                header: 'Submitted on',
+                header: 'Submission date',
                 cell: (info) =>
                     info.getValue()
                         ? formatCalendarDate(
@@ -133,6 +148,15 @@ export const ILOSTable = ({
                         : '',
                 meta: {
                     dataTestID: 'ilos-submission-date',
+                },
+            }),
+            columnHelper.accessor('updatedAt', {
+                id: 'updatedAt',
+                header: 'Last updated',
+                cell: (info) =>
+                    formatCalendarDate(info.getValue(), 'America/Los_Angeles'),
+                meta: {
+                    dataTestID: 'ilos-submission-last-updated',
                 },
             }),
             columnHelper.accessor('status', {
@@ -152,8 +176,17 @@ export const ILOSTable = ({
         [eqroSubmissions, isNotStateUser]
     )
 
+    // Newest first, as on the All submissions tab. Sorts a copy so the caller's array is untouched.
+    const sortedTableData = React.useMemo(
+        () =>
+            [...tableData].sort(
+                (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
+            ),
+        [tableData]
+    )
+
     const reactTable = useReactTable({
-        data: tableData,
+        data: sortedTableData,
         columns: tableColumns,
         // Required by the shared table options type. This table has no filters.
         filterFns: {

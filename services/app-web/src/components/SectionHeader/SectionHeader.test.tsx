@@ -51,4 +51,15 @@ describe('SectionHeader', () => {
                 .closest('div')
         ).not.toHaveClass('summarySectionHeaderBorder')
     })
+
+    it('adds a class passed in to its own classes', () => {
+        renderWithProviders(
+            <SectionHeader header="Page 3" className="extraHeaderClass" />
+        )
+        const container = screen
+            .getByRole('heading', { name: 'Page 3' })
+            .closest('div')?.parentElement
+        expect(container).toHaveClass('extraHeaderClass')
+        expect(container?.className).toMatch(/summarySectionHeader/)
+    })
 })
