@@ -71,6 +71,11 @@
     white-space: nowrap;
 }
 
+// Wide enough for a two line rating period header
+.ratingPeriodColumn {
+    width: 9.5rem;
+}
+
 .statusColumn {
     min-width: 11.375rem;
 }

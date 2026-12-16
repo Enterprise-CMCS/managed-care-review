@@ -149,6 +149,12 @@ describe('RateReviewsTable', () => {
                 expect(
                     screen.getByText('You have no rate reviews yet')
                 ).toBeInTheDocument()
+                expect(
+                    screen.getByRole('heading', {
+                        level: 2,
+                        name: 'Rate reviews',
+                    })
+                ).toBeInTheDocument()
             })
             it('can filter table by submission state', async () => {
                 renderWithProviders(

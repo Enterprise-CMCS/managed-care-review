@@ -16,6 +16,7 @@ const draftILOS = () =>
         status: 'DRAFT',
         consolidatedStatus: 'DRAFT',
         initiallySubmittedAt: null,
+        lastUpdatedForDisplay: '2026-09-01T00:00:00.000Z',
         latestSubmittedRevision: null,
         draftRevision: {
             __typename: 'ContractRevisionStripped',
@@ -87,6 +88,10 @@ describe('ILOSDashboard', () => {
         expect(
             draftRow.getByTestId('ilos-submission-date')
         ).toBeEmptyDOMElement()
+        // Last updated at midnight UTC, which is the day before in Pacific time
+        expect(
+            draftRow.getByTestId('ilos-submission-last-updated')
+        ).toHaveTextContent('08/31/2026')
         expect(
             draftRow.getByTestId('ilos-submission-status')
         ).toHaveTextContent('Draft')
@@ -123,7 +128,10 @@ describe('ILOSDashboard', () => {
                         user: mockValidCMSUser(),
                     }),
                     indexIlosSubmissionsStrippedMockSuccess([
-                        mockILOSContractStripped({ id: 'test-ilos-submitted' }),
+                        mockILOSContractStripped({
+                            id: 'test-ilos-submitted',
+                            lastUpdatedForDisplay: '2024-02-01T18:00:00.000Z',
+                        }),
                     ]),
                 ],
             },
@@ -141,6 +149,9 @@ describe('ILOSDashboard', () => {
         expect(
             submittedRow.getByRole('link', { name: 'MCR-ILOS-MN-0005' })
         ).toHaveAttribute('href', '/submissions/ilos/test-ilos-submitted')
+        expect(
+            submittedRow.getByTestId('ilos-submission-last-updated')
+        ).toHaveTextContent('02/01/2024')
     })
 
     const failedIlosQueryMock = () => ({
