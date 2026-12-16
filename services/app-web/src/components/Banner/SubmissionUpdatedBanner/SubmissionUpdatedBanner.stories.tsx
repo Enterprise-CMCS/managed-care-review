@@ -19,7 +19,7 @@ export const SubmissionUpdatedBannerLongText = Template.bind({})
 SubmissionUpdatedBannerLongText.args = {
     loggedInUser: mockValidStateUser(),
     updateInfo: {
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
         updatedReason:
             'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur. Praesent porta condimentum imperdiet.',
         updatedBy: {
@@ -35,7 +35,7 @@ export const SubmissionUpdatedBannerShortText = Template.bind({})
 SubmissionUpdatedBannerShortText.args = {
     loggedInUser: mockValidStateUser(),
     updateInfo: {
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
         updatedReason:
             'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ut justo non nisl congue efficitur.',
         updatedBy: {

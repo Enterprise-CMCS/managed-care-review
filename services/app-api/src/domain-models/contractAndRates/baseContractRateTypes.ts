@@ -3,6 +3,7 @@ import {
     contractPackageSubmissionSchema,
     ratePackageSubmissionSchema,
     eqroContractPackageSubmissionSchema,
+    ebContractPackageSubmissionSchema,
     contractUndoUnlockPackageSchema,
     eqroContractUndoUnlockPackageSchema,
     rateUndoUnlockPackageSchema,
@@ -22,7 +23,10 @@ import {
 import { contractReviewActionSchema } from './contractReviewActionType'
 import { rateReviewActionSchema } from './rateReviewActionType'
 import { contractSubmissionTypeSchema } from './contractSubmissionType'
-import { eqroContractRevisionSchema } from './revisionTypes'
+import {
+    eqroContractRevisionSchema,
+    ebContractRevisionSchema,
+} from './revisionTypes'
 import {
     contractDataOverrideSchema,
     rateDataOverrideSchema,
@@ -77,6 +81,27 @@ const eqroContractDraftSchema = z.object({
     questions: indexContractQuestionsPayload.optional(),
 })
 
+// Undo unlock is out of scope for EB V1, so there is no undoUnlockPackages field.
+const ebContractDraftSchema = z.object({
+    id: z.uuid(),
+    createdAt: z.date(),
+    updatedAt: z.date(),
+    status: statusSchema,
+    reviewStatus: contractReviewStatusSchema,
+    consolidatedStatus: consolidatedContractStatusSchema,
+    stateCode: z.string(),
+    mccrsID: z.string().optional(),
+    stateNumber: z.number().min(1),
+    contractSubmissionType: z.literal('ENROLLMENT_BROKER'),
+    // If this contract is in a DRAFT or UNLOCKED status, there will be a draftRevision
+    draftRevision: ebContractRevisionSchema.optional(),
+    reviewStatusActions: z.array(contractReviewActionSchema).optional(),
+    // All revisions are submitted and in reverse chronological order
+    revisions: z.array(ebContractRevisionSchema),
+    packageSubmissions: z.array(ebContractPackageSubmissionSchema),
+    questions: indexContractQuestionsPayload.optional(),
+})
+
 type ContractReviewStatusType = z.infer<
     typeof contractWithoutDraftRatesSchema.shape.reviewStatus
 >
@@ -124,6 +149,7 @@ export {
     rateWithoutDraftContractsSchema,
     contractSubmissionTypeSchema,
     eqroContractDraftSchema,
+    ebContractDraftSchema,
 }
 
 export type {

@@ -30,7 +30,7 @@ const rateRevisionDataMock = (data?: Partial<RateRevision>): RateRevision => {
                 s3URL: 's3://bucket-name/zips/rates/key/rate-documents.zip',
                 sha256: 'sha123',
                 documentType: 'RATE_DOCUMENTS',
-                createdAt: new Date('01/15/2024'),
+                createdAt: '2024-01-15T00:00:00.000Z',
                 downloadUrl: s3DlUrl,
             },
         ],
@@ -55,7 +55,7 @@ const rateRevisionDataMock = (data?: Partial<RateRevision>): RateRevision => {
                     name: 'rate-document.pdf',
                     s3URL: 's3://bucketname/key/rate-document',
                     sha256: 'fakeSha',
-                    dateAdded: new Date(), // new document
+                    dateAdded: new Date().toISOString(), // new document
                     downloadURL: s3DlUrl,
                 },
             ],
@@ -66,7 +66,7 @@ const rateRevisionDataMock = (data?: Partial<RateRevision>): RateRevision => {
                     name: 'rate-supporting-document.pdf',
                     s3URL: 's3://bucketname/key/rate-supporting-document',
                     sha256: 'fakeSha',
-                    dateAdded: new Date('10/01/2023'), //existing document
+                    dateAdded: '2023-10-01T00:00:00.000Z', //existing document
                     downloadURL: s3DlUrl,
                 },
             ],
@@ -150,7 +150,7 @@ const draftRateDataMock = (
         reviewStatus: 'UNDER_REVIEW',
         consolidatedStatus: 'DRAFT',
         reviewStatusActions: [],
-        initiallySubmittedAt: new Date('2023-10-16'),
+        initiallySubmittedAt: '2023-10-16T00:00:00.000Z',
         draftRevision: {
             ...rateRevisionDataMock({ submitInfo: null, ...draftRevision }),
         },
@@ -218,7 +218,7 @@ const rateDataMock = (
         stateNumber: 10,
         state: mockMNState(),
         status: 'RESUBMITTED',
-        initiallySubmittedAt: new Date('2023-10-16'),
+        initiallySubmittedAt: '2023-10-16T00:00:00.000Z',
         draftRevision: null,
         parentContractID: 'foo-bar',
         id: rateID,
@@ -329,9 +329,9 @@ function submittedLinkedRatesScenarioMock(): {
         status: 'SUBMITTED',
         consolidatedStatus: 'SUBMITTED',
         reviewStatus: 'UNDER_REVIEW',
-        createdAt: new Date(2024, 1, 1),
-        updatedAt: new Date(),
-        lastUpdatedForDisplay: new Date(),
+        createdAt: '2024-02-01T00:00:00.000Z',
+        updatedAt: new Date().toISOString(),
+        lastUpdatedForDisplay: new Date().toISOString(),
         webURL: 'https://testmcreview.example/submission/c-01',
         id: 'c-01',
         stateCode: 'MN',
@@ -348,9 +348,9 @@ function submittedLinkedRatesScenarioMock(): {
         status: 'SUBMITTED',
         consolidatedStatus: 'SUBMITTED',
         reviewStatus: 'UNDER_REVIEW',
-        createdAt: new Date(2024, 1, 1),
-        updatedAt: new Date(),
-        lastUpdatedForDisplay: new Date(),
+        createdAt: '2024-02-01T00:00:00.000Z',
+        updatedAt: new Date().toISOString(),
+        lastUpdatedForDisplay: new Date().toISOString(),
         webURL: 'https://testmcreview.example/submission/c-02',
         id: 'c-02',
         stateCode: 'MN',
@@ -372,7 +372,7 @@ function submittedLinkedRatesScenarioMock(): {
         reviewStatus: 'UNDER_REVIEW',
         consolidatedStatus: 'RESUBMITTED',
         reviewStatusActions: [],
-        initiallySubmittedAt: new Date('2023-10-16'),
+        initiallySubmittedAt: '2023-10-16T00:00:00.000Z',
         webURL: 'https://testmcreview.example/rate/r-01',
         draftRevision: null,
         parentContractID: 'c-01',
@@ -399,8 +399,8 @@ function mockRateSubmittedWithQuestions(
         return {
             id: '1234',
             rateID: rateID,
-            createdAt: new Date('01/01/2023'),
-            updatedAt: new Date('01/01/2023'),
+            createdAt: '2023-01-01T00:00:00.000Z',
+            updatedAt: '2023-01-01T00:00:00.000Z',
             __typename: 'RateRevision',
             unlockInfo: null,
             submitInfo: {
@@ -426,7 +426,7 @@ function mockRateSubmittedWithQuestions(
                         s3URL: 's3://bucketname/key/rate',
                         sha256: 'fakesha',
                         name: 'rate',
-                        dateAdded: new Date('01/01/2023'),
+                        dateAdded: '2023-01-01T00:00:00.000Z',
                         downloadURL: s3DlUrl,
                     },
                 ],
@@ -437,7 +437,7 @@ function mockRateSubmittedWithQuestions(
                         s3URL: 's3://bucketname/key/rateSupporting1',
                         sha256: 'fakesha',
                         name: 'rate supporting 1',
-                        dateAdded: new Date('01/15/2023'),
+                        dateAdded: '2023-01-15T00:00:00.000Z',
                         downloadURL: s3DlUrl,
                     },
                     {
@@ -446,15 +446,19 @@ function mockRateSubmittedWithQuestions(
                         s3URL: 's3://bucketname/key/rateSupporting1',
                         sha256: 'fakesha',
                         name: 'rate supporting 2',
-                        dateAdded: new Date('01/15/2023'),
+                        dateAdded: '2023-01-15T00:00:00.000Z',
                         downloadURL: s3DlUrl,
                     },
                 ],
-                rateDateStart: new Date(),
-                rateDateEnd: new Date(),
-                rateDateCertified: new Date(),
-                amendmentEffectiveDateStart: new Date(),
-                amendmentEffectiveDateEnd: new Date(),
+                rateDateStart: new Date().toISOString().slice(0, 10),
+                rateDateEnd: new Date().toISOString().slice(0, 10),
+                rateDateCertified: new Date().toISOString().slice(0, 10),
+                amendmentEffectiveDateStart: new Date()
+                    .toISOString()
+                    .slice(0, 10),
+                amendmentEffectiveDateEnd: new Date()
+                    .toISOString()
+                    .slice(0, 10),
                 rateProgramIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
                 consolidatedRateProgramIDs: [
                     'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
@@ -499,8 +503,8 @@ function mockRateSubmittedWithQuestions(
         reviewStatus: 'UNDER_REVIEW',
         consolidatedStatus: 'SUBMITTED',
         reviewStatusActions: [],
-        createdAt: rate.createdAt ?? new Date(),
-        updatedAt: rate.updatedAt ?? new Date(),
+        createdAt: rate.createdAt ?? new Date().toISOString(),
+        updatedAt: rate.updatedAt ?? new Date().toISOString(),
         webURL: `https://testmcreview.example/rate/${rateID}`,
         stateCode: rate.stateCode ?? 'MN',
         state: rate.state ?? mockMNState(),
@@ -530,12 +534,12 @@ function mockRateSubmittedWithQuestions(
                     {
                         __typename: 'ContractRevision',
                         contractName: 'MCR-MN-0005-SNBC',
-                        createdAt: new Date('01/01/2024'),
+                        createdAt: '2024-01-01T00:00:00.000Z',
                         updatedAt: '2024-12-18T16:54:39.173Z',
                         id: '123',
                         contractID: 'test-abc-123',
                         submitInfo: {
-                            updatedAt: new Date(),
+                            updatedAt: new Date().toISOString(),
                             updatedBy: {
                                 email: 'example@state.com',
                                 role: 'STATE_USER',
@@ -561,7 +565,7 @@ function mockRateSubmittedWithQuestions(
                                     s3URL: 's3://bucketname/key/contractsupporting1',
                                     sha256: 'fakesha',
                                     name: 'contractSupporting1',
-                                    dateAdded: new Date('01/15/2024'),
+                                    dateAdded: '2024-01-15T00:00:00.000Z',
                                     downloadURL: s3DlUrl,
                                 },
                                 {
@@ -570,7 +574,7 @@ function mockRateSubmittedWithQuestions(
                                     s3URL: 's3://bucketname/key/contractSupporting2',
                                     sha256: 'fakesha',
                                     name: 'contractSupporting2',
-                                    dateAdded: new Date('01/13/2024'),
+                                    dateAdded: '2024-01-13T00:00:00.000Z',
                                     downloadURL: s3DlUrl,
                                 },
                             ],
@@ -584,12 +588,16 @@ function mockRateSubmittedWithQuestions(
                                     s3URL: 's3://bucketname/key/contract',
                                     sha256: 'fakesha',
                                     name: 'contract',
-                                    dateAdded: new Date('01/01/2024'),
+                                    dateAdded: '2024-01-01T00:00:00.000Z',
                                     downloadURL: s3DlUrl,
                                 },
                             ],
-                            contractDateStart: new Date(),
-                            contractDateEnd: new Date(),
+                            contractDateStart: new Date()
+                                .toISOString()
+                                .slice(0, 10),
+                            contractDateEnd: new Date()
+                                .toISOString()
+                                .slice(0, 10),
                             managedCareEntities: ['MCO'],
                             federalAuthorities: ['STATE_PLAN'],
                             inLieuServicesAndSettings: true,
@@ -630,7 +638,7 @@ function mockRateSubmittedWithQuestions(
                             __typename: 'RateQuestion' as const,
                             id: 'dmco-question-2-id',
                             rateID,
-                            createdAt: new Date('2022-12-18'),
+                            createdAt: '2022-12-18T00:00:00.000Z',
                             addedBy: mockValidCMSUser() as CmsUser,
                             documents: [
                                 {
@@ -654,7 +662,7 @@ function mockRateSubmittedWithQuestions(
                                     id: 'response-to-dmco-2-id',
                                     questionID: 'dmco-question-2-id',
                                     addedBy: mockValidUser() as StateUser,
-                                    createdAt: new Date('2022-12-20'),
+                                    createdAt: '2022-12-20T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-dmco-2-document-1',
@@ -673,7 +681,7 @@ function mockRateSubmittedWithQuestions(
                             __typename: 'RateQuestion',
                             id: 'dmco-question-1-id',
                             rateID,
-                            createdAt: new Date('2022-12-15'),
+                            createdAt: '2022-12-15T00:00:00.000Z',
                             addedBy: mockValidCMSUser() as CmsUser,
                             documents: [
                                 {
@@ -700,7 +708,7 @@ function mockRateSubmittedWithQuestions(
                             __typename: 'RateQuestion' as const,
                             id: 'dmcp-question-1-id',
                             rateID,
-                            createdAt: new Date('2022-12-15'),
+                            createdAt: '2022-12-15T00:00:00.000Z',
                             addedBy: mockValidCMSUser({
                                 divisionAssignment: 'DMCP',
                             }) as CmsUser,
@@ -720,7 +728,7 @@ function mockRateSubmittedWithQuestions(
                                     id: 'response-to-dmcp-1-id',
                                     questionID: 'dmcp-question-1-id',
                                     addedBy: mockValidUser() as StateUser,
-                                    createdAt: new Date('2022-12-16'),
+                                    createdAt: '2022-12-16T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-dmcp-1-document-1',
@@ -745,7 +753,7 @@ function mockRateSubmittedWithQuestions(
                             __typename: 'RateQuestion' as const,
                             id: 'oact-question-2-id',
                             rateID,
-                            createdAt: new Date('2022-12-17'),
+                            createdAt: '2022-12-17T00:00:00.000Z',
                             addedBy: mockValidCMSUser({
                                 divisionAssignment: 'OACT',
                             }) as CmsUser,
@@ -765,7 +773,7 @@ function mockRateSubmittedWithQuestions(
                                     id: 'response-to-oact-2-id',
                                     questionID: 'oact-question-2-id',
                                     addedBy: mockValidUser() as StateUser,
-                                    createdAt: new Date('2022-12-16'),
+                                    createdAt: '2022-12-16T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-oact-2-document-1',
@@ -784,7 +792,7 @@ function mockRateSubmittedWithQuestions(
                             __typename: 'RateQuestion' as const,
                             id: 'oact-question-1-id',
                             rateID,
-                            createdAt: new Date('2022-12-16'),
+                            createdAt: '2022-12-16T00:00:00.000Z',
                             addedBy: mockValidCMSUser({
                                 divisionAssignment: 'OACT',
                             }) as CmsUser,
@@ -805,7 +813,7 @@ function mockRateSubmittedWithQuestions(
                                     id: 'response-to-oact-1-id',
                                     questionID: 'oact-question-1-id',
                                     addedBy: mockValidUser() as StateUser,
-                                    createdAt: new Date('2022-12-16'),
+                                    createdAt: '2022-12-16T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-oact-1-document-1',

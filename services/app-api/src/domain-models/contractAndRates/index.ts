@@ -107,4 +107,5 @@ export type {
 export {
     validateContractDraftRevisionInput,
     validateEQROContractDraftRevisionInput,
+    validateEBContractDraftRevisionInput,
 } from './dataValidatorHelpers'

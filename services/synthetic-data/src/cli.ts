@@ -18,6 +18,8 @@ import { runContractSmokeScenario } from './scenarios/contractSmoke'
 import { runContractLinkedRateScenario } from './scenarios/contractLinkedRate'
 import { runContractUnlockAddRateScenario } from './scenarios/contractUnlockAddRate'
 import { runContractUnlockResubmitScenario } from './scenarios/contractUnlockResubmit'
+import { runEnrollmentBrokerScenario } from './scenarios/enrollmentBroker'
+import type { EnrollmentBrokerVariant } from './builders/enrollmentBroker'
 
 type AuthenticatedClients = {
     graphql: GraphQLClient
@@ -182,7 +184,35 @@ const usage = [
     'pnpm cli seed-contract-linked-rate --seed <seed>',
     'pnpm cli seed-contract-unlock-add-rate --seed <seed>',
     'pnpm cli seed-contract-unlock-resubmit --seed <seed>',
+    'pnpm cli seed-enrollment-broker-base --seed <seed>',
+    'pnpm cli seed-enrollment-broker-amendment-resubmit --seed <seed>',
 ].join(' | ')
+
+async function runSeedEnrollmentBroker(
+    seed: string,
+    variant: EnrollmentBrokerVariant,
+    operation: string
+): Promise<void> {
+    const environment = loadEnvironment()
+    const logger = new Logger({
+        base: { environment: environment.stage, operation },
+    })
+    const { graphql: stateGraphql, uploads } = await createAuthenticatedClients(
+        environment,
+        'state'
+    )
+    const common = { stateGraphql, uploads, logger, seed }
+
+    if (variant === 'base') {
+        await runEnrollmentBrokerScenario({ ...common, variant })
+    } else {
+        const { graphql: cmsGraphql } = await createAuthenticatedClients(
+            environment,
+            'cms'
+        )
+        await runEnrollmentBrokerScenario({ ...common, variant, cmsGraphql })
+    }
+}
 
 export async function runSeedContractUnlockResubmit(
     seed: string
@@ -272,6 +302,17 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
     if (command === 'seed-contract-unlock-resubmit') {
         const { seed } = parseScenarioSeedInput(rest)
         await runSeedContractUnlockResubmit(seed)
+        return
+    }
+
+    if (
+        command === 'seed-enrollment-broker-base' ||
+        command === 'seed-enrollment-broker-amendment-resubmit'
+    ) {
+        const { seed } = parseScenarioSeedInput(rest)
+        const variant =
+            command === 'seed-enrollment-broker-base' ? 'base' : 'amendment'
+        await runSeedEnrollmentBroker(seed, variant, command)
         return
     }
 

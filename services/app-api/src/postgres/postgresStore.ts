@@ -113,6 +113,7 @@ import {
     findAllDocuments,
     findDocumentById,
 } from './documents'
+import type { DocumentWithOwner } from './documents/findDocumentById'
 import type { WithdrawRateArgsType } from './contractAndRates/withdrawRate'
 import { withdrawRate } from './contractAndRates/withdrawRate'
 import { findEmailSettings } from './settings/findEmailSettings'
@@ -142,7 +143,7 @@ import type {
 } from './contractAndRates/withdrawContract'
 import { withdrawContract } from './contractAndRates/withdrawContract'
 import { findRateRelatedContracts } from './contractAndRates/findRateRelatedContracts'
-import type { RelatedContractStripped, SharedDocument } from '../gen/gqlServer'
+import type { RelatedContractStripped } from '../gen/gqlServer'
 import {
     undoWithdrawContract,
     type UndoWithdrawContractArgsType,
@@ -360,7 +361,7 @@ type Store = {
     findDocumentById: (
         docID: string,
         docType?: DocumentTypes
-    ) => Promise<SharedDocument | Error>
+    ) => Promise<DocumentWithOwner | Error>
     createDocumentZipPackage: (
         args: CreateDocumentZipPackageArgsType
     ) => Promise<DocumentZipPackage | Error>

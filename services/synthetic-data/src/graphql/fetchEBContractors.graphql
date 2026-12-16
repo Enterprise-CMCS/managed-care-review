@@ -1,0 +1,9 @@
+query SyntheticFetchEBContractors {
+    fetchEBContractors(input: { includeDeprecated: false }) {
+        edges {
+            node {
+                id
+            }
+        }
+    }
+}

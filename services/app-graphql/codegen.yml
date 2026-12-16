@@ -42,6 +42,10 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      # Client inputs and results use the serialized GraphQL date formats.
+      scalars: &clientDateScalars
+        Date: string
+        DateTime: string
   ../../packages/common-code/src/gen/gqlClient.tsx:
     documents:
       - src/fragments/*.graphql
@@ -53,6 +57,7 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      scalars: *clientDateScalars
   ../../packages/helpers/src/gen/gqlClient.tsx:
     documents:
       - src/fragments/*.graphql
@@ -64,6 +69,7 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      scalars: *clientDateScalars
   ../../packages/constants/src/gen/gqlClient.tsx:
     documents:
       - src/fragments/*.graphql
@@ -75,6 +81,7 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      scalars: *clientDateScalars
   ../../packages/submissions/src/gen/gqlClient.tsx:
     documents:
       - src/fragments/*.graphql
@@ -86,6 +93,7 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      scalars: *clientDateScalars
   ../cypress/gen/gqlClient.ts:
     documents:
       - src/fragments/*.graphql
@@ -97,6 +105,7 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      scalars: *clientDateScalars
   ../synthetic-data/src/gen/gqlClient.ts:
     documents:
       - ../synthetic-data/src/graphql/*.graphql
@@ -106,6 +115,7 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      scalars: *clientDateScalars
   ../../packages/mocks/src/gen/gqlClient.tsx:
     documents:
       - src/fragments/*.graphql
@@ -117,6 +127,7 @@ generates:
       - 'typed-document-node'
     config:
       enumsAsTypes: true
+      scalars: *clientDateScalars
   # ./src/common-code/graphql/generated/graphql.schema.json:
   #   plugins:
   #     - 'introspection'

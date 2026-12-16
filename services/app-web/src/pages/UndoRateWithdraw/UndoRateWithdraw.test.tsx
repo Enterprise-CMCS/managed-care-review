@@ -35,7 +35,7 @@ describe('UndoRateWithdraw', () => {
                     actionType: 'WITHDRAW',
                     rateID: 'test-abc-123',
                     updatedReason: 'a valid note',
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     updatedBy: {
                         __typename: 'UpdatedBy',
                         email: 'cmsapprover@example.com',
@@ -57,7 +57,7 @@ describe('UndoRateWithdraw', () => {
                     actionType: 'UNDER_REVIEW',
                     rateID: rate.id,
                     updatedReason: 'Undo withdraw rate',
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     updatedBy: {
                         __typename: 'UpdatedBy',
                         email: 'cmsapprover@example.com',
@@ -71,7 +71,7 @@ describe('UndoRateWithdraw', () => {
                     actionType: 'WITHDRAW',
                     rateID: rate.id,
                     updatedReason: 'a valid note',
-                    updatedAt: new Date(),
+                    updatedAt: new Date().toISOString(),
                     updatedBy: {
                         __typename: 'UpdatedBy',
                         email: 'cmsapprover@example.com',

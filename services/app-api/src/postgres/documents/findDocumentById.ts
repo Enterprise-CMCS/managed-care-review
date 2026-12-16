@@ -1,5 +1,6 @@
 import type { ExtendedPrismaClient } from '../prismaClient'
-import { NotFoundError } from '..'
+import { NotFoundError } from '../postgresErrors'
+import { isDeleted } from '../questionResponse/questionHelpers'
 import {
     findOverrideDocumentById,
     type OverrideDocumentType,
@@ -9,216 +10,224 @@ import type {
     SharedDocument,
 } from '../../domain-models/DocumentType'
 
-const overrideDocumentTypes: OverrideDocumentType[] = [
-    'CONTRACT_DOC',
-    'CONTRACT_SUPPORTING_DOC',
-    'RATE_DOC',
-    'RATE_SUPPORTING_DOC',
-]
-
-async function findBaseDocumentById(
-    client: ExtendedPrismaClient,
-    docID: string
-): Promise<SharedDocument | undefined> {
-    const [
-        contractDoc,
-        contractSupportingDoc,
-        rateDoc,
-        rateSupportingDoc,
-        contractQuestionDoc,
-        contractQuestionResponseDoc,
-        rateQuestionDoc,
-        rateQuestionResponseDoc,
-    ] = await Promise.all([
-        client.contractDocument.findUnique({ where: { id: docID } }),
-        client.contractSupportingDocument.findUnique({ where: { id: docID } }),
-        client.rateDocument.findUnique({ where: { id: docID } }),
-        client.rateSupportingDocument.findUnique({ where: { id: docID } }),
-        client.contractQuestionDocument.findUnique({ where: { id: docID } }),
-        client.contractQuestionResponseDocument.findUnique({
-            where: { id: docID },
-        }),
-        client.rateQuestionDocument.findUnique({ where: { id: docID } }),
-        client.rateQuestionResponseDocument.findUnique({
-            where: { id: docID },
-        }),
-    ])
-
-    return (
-        contractDoc ??
-        contractSupportingDoc ??
-        rateDoc ??
-        rateSupportingDoc ??
-        contractQuestionDoc ??
-        contractQuestionResponseDoc ??
-        rateQuestionDoc ??
-        rateQuestionResponseDoc ??
-        undefined
-    )
+export type DocumentWithOwner = SharedDocument & {
+    type: DocumentTypes
+    ownerStateCode: string
 }
 
-async function validateAndFindOverrideDoc(
-    client: ExtendedPrismaClient,
-    docID: string,
-    notFoundMessage: string,
-    docType?: DocumentTypes
-): Promise<SharedDocument | Error> {
-    if (overrideDocumentTypes.includes(docType as OverrideDocumentType)) {
-        const overrideDocumentType = docType as OverrideDocumentType
-        const overrideDoc = await findOverrideDocumentById(
-            client,
-            docID,
-            overrideDocumentType
-        )
-        if (overrideDoc instanceof Error) {
-            return overrideDoc
-        }
-        if (overrideDoc) {
-            return overrideDoc
-        }
-    }
+const isOverrideDocumentType = (
+    docType: DocumentTypes
+): docType is OverrideDocumentType =>
+    docType === 'CONTRACT_DOC' ||
+    docType === 'CONTRACT_SUPPORTING_DOC' ||
+    docType === 'RATE_DOC' ||
+    docType === 'RATE_SUPPORTING_DOC'
 
-    return new NotFoundError(notFoundMessage)
-}
+const owner = { select: { stateCode: true } } as const
+// Only submitted revisions are eligible. Initial drafts, active unlocked
+// revisions, and discarded unlocked revisions all have no submitInfoID.
+const contractRevision = {
+    select: { submitInfoID: true, contract: owner },
+} as const
+const rateRevision = {
+    select: { submitInfoID: true, rate: owner },
+} as const
+
+// Match the parent Q&A reads: visibility depends on the latest action at each level.
+const actions = {
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    select: { action: true },
+} as const
+const contractQuestion = { select: { actions, contract: owner } }
+const rateQuestion = { select: { actions, rate: owner } }
 
 export async function findDocumentById(
     client: ExtendedPrismaClient,
     docID: string,
     docType?: DocumentTypes
-): Promise<SharedDocument | Error> {
+): Promise<DocumentWithOwner | Error> {
+    const description = docType
+        ? docType.toLowerCase().replaceAll('_', ' ').replace(/doc$/, 'document')
+        : 'document'
+    const notFound = new NotFoundError(
+        `PRISMA ERROR: Cannot find ${description} with id: ${docID}`
+    )
+    const where = { id: docID }
+
+    const withOwner = (
+        document: SharedDocument,
+        type: DocumentTypes,
+        ownerStateCode: string | undefined
+    ): DocumentWithOwner => {
+        if (!ownerStateCode) throw notFound
+        const { id, name, s3URL, sha256, s3BucketName, s3Key } = document
+        return {
+            id,
+            name,
+            s3URL,
+            sha256,
+            s3BucketName,
+            s3Key,
+            type,
+            ownerStateCode,
+        }
+    }
+
+    const baseLookups = {
+        CONTRACT_DOC: async () => {
+            const doc = await client.contractDocument.findUnique({
+                where,
+                include: { contractRevision },
+            })
+            if (!doc) return
+            if (!doc.contractRevision.submitInfoID) throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_DOC',
+                doc.contractRevision.contract.stateCode
+            )
+        },
+        CONTRACT_SUPPORTING_DOC: async () => {
+            const doc = await client.contractSupportingDocument.findUnique({
+                where,
+                include: { contractRevision },
+            })
+            if (!doc) return
+            if (!doc.contractRevision.submitInfoID) throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_SUPPORTING_DOC',
+                doc.contractRevision.contract.stateCode
+            )
+        },
+        RATE_DOC: async () => {
+            const doc = await client.rateDocument.findUnique({
+                where,
+                include: { rateRevision },
+            })
+            if (!doc) return
+            if (!doc.rateRevision.submitInfoID) throw notFound
+            return withOwner(doc, 'RATE_DOC', doc.rateRevision.rate.stateCode)
+        },
+        RATE_SUPPORTING_DOC: async () => {
+            const doc = await client.rateSupportingDocument.findUnique({
+                where,
+                include: { rateRevision },
+            })
+            if (!doc) return
+            if (!doc.rateRevision.submitInfoID) throw notFound
+            return withOwner(
+                doc,
+                'RATE_SUPPORTING_DOC',
+                doc.rateRevision.rate.stateCode
+            )
+        },
+        CONTRACT_QUESTION_DOC: async () => {
+            const doc = await client.contractQuestionDocument.findUnique({
+                where,
+                include: { actions, question: contractQuestion },
+            })
+            if (!doc) return
+            if (isDeleted(doc) || isDeleted(doc.question)) throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_QUESTION_DOC',
+                doc.question.contract.stateCode
+            )
+        },
+        CONTRACT_QUESTION_RESPONSE_DOC: async () => {
+            const doc =
+                await client.contractQuestionResponseDocument.findUnique({
+                    where,
+                    include: {
+                        actions,
+                        response: {
+                            select: { actions, question: contractQuestion },
+                        },
+                    },
+                })
+            if (!doc) return
+            if (
+                isDeleted(doc) ||
+                isDeleted(doc.response) ||
+                isDeleted(doc.response.question)
+            )
+                throw notFound
+            return withOwner(
+                doc,
+                'CONTRACT_QUESTION_RESPONSE_DOC',
+                doc.response.question.contract.stateCode
+            )
+        },
+        RATE_QUESTION_DOC: async () => {
+            const doc = await client.rateQuestionDocument.findUnique({
+                where,
+                include: { actions, question: rateQuestion },
+            })
+            if (!doc) return
+            if (isDeleted(doc) || isDeleted(doc.question)) throw notFound
+            return withOwner(
+                doc,
+                'RATE_QUESTION_DOC',
+                doc.question.rate.stateCode
+            )
+        },
+        RATE_QUESTION_RESPONSE_DOC: async () => {
+            const doc = await client.rateQuestionResponseDocument.findUnique({
+                where,
+                include: {
+                    actions,
+                    response: { select: { actions, question: rateQuestion } },
+                },
+            })
+            if (!doc) return
+            if (
+                isDeleted(doc) ||
+                isDeleted(doc.response) ||
+                isDeleted(doc.response.question)
+            )
+                throw notFound
+            return withOwner(
+                doc,
+                'RATE_QUESTION_RESPONSE_DOC',
+                doc.response.question.rate.stateCode
+            )
+        },
+    } satisfies Record<
+        DocumentTypes,
+        () => Promise<DocumentWithOwner | undefined>
+    >
+
     try {
         if (docType) {
-            switch (docType) {
-                case 'CONTRACT_DOC':
-                    const contractDoc =
-                        await client.contractDocument.findUnique({
-                            where: {
-                                id: docID,
-                            },
-                        })
-                    if (!contractDoc) {
-                        const err = `PRISMA ERROR: Cannot find contract document with id: ${docID}`
-                        return validateAndFindOverrideDoc(
-                            client,
-                            docID,
-                            err,
-                            docType
-                        )
-                    }
-                    return contractDoc
-                case 'CONTRACT_SUPPORTING_DOC':
-                    const contractSupportingDoc =
-                        await client.contractSupportingDocument.findUnique({
-                            where: {
-                                id: docID,
-                            },
-                        })
-                    if (!contractSupportingDoc) {
-                        const err = `PRISMA ERROR: Cannot find contract supporting document with id: ${docID}`
-                        return validateAndFindOverrideDoc(
-                            client,
-                            docID,
-                            err,
-                            docType
-                        )
-                    }
-                    return contractSupportingDoc
-                case 'RATE_DOC':
-                    const rateDoc = await client.rateDocument.findUnique({
-                        where: {
-                            id: docID,
-                        },
-                    })
-                    if (!rateDoc) {
-                        const err = `PRISMA ERROR: Cannot find rate document with id: ${docID}`
-                        return validateAndFindOverrideDoc(
-                            client,
-                            docID,
-                            err,
-                            docType
-                        )
-                    }
-                    return rateDoc
-                case 'RATE_SUPPORTING_DOC':
-                    const rateSupportingDoc =
-                        await client.rateSupportingDocument.findUnique({
-                            where: {
-                                id: docID,
-                            },
-                        })
-                    if (!rateSupportingDoc) {
-                        const err = `PRISMA ERROR: Cannot find rate supporting document with id: ${docID}`
-                        return validateAndFindOverrideDoc(
-                            client,
-                            docID,
-                            err,
-                            docType
-                        )
-                    }
-                    return rateSupportingDoc
-                case 'CONTRACT_QUESTION_DOC':
-                    const contractQuestionDoc =
-                        await client.contractQuestionDocument.findUnique({
-                            where: {
-                                id: docID,
-                            },
-                        })
-                    if (!contractQuestionDoc) {
-                        const err = `PRISMA ERROR: Cannot find contract question document with id: ${docID}`
-                        return new NotFoundError(err)
-                    }
-                    return contractQuestionDoc
-                case 'CONTRACT_QUESTION_RESPONSE_DOC':
-                    const contractQuestionResponseDoc =
-                        await client.contractQuestionResponseDocument.findUnique(
-                            {
-                                where: {
-                                    id: docID,
-                                },
-                            }
-                        )
-                    if (!contractQuestionResponseDoc) {
-                        const err = `PRISMA ERROR: Cannot find contract question response document with id: ${docID}`
-                        return new NotFoundError(err)
-                    }
-                    return contractQuestionResponseDoc
-                case 'RATE_QUESTION_DOC':
-                    const rateQuestionDoc =
-                        await client.rateQuestionDocument.findUnique({
-                            where: {
-                                id: docID,
-                            },
-                        })
-                    if (!rateQuestionDoc) {
-                        const err = `PRISMA ERROR: Cannot find rate question document with id: ${docID}`
-                        return new NotFoundError(err)
-                    }
-                    return rateQuestionDoc
-                case 'RATE_QUESTION_RESPONSE_DOC':
-                    const rateQuestionResponseDoc =
-                        await client.rateQuestionResponseDocument.findUnique({
-                            where: {
-                                id: docID,
-                            },
-                        })
-                    if (!rateQuestionResponseDoc) {
-                        const err = `PRISMA ERROR: Cannot find rate question response document with id: ${docID}`
-                        return new NotFoundError(err)
-                    }
-                    return rateQuestionResponseDoc
-                default:
-                    throw new Error(`Unsupported docType: ${docType}`)
+            const baseDoc = await baseLookups[docType]()
+            if (baseDoc) return baseDoc
+
+            if (isOverrideDocumentType(docType)) {
+                const overrideDoc = await findOverrideDocumentById(
+                    client,
+                    docID,
+                    docType
+                )
+                if (overrideDoc instanceof Error) return overrideDoc
+                if (overrideDoc)
+                    return withOwner(
+                        overrideDoc,
+                        docType,
+                        overrideDoc.ownerStateCode
+                    )
             }
         } else {
-            const fetchedDoc = await findBaseDocumentById(client, docID)
-            if (fetchedDoc) {
-                return fetchedDoc
-            }
-
-            const err = `PRISMA ERROR: Cannot find document with id: ${docID}`
-            console.error(err)
-            return new NotFoundError(err)
+            // Override row IDs remain a typed lookup only.
+            const results = await Promise.all(
+                Object.values(baseLookups).map((lookup) => lookup())
+            )
+            const matches = results.filter((doc) => doc !== undefined)
+            if (matches.length === 1) return matches[0]
         }
+
+        return notFound
     } catch (err) {
         return err instanceof Error
             ? err

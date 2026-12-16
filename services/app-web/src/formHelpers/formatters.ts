@@ -127,7 +127,7 @@ const formatDocumentsForGQL = (fileItems: FileItemT[]): GenericDocument[] => {
                 name: fileItem.name,
                 s3URL: fileItem.s3URL,
                 sha256: fileItem.sha256,
-                dateAdded: fileItem.dateAdded ?? undefined,
+                dateAdded: fileItem.dateAdded?.toISOString(),
             })
         }
         return cleanedFileItems
@@ -156,7 +156,9 @@ const formatDocumentsForForm = ({
                     s3URL: undefined,
                     sha256: doc.sha256,
                     status: 'UPLOAD_ERROR',
-                    dateAdded: doc.dateAdded,
+                    dateAdded: doc.dateAdded
+                        ? new Date(doc.dateAdded)
+                        : undefined,
                 }
             }
             return {
@@ -166,7 +168,7 @@ const formatDocumentsForForm = ({
                 s3URL: doc.s3URL,
                 sha256: doc.sha256,
                 status: 'UPLOAD_COMPLETE',
-                dateAdded: doc.dateAdded,
+                dateAdded: doc.dateAdded ? new Date(doc.dateAdded) : undefined,
             }
         }) || []
     )

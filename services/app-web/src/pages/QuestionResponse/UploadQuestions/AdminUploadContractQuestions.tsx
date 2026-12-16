@@ -5,8 +5,6 @@ import styles from '../QuestionResponse.module.scss'
 import {
     ContractSubmissionType,
     Division,
-    CmsUser,
-    CmsApproverUser,
     AdminCreateContractQuestionInput,
     AdminCreateContractQuestionDocument,
     FetchContractWithQuestionsDocument,
@@ -56,7 +54,7 @@ export const AdminUploadContractQuestions = () => {
     const cmsUsers = (indexUsersData?.indexUsers.edges ?? [])
         .map((edge) => edge.node)
         .filter(
-            (node): node is CmsUser | CmsApproverUser =>
+            (node) =>
                 node.__typename === 'CMSUser' ||
                 node.__typename === 'CMSApproverUser'
         )

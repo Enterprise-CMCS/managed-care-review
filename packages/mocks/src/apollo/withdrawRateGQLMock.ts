@@ -33,7 +33,7 @@ const withdrawRateMockSuccess = (
                 actionType: 'WITHDRAW',
                 rateID: rateID,
                 updatedReason,
-                updatedAt: new Date(),
+                updatedAt: new Date().toISOString(),
                 updatedBy: {
                     __typename: 'UpdatedBy',
                     email: 'cmsapprover@example.com',
@@ -89,7 +89,7 @@ const undoWithdrawRateMockSuccess = (
                 actionType: 'UNDER_REVIEW',
                 rateID: rateID,
                 updatedReason,
-                updatedAt: new Date('2024-5-2'),
+                updatedAt: '2024-05-02T00:00:00.000Z',
                 updatedBy: {
                     __typename: 'UpdatedBy',
                     email: 'cmsapprover@example.com',
@@ -103,7 +103,7 @@ const undoWithdrawRateMockSuccess = (
                 actionType: 'WITHDRAW',
                 rateID: rateID,
                 updatedReason: 'Withdrawing invalid rate',
-                updatedAt: new Date('2024-5-1'),
+                updatedAt: '2024-05-01T00:00:00.000Z',
                 updatedBy: {
                     __typename: 'UpdatedBy',
                     email: 'cmsapprover@example.com',
