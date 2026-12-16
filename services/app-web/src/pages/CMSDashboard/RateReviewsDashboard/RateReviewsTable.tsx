@@ -633,14 +633,14 @@ export const RateReviewsTable = ({
 
     return (
         <>
+            <h2
+                className="margin-top-0 margin-bottom-0 padding-bottom-3"
+                data-testid="cms-rate-reviews-heading"
+            >
+                Rate reviews
+            </h2>
             {tableData.length ? (
                 <>
-                    <h2
-                        className="margin-top-0"
-                        data-testid="cms-rate-reviews-heading"
-                    >
-                        Rate reviews
-                    </h2>
                     <FilterAccordion
                         onClearFilters={clearFilters}
                         filterTitle="Filters"

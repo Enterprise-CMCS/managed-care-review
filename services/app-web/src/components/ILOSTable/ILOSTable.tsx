@@ -22,6 +22,7 @@ export type ILOSSubmissionInDashboardType = {
     rateDateStart?: string
     rateDateEnd?: string
     submittedAt?: string
+    updatedAt: Date
     status: ConsolidatedContractStatus
 }
 
@@ -37,11 +38,11 @@ const getColumnClassName = (columnId: string): string | undefined => {
         return styles.columnID
     }
 
-    if (
-        columnId === 'rateDateStart' ||
-        columnId === 'rateDateEnd' ||
-        columnId === 'submittedAt'
-    ) {
+    if (columnId === 'rateDateStart' || columnId === 'rateDateEnd') {
+        return styles.ratingPeriodColumn
+    }
+
+    if (columnId === 'submittedAt' || columnId === 'updatedAt') {
         return styles.dateColumn
     }
 
@@ -123,7 +124,7 @@ export const ILOSTable = ({
             }),
             columnHelper.accessor('submittedAt', {
                 id: 'submittedAt',
-                header: 'Submitted on',
+                header: 'Submission date',
                 cell: (info) =>
                     info.getValue()
                         ? formatCalendarDate(
@@ -133,6 +134,15 @@ export const ILOSTable = ({
                         : '',
                 meta: {
                     dataTestID: 'ilos-submission-date',
+                },
+            }),
+            columnHelper.accessor('updatedAt', {
+                id: 'updatedAt',
+                header: 'Last updated',
+                cell: (info) =>
+                    formatCalendarDate(info.getValue(), 'America/Los_Angeles'),
+                meta: {
+                    dataTestID: 'ilos-submission-last-updated',
                 },
             }),
             columnHelper.accessor('status', {
@@ -152,8 +162,17 @@ export const ILOSTable = ({
         [eqroSubmissions, isNotStateUser]
     )
 
+    // Newest first, as on the All submissions tab. Sorts a copy so the caller's array is untouched.
+    const sortedTableData = React.useMemo(
+        () =>
+            [...tableData].sort(
+                (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
+            ),
+        [tableData]
+    )
+
     const reactTable = useReactTable({
-        data: tableData,
+        data: sortedTableData,
         columns: tableColumns,
         // Required by the shared table options type. This table has no filters.
         filterFns: {
