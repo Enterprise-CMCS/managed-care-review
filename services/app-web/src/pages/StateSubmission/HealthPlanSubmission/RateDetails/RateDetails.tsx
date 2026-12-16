@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Fieldset, Form as UswdsForm } from '@trussworks/react-uswds'
 import { FieldArray, FieldArrayRenderProps, Formik, FormikErrors } from 'formik'
 import { generatePath, useNavigate } from 'react-router-dom'
@@ -59,6 +59,7 @@ import { useMutation, useQuery } from '@apollo/client/react'
 import { AccessibleAlertBanner } from '../../../../components/Banner/AccessibleAlertBanner/AccessibleAlertBanner'
 
 export type FormikRateForm = {
+    formKey: string // stable within the form, even before a rate has a server ID
     id?: string // no id if its a new rate
     status?: HealthPlanPackageStatus // need to track status to know if this is a direct child or linked rate
     rateCertificationName?: string // need to know rate name if this rate is a linked rate
@@ -133,6 +134,7 @@ const RateDetails = ({
     >(false) // string is a custom error message, defaults to generic message when true
     const [draftSaved, setDraftSaved] = useState(false)
     const [draftSaveWarning, setDraftSaveWarning] = useState<string>()
+    const savedCertificateRows = useRef(new Set<string>())
     useFocusOnRender(draftSaved, '[data-testid="saveAsDraftSuccessBanner"]')
 
     // Form validation
@@ -301,15 +303,17 @@ const RateDetails = ({
             // A single-file upload replaces the saved certificate in the form.
             // Do not send an empty document list when that replacement failed.
             const hasFailedReplacement = rateForms.some(
-                ({ id, rateDocuments }) =>
+                ({ formKey, id, rateDocuments }) =>
                     !hasNoFileErrors(
                         rateDocuments.filter(({ file }) => file)
                     ) &&
-                    initialRates.some(
-                        (rate) =>
-                            rate.id === id &&
-                            !!rate.draftRevision?.formData.rateDocuments.length
-                    )
+                    (savedCertificateRows.current.has(formKey) ||
+                        initialRates.some(
+                            (rate) =>
+                                rate.id === id &&
+                                !!rate.draftRevision?.formData.rateDocuments
+                                    .length
+                        ))
             )
             if (hasFailedReplacement) {
                 setDraftSaveWarning(
@@ -369,6 +373,7 @@ const RateDetails = ({
             !displayAsStandaloneRate &&
             (options.type === 'CONTINUE' || options.type === 'SAVE_AS_DRAFT')
         ) {
+            setSubmitting(true)
             try {
                 if (!contractDraftRevision) {
                     throw new Error('Missing draft revision when saving rates')
@@ -394,6 +399,16 @@ const RateDetails = ({
                     },
                     fetchPolicy: 'network-only',
                 })
+                // Formik keeps the form open after saving, so new rows may not
+                // have a server ID in the form yet. Track what this save wrote
+                // using the same row keys that keep uploads mounted.
+                savedCertificateRows.current = new Set(
+                    formattedRateForms.flatMap(({ formKey }, index) =>
+                        updatedRates[index].formData?.rateDocuments.length
+                            ? [formKey]
+                            : []
+                    )
+                )
                 if (options.type !== 'SAVE_AS_DRAFT' && options.redirectPath) {
                     navigate(
                         generatePath(RoutesRecord[options.redirectPath], {
@@ -604,7 +619,9 @@ const RateDetails = ({
                                                 {rateForms.map(
                                                     (rateForm, index = 0) => (
                                                         <SectionCard
-                                                            key={index}
+                                                            key={
+                                                                rateForm.formKey
+                                                            }
                                                         >
                                                             <h3
                                                                 className={
@@ -627,7 +644,7 @@ const RateDetails = ({
                                                                             index
                                                                         }
                                                                         autofill={(
-                                                                            rateForm: FormikRateForm,
+                                                                            filledRate: FormikRateForm,
                                                                             autoFillLoading?:
                                                                                 | boolean
                                                                                 | undefined,
@@ -650,7 +667,11 @@ const RateDetails = ({
 
                                                                             return replace(
                                                                                 index,
-                                                                                rateForm
+                                                                                {
+                                                                                    ...filledRate,
+                                                                                    formKey:
+                                                                                        rateForm.formKey,
+                                                                                }
                                                                             )
                                                                         }}
                                                                         shouldValidate={

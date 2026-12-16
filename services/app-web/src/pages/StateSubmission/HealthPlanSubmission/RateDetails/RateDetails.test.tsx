@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { RateDetails } from './RateDetails'
+import { InMemoryCache } from '@apollo/client'
 
 import {
     TEST_DOC_FILE,
@@ -8,6 +9,7 @@ import {
     dragAndDrop,
     renderWithProviders,
     testS3Client,
+    writeCompleteQuery,
 } from '../../../../testHelpers'
 import {
     fetchCurrentUserMock,
@@ -36,6 +38,7 @@ import {
     fillOutIndexRate,
 } from '../../../../testHelpers/jestRateHelpers'
 import {
+    FetchContractDocument,
     RateStripped,
     UpdateDraftContractRatesDocument,
 } from '../../../../gen/gqlClient'
@@ -1028,30 +1031,217 @@ describe('RateDetails', () => {
             })
         })
 
-        it('keeps the saved rate certificate until a replacement passes scanning', async () => {
-            const contractID = 'test-abc-123'
-            const rateID = 'draft-rate-id'
-            const revision = rateRevisionDataMock()
-            const contract = mockContractWithLinkedRateDraft({
-                draftRates: [
-                    draftRateDataMock(
-                        { id: rateID, parentContractID: contractID },
-                        revision
-                    ),
-                ],
-            })
+        it.each(['before opening the form', 'in the current session'])(
+            'keeps a rate certificate saved %s until a replacement passes scanning',
+            async (savedWhen) => {
+                const savedOnLoad = savedWhen === 'before opening the form'
+                const contractID = 'test-abc-123'
+                const rateID = 'draft-rate-id'
+                const revision = rateRevisionDataMock()
+                const contract = mockContractWithLinkedRateDraft({
+                    draftRates: [
+                        draftRateDataMock(
+                            { id: rateID, parentContractID: contractID },
+                            revision
+                        ),
+                    ],
+                })
+                // Leave Formik mounted when the mutation fills the cache with a
+                // new draft rate. Missing mock fields otherwise trigger a refetch.
+                const cache = new InMemoryCache()
+                const variables = { input: { contractID } }
+                writeCompleteQuery(cache, {
+                    query: FetchContractDocument,
+                    variables,
+                    data: { fetchContract: { contract } },
+                })
+                const savedContract = cache.readQuery({
+                    query: FetchContractDocument,
+                    variables,
+                })?.fetchContract.contract
+                if (!savedContract) throw new Error('Missing test contract')
+
+                const matchInitialSaveVariables = vi.fn(() => true)
+                const matchSaveVariables = vi.fn(() => true)
+                const upload = Promise.withResolvers<string>()
+                const scan = Promise.withResolvers<void>()
+                const replacement = TEST_PDF_FILE
+                const uploadFile = vi.fn().mockResolvedValue('clean-key')
+                const scanFile = vi.fn().mockResolvedValue(undefined)
+                const initialSaveMock = {
+                    ...updateDraftContractRatesMockSuccess({
+                        contract: savedContract,
+                    }),
+                    request: {
+                        query: UpdateDraftContractRatesDocument,
+                        variables: matchInitialSaveVariables,
+                    },
+                }
+                const { user } = renderWithProviders(
+                    <Routes>
+                        <Route
+                            path={RoutesRecord.SUBMISSIONS_RATE_DETAILS}
+                            element={<RateDetails type="MULTI" />}
+                        />
+                    </Routes>,
+                    {
+                        apolloProvider: {
+                            mocks: [
+                                fetchCurrentUserMock({ statusCode: 200 }),
+                                fetchContractMockSuccess({
+                                    contract: savedOnLoad
+                                        ? savedContract
+                                        : { ...savedContract, draftRates: [] },
+                                }),
+                                ...(!savedOnLoad ? [initialSaveMock] : []),
+                                {
+                                    ...initialSaveMock,
+                                    request: {
+                                        query: UpdateDraftContractRatesDocument,
+                                        variables: matchSaveVariables,
+                                    },
+                                },
+                            ],
+                        },
+                        routerProvider: {
+                            route: `/submissions/health-plan/${contractID}/edit/rate-details`,
+                        },
+                        s3Provider: { ...testS3Client(), uploadFile, scanFile },
+                    }
+                )
+
+                if (savedOnLoad) {
+                    expect(
+                        await screen.findByText(
+                            revision.formData.rateDocuments[0].name
+                        )
+                    ).toBeInTheDocument()
+                } else {
+                    await user.click(
+                        await screen.findByRole('radio', {
+                            name: 'No, this rate certification was not included with any other submissions',
+                        })
+                    )
+                }
+                const input = screen.getByLabelText(
+                    'Upload one rate certification document'
+                )
+                const saveButton = screen.getByRole('button', {
+                    name: 'Save as draft',
+                })
+                if (!savedOnLoad) {
+                    await user.upload(input, TEST_DOC_FILE)
+                    await waitFor(() =>
+                        expect(
+                            screen.getByRole('progressbar', {
+                                name: `Status of file ${TEST_DOC_FILE.name}`,
+                            })
+                        ).toHaveAttribute('aria-valuetext', 'upload complete')
+                    )
+                    await user.click(saveButton)
+                    expect(
+                        await screen.findByTestId('saveAsDraftSuccessBanner')
+                    ).toBeInTheDocument()
+                    expect(matchInitialSaveVariables).toHaveBeenCalledTimes(1)
+                    expect(
+                        screen.getByLabelText(
+                            'Upload one rate certification document'
+                        )
+                    ).toBe(input)
+                }
+
+                uploadFile.mockReturnValueOnce(upload.promise)
+                scanFile.mockReturnValueOnce(scan.promise)
+                const replacementStatus = () =>
+                    screen.getByRole('progressbar', {
+                        name: `Status of file ${replacement.name}`,
+                    })
+                const expectBlockedSave = async (message: RegExp) => {
+                    await user.click(saveButton)
+                    expect(screen.getByText(message)).toBeInTheDocument()
+                    expect(matchSaveVariables).not.toHaveBeenCalled()
+                    expect(
+                        screen.queryByTestId('saveAsDraftSuccessBanner')
+                    ).not.toBeInTheDocument()
+                }
+
+                await user.upload(input, replacement)
+                expect(replacementStatus()).toHaveAttribute(
+                    'aria-valuetext',
+                    'uploading'
+                )
+                await expectBlockedSave(
+                    /Wait for rate documents to finish uploading and scanning/
+                )
+
+                upload.resolve('pending-key')
+                await waitFor(() =>
+                    expect(replacementStatus()).toHaveAttribute(
+                        'aria-valuetext',
+                        'scanning for viruses'
+                    )
+                )
+                await expectBlockedSave(
+                    /Wait for rate documents to finish uploading and scanning/
+                )
+
+                scan.reject(new Error('Scan failed'))
+                const retry = await screen.findByRole('button', {
+                    name: `Retry upload for ${replacement.name} document`,
+                })
+                await expectBlockedSave(
+                    /Retry or replace the failed rate certificate upload/
+                )
+
+                await user.click(retry)
+                await waitFor(() =>
+                    expect(replacementStatus()).toHaveAttribute(
+                        'aria-valuetext',
+                        'upload complete'
+                    )
+                )
+                await user.click(saveButton)
+                expect(
+                    await screen.findByTestId('saveAsDraftSuccessBanner')
+                ).toBeInTheDocument()
+                expect(
+                    screen.queryByText('Draft not saved')
+                ).not.toBeInTheDocument()
+                expect(matchSaveVariables).toHaveBeenCalledTimes(1)
+                expect(matchSaveVariables).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        input: expect.objectContaining({
+                            contractID,
+                            updatedRates: [
+                                expect.objectContaining({
+                                    ...(savedOnLoad
+                                        ? { rateID, type: 'UPDATE' }
+                                        : {}),
+                                    formData: expect.objectContaining({
+                                        rateDocuments: [
+                                            expect.objectContaining({
+                                                name: replacement.name,
+                                                s3URL: `s3://fake-bucket/clean-key/${replacement.name}`,
+                                                sha256: expect.any(String),
+                                            }),
+                                        ],
+                                    }),
+                                }),
+                            ],
+                        }),
+                    })
+                )
+            }
+        )
+
+        it('finishes scanning and saves a new rate after the previous rate is removed', async () => {
+            const contract = mockContractWithLinkedRateDraft({ draftRates: [] })
             const matchSaveVariables = vi.fn(() => true)
-            const upload = Promise.withResolvers<string>()
             const scan = Promise.withResolvers<void>()
-            const replacement = TEST_PDF_FILE
-            const uploadFile = vi
-                .fn()
-                .mockReturnValueOnce(upload.promise)
-                .mockResolvedValue('clean-key')
-            const scanFile = vi
-                .fn()
-                .mockReturnValueOnce(scan.promise)
-                .mockResolvedValue(undefined)
+            const scanFile = vi.fn(
+                (_key: string, _bucket: string, _signal?: AbortSignal) =>
+                    scan.promise
+            )
             const { user } = renderWithProviders(
                 <Routes>
                     <Route
@@ -1076,91 +1266,75 @@ describe('RateDetails', () => {
                         ],
                     },
                     routerProvider: {
-                        route: `/submissions/health-plan/${contractID}/edit/rate-details`,
+                        route: `/submissions/health-plan/${contract.id}/edit/rate-details`,
                     },
-                    s3Provider: { ...testS3Client(), uploadFile, scanFile },
+                    s3Provider: { ...testS3Client(), scanFile },
                 }
             )
-
-            expect(
-                await screen.findByText(revision.formData.rateDocuments[0].name)
-            ).toBeInTheDocument()
-            const input = screen.getByLabelText(
-                'Upload one rate certification document'
-            )
-            const saveButton = screen.getByRole('button', {
-                name: 'Save as draft',
-            })
-            const replacementStatus = () =>
-                screen.getByRole('progressbar', {
-                    name: `Status of file ${replacement.name}`,
+            await screen.findByText('Rate Details')
+            await clickAddNewRate(screen)
+            await clickAddNewRate(screen)
+            const [, secondRate, thirdRate] = rateCertifications(screen)
+            const lastRate = within(thirdRate)
+            await user.click(
+                lastRate.getByRole('radio', {
+                    name: 'No, this rate certification was not included with any other submissions',
                 })
-            const expectBlockedSave = async (message: RegExp) => {
-                await user.click(saveButton)
-                expect(screen.getByText(message)).toBeInTheDocument()
-                expect(matchSaveVariables).not.toHaveBeenCalled()
-                expect(
-                    screen.queryByTestId('saveAsDraftSuccessBanner')
-                ).not.toBeInTheDocument()
-            }
-
-            await user.upload(input, replacement)
-            expect(replacementStatus()).toHaveAttribute(
-                'aria-valuetext',
-                'uploading'
             )
-            await expectBlockedSave(
-                /Wait for rate documents to finish uploading and scanning/
+            await user.upload(
+                lastRate.getByLabelText(
+                    'Upload one rate certification document'
+                ),
+                TEST_PDF_FILE
             )
-
-            upload.resolve('pending-key')
+            const fileStatus = () =>
+                screen.getByRole('progressbar', {
+                    name: `Status of file ${TEST_PDF_FILE.name}`,
+                })
             await waitFor(() =>
-                expect(replacementStatus()).toHaveAttribute(
+                expect(fileStatus()).toHaveAttribute(
                     'aria-valuetext',
                     'scanning for viruses'
                 )
             )
-            await expectBlockedSave(
-                /Wait for rate documents to finish uploading and scanning/
-            )
+            const signal = scanFile.mock.calls[0][2]
+            expect(signal).toBeDefined()
 
-            scan.reject(new Error('Scan failed'))
-            const retry = await screen.findByRole('button', {
-                name: `Retry upload for ${replacement.name} document`,
-            })
-            await expectBlockedSave(
-                /Retry or replace the failed rate certificate upload/
+            await user.click(
+                within(secondRate).getByRole('button', {
+                    name: 'Remove rate certification',
+                })
             )
+            expect(rateCertifications(screen)).toHaveLength(2)
+            expect(signal?.aborted).toBe(false)
 
-            await user.click(retry)
+            scan.resolve()
             await waitFor(() =>
-                expect(replacementStatus()).toHaveAttribute(
+                expect(fileStatus()).toHaveAttribute(
                     'aria-valuetext',
                     'upload complete'
                 )
             )
-            await user.click(saveButton)
+            await user.click(
+                screen.getByRole('button', { name: 'Save as draft' })
+            )
             expect(
                 await screen.findByTestId('saveAsDraftSuccessBanner')
             ).toBeInTheDocument()
-            expect(
-                screen.queryByText('Draft not saved')
-            ).not.toBeInTheDocument()
-            expect(matchSaveVariables).toHaveBeenCalledTimes(1)
             expect(matchSaveVariables).toHaveBeenCalledWith(
                 expect.objectContaining({
                     input: expect.objectContaining({
-                        contractID,
                         updatedRates: [
                             expect.objectContaining({
-                                rateID,
-                                type: 'UPDATE',
+                                formData: expect.objectContaining({
+                                    rateDocuments: [],
+                                }),
+                            }),
+                            expect.objectContaining({
                                 formData: expect.objectContaining({
                                     rateDocuments: [
                                         expect.objectContaining({
-                                            name: replacement.name,
-                                            s3URL: `s3://fake-bucket/clean-key/${replacement.name}`,
-                                            sha256: expect.any(String),
+                                            name: TEST_PDF_FILE.name,
                                         }),
                                     ],
                                 }),

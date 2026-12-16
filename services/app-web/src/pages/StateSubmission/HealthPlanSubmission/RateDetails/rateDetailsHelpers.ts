@@ -17,6 +17,7 @@ import {
 } from '../../../../gen/gqlClient'
 import { S3ClientT } from '../../../../s3'
 import { type FormikRateForm } from './RateDetails'
+import { v4 as uuidv4 } from 'uuid'
 
 // generateUpdatedRates takes the Formik RateForm list used for multi-rates and prepares for contract with rates update mutation
 // ensure we link, create, and update the proper rates
@@ -151,6 +152,7 @@ const convertIndexRatesGQLRateToRateForm = (
     const isFilledIn = rateForm && isRatePartiallyFilled(rateForm)
 
     return {
+        formKey: uuidv4(),
         id: rate?.id,
         status: rate?.status,
         rateCertificationName: rateForm?.rateCertificationName ?? undefined,
@@ -218,6 +220,7 @@ const convertGQLRateToRateForm = (
     const isFilledIn = rateForm && isRatePartiallyFilled(rateForm)
 
     return {
+        formKey: uuidv4(),
         id: rate?.id,
         status: rate?.status,
         rateCertificationName: rateForm?.rateCertificationName ?? undefined,
