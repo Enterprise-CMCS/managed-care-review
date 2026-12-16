@@ -7,11 +7,12 @@ import { logResolverError, logResolverSuccess } from '../../logger'
 import type { S3ClientT } from '../../s3'
 import { getS3Key } from '../../s3'
 import type { SharedDocument } from '../../domain-models/DocumentType'
-import { createUserInputError } from '../errorUtils'
+import { hasReadPermissions, isStateUser } from '../../domain-models'
+import { createForbiddenError, createUserInputError } from '../errorUtils'
 
 export function fetchDocumentResolver(
-    store: Store,
-    s3Client: S3ClientT
+    store: Pick<Store, 'findDocumentById'>,
+    s3Client: Pick<S3ClientT, 'getURL'>
 ): QueryResolvers['fetchDocument'] {
     return async (_parent, { input }, context) => {
         const { user } = context
@@ -66,6 +67,19 @@ export function fetchDocumentResolver(
                     })
                 }
 
+                const { ownerStateCode } = fetchedDocument
+                if (
+                    !ownerStateCode ||
+                    (isStateUser(user)
+                        ? user.stateCode !== ownerStateCode
+                        : !hasReadPermissions(user))
+                ) {
+                    const errMessage =
+                        'User not authorized to fetch this document'
+                    logResolverError('fetchDocument', errMessage, context)
+                    throw createForbiddenError(errMessage)
+                }
+
                 const key = getS3Key(fetchedDocument)
                 if (key instanceof Error) {
                     const errMsg = `Document missing valid s3Key. Invalid for docID: ${input.documentID}: ${key.message}`
@@ -92,9 +106,7 @@ export function fetchDocumentResolver(
                     'RATE_QUESTION_DOC',
                     'RATE_QUESTION_RESPONSE_DOC',
                 ]
-                const bucketName = qaDocs.includes(
-                    input.documentType || fetchedDocument.type || ''
-                )
+                const bucketName = qaDocs.includes(fetchedDocument.type)
                     ? 'QUESTION_ANSWER_DOCS'
                     : 'HEALTH_PLAN_DOCS'
                 const url = await s3Client.getURL(key, bucketName, expiresIn)
