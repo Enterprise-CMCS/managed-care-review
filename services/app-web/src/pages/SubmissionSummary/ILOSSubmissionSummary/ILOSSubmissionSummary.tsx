@@ -10,6 +10,7 @@ import { useMemoizedStateHeader, useRouteParams } from '../../../hooks'
 import { FetchContractWithQuestionsDocument } from '../../../gen/gqlClient'
 import { SubmissionSuccessBanner } from '../../../components/Banner'
 import { StatusTag } from '../../../components/ContractTable'
+import { ChangeHistory } from '../../../components/ChangeHistory'
 import {
     ContactsSummarySection,
     ILOSActuarialReportSummarySection,
@@ -166,8 +167,7 @@ export const ILOSSubmissionSummary = (): React.ReactElement => {
                     isStateUser={isStateUser}
                     explainMissingData={explainMissingData}
                 />
-                {/* Enable once ILOS revisions are implemented. */}
-                {/* <ChangeHistory contract={contract} /> */}
+                <ChangeHistory contract={contract} />
             </GridContainer>
         </div>
     )
