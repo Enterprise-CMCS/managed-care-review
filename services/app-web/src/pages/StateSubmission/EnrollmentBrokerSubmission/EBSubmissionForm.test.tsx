@@ -50,7 +50,7 @@ describe('EBSubmissionForm', () => {
         expect(
             await screen.findByTestId('eb-submission-form-page')
         ).toBeInTheDocument()
-        expect(screen.getByTestId('contractDetails')).toBeInTheDocument()
+        expect(await screen.findByTestId('contractDetails')).toBeInTheDocument()
 
         await waitFor(() =>
             testNavigate('/submissions/eb/12/edit/associated-contracts')
@@ -67,9 +67,6 @@ describe('EBSubmissionForm', () => {
         await waitFor(() =>
             testNavigate('/submissions/eb/12/edit/review-and-submit')
         )
-        // The Contacts step indicator also has the text "Review and submit", so wait for the page heading
-        expect(
-            await screen.findByRole('heading', { name: 'Review and submit' })
-        ).toBeInTheDocument()
+        expect(await screen.findByText('Review and submit')).toBeInTheDocument()
     })
 })

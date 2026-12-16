@@ -172,27 +172,28 @@ export const SubmissionSideNav = () => {
         isEditable
     )
 
-    const generateContractQuestion = () => {
-        return (
-            <NavLinkWithLogging
-                to={getSubmissionPath(
-                    'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS',
-                    contractSubmissionType,
-                    contract.id
-                )}
-                className={isSelectedLink(
-                    'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS'
-                )}
-                event_name="navigation_clicked"
-            >
-                Contract questions
-            </NavLinkWithLogging>
-        )
-    }
+    const generateContractQuestion = () =>
+        contractSubmissionType === 'ILOS'
+            ? []
+            : [
+                  <NavLinkWithLogging
+                      to={getSubmissionPath(
+                          'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS',
+                          contractSubmissionType,
+                          contract.id
+                      )}
+                      className={isSelectedLink(
+                          'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS'
+                      )}
+                      event_name="navigation_clicked"
+                  >
+                      Contract questions
+                  </NavLinkWithLogging>,
+              ]
 
     const generateRateLinks = () => {
-        // EQRO submission do not have rates
-        if (!isStateUser || contractSubmissionType === 'EQRO' || isILOS) {
+        // Only Health plan submissions show rate questions
+        if (!isStateUser || contractSubmissionType !== 'HEALTH_PLAN') {
             return []
         }
 
@@ -302,7 +303,7 @@ export const SubmissionSideNav = () => {
                                         ? 'Submission'
                                         : 'Submission summary'}
                                 </NavLinkWithLogging>,
-                                ...(isILOS ? [] : [generateContractQuestion()]),
+                                ...generateContractQuestion(),
                                 ...generateRateLinks(),
                             ]}
                         />

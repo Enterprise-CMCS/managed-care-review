@@ -3,6 +3,7 @@ import { updateInfoSchema } from './updateInfoType'
 import {
     contractFormDataSchema,
     eqroContractFormDataSchema,
+    ebContractFormDataSchema,
     ilosContractFormDataSchema,
     rateFormDataSchema,
     strippedRateFormDataSchema,
@@ -40,6 +41,22 @@ const eqroContractRevisionSchema = z.object({
     createdAt: z.date(),
     updatedAt: z.date(),
     formData: eqroContractFormDataSchema,
+})
+
+const ebContractRevisionSchema = z.object({
+    id: z.uuid(),
+    contract: z.object({
+        id: z.uuid(),
+        stateCode: z.string(),
+        stateNumber: z.number().min(1),
+        contractSubmissionType: z.literal('ENROLLMENT_BROKER'),
+    }),
+    submitInfo: updateInfoSchema.optional(),
+    unlockInfo: updateInfoSchema.optional(),
+    undoUnlockInfo: updateInfoSchema.optional(),
+    createdAt: z.date(),
+    updatedAt: z.date(),
+    formData: ebContractFormDataSchema,
 })
 
 const ilosContractRevisionSchema = z.object({
@@ -108,6 +125,7 @@ export {
     strippedRateRevisionSchema,
     strippedContractRevisionSchema,
     eqroContractRevisionSchema,
+    ebContractRevisionSchema,
     ilosContractRevisionSchema,
 }
 

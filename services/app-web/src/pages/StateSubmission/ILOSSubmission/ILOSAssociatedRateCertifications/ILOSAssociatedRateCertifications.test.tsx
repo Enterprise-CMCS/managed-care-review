@@ -29,8 +29,9 @@ const PAGE_URL =
     '/submissions/ilos/test-abc-123/edit/associated-rate-certifications'
 const CONTACTS_URL = '/submissions/ilos/test-abc-123/edit/contacts'
 
+// The radio group is named by its legend: the context sentence, then the question
 const QUESTION =
-    'Was the rate certification that included the ILOS services reported on in this actuarial cost report submitted via MC-Review?'
+    'This actuarial cost report covers ILOS services included in a rate certification from two years ago. Was that rate certification submitted through MC-Review?'
 const NO_LABEL = 'No, this rate certification was not submitted in MC-Review'
 const YES_LABEL = 'Yes, this rate certification was submitted in MC-Review'
 const LINK_QUESTION = 'Which rate certification was it?'
@@ -245,11 +246,15 @@ describe('ILOSAssociatedRateCertifications', () => {
 
         expect(screen.getByLabelText('Rate control name')).toBeInTheDocument()
         expect(screen.getByText('Optional')).toBeInTheDocument()
-        expect(
-            screen.getByText(
-                'Enter the rate control name so CMS can match this report to the right rating period.'
-            )
-        ).toBeInTheDocument()
+        const rateControlNameHint = screen.getByRole('note', {
+            name: 'Rate control name',
+        })
+        expect(rateControlNameHint).toHaveTextContent(
+            'Enter the rate control name assigned to your rate submission by CMS.'
+        )
+        expect(rateControlNameHint).toHaveTextContent(
+            'For example: MCR-CO-program-20260701-20270630-CERTIFICATION-20260630'
+        )
         expect(screen.queryByText(LINK_QUESTION)).not.toBeInTheDocument()
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     })

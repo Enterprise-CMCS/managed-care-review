@@ -9,7 +9,7 @@ import { AccessibleAlertBanner } from '../AccessibleAlertBanner/AccessibleAlertB
 interface SubmissionWithdrawnBannerProps extends React.HTMLAttributes<HTMLDivElement> {
     withdrawInfo: {
         updatedBy: UpdatedBy
-        updatedAt: Date
+        updatedAt: Date | string
         updatedReason: string
     }
 }

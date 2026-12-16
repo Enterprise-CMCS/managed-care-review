@@ -6,6 +6,7 @@ import type { FeatureFlagSettings } from '@mc-review/common-code'
 import type { ContractDraftRevisionFormDataInput } from '../../gen/gqlServer'
 import type { ContractFormDataType } from './formDataTypes'
 import {
+    ebContractFormDataSchema,
     eqroContractFormDataSchema,
     ilosContractFormDataSchema,
     submittableActuaryContactSchema,
@@ -22,6 +23,7 @@ import type { Store } from '../../postgres'
 import {
     submittableContractSchema,
     submittableEQROContractSchema,
+    submittableEBContractSchema,
     submittableILOSContractSchema,
 } from './contractTypes'
 import type { ContractType, ILOSContractType } from './contractTypes'
@@ -187,6 +189,35 @@ const validateEQROContractDraftRevisionInput = (
     }
 
     return data
+}
+
+/**
+ * Clears Enrollment Broker answers that depend on contract type. Only nulls, never sets.
+ */
+const parseAndUpdateEbFields = (
+    currentFormData: ContractFormDataType,
+    updateFormData: UpdateDraftContractFormDataType
+) => {
+    const mutatableFormData = { ...updateFormData }
+
+    if (updateFormData.contractType === currentFormData.contractType) {
+        return mutatableFormData
+    }
+
+    mutatableFormData.ebAmendmentNumber = null
+    mutatableFormData.ebBaseContractInMCReview = null
+    mutatableFormData.ebPreviousAmendmentInMCReview = null
+    mutatableFormData.ebLinkedBaseContractID = null
+    mutatableFormData.ebLinkedPreviousAmendmentID = null
+
+    return mutatableFormData
+}
+
+const validateEBContractDraftRevisionInput = (
+    formData: ContractDraftRevisionFormDataInput
+): UpdateDraftContractFormDataType | z.ZodError => {
+    const { data, error } = ebContractFormDataSchema.safeParse(formData)
+    return error ?? data
 }
 
 const validateILOSContractDraftRevisionInput = (
@@ -564,6 +595,57 @@ const parseEQROContract = (
     return parsedData.data
 }
 
+const parseEnrollmentBrokerContract = (
+    contract: ContractType,
+    stateCode: string,
+    store: Store,
+    featureFlags?: FeatureFlagSettings
+): ContractType | z.ZodError => {
+    const ebContractParser = submittableEBContractSchema.superRefine(
+        (contract, ctx) => {
+            const formData = contract.draftRevision.formData
+
+            if (featureFlags?.['contact-data-model-update']) {
+                stateContactValidation(formData.stateContacts).forEach(
+                    (issue) => ctx.addIssue(issue)
+                )
+            }
+
+            if (contract.draftRates && contract.draftRates.length) {
+                ctx.addIssue({
+                    code: 'custom',
+                    message:
+                        'Enrollment Broker submission cannot contain rates',
+                })
+            }
+
+            if (
+                formData.contractType === 'AMENDMENT' &&
+                !formData.ebAmendmentNumber?.trim()
+            ) {
+                ctx.addIssue({
+                    code: 'custom',
+                    message:
+                        'ebAmendmentNumber is required for Enrollment Broker amendments',
+                    path: ['draftRevision', 'formData', 'ebAmendmentNumber'],
+                })
+            }
+
+            if (formData.ebNewContractor && formData.contractType !== 'BASE') {
+                ctx.addIssue({
+                    code: 'custom',
+                    message:
+                        'contractType must be BASE when ebNewContractor is true',
+                    path: ['draftRevision', 'formData', 'contractType'],
+                })
+            }
+        }
+    )
+
+    const { data, error } = ebContractParser.safeParse(contract)
+    return error ?? data
+}
+
 // parseILOSContract validates an ILOS submission as submittable. ILOS rates are only
 // ever linked (existing submitted rates) or external, never child rates of the submission.
 const parseILOSContract = (
@@ -658,9 +740,12 @@ export {
     validateContractDraftRevisionInput,
     parseContract,
     parseEQROContract,
+    parseEnrollmentBrokerContract,
     parseILOSContract,
     parseAndUpdateEqroFields,
+    parseAndUpdateEbFields,
     parseAndUpdateChipOnlyFields,
     validateEQROContractDraftRevisionInput,
+    validateEBContractDraftRevisionInput,
     validateILOSContractDraftRevisionInput,
 }

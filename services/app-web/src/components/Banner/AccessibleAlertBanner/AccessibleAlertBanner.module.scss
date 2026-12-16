@@ -28,4 +28,8 @@
         margin-right: 0;
         font-size: 1rem;
     }
+
+    [class*='usa-alert'] [class*='usa-alert__body'] {
+        @include custom.alert-body-layout;
+    }
 }

@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@apollo/client/react'
 import {
-    StateUser,
     AdminCreateContractQuestionResponseInput,
     AdminCreateContractQuestionResponseDocument,
     FetchContractWithQuestionsDocument,
@@ -105,11 +104,8 @@ export const AdminUploadContractResponse = () => {
     // State users on this contract's state an admin can record on behalf of.
     const stateUsers = (indexUsersData?.indexUsers.edges ?? [])
         .map((edge) => edge.node)
-        .filter(
-            (node): node is StateUser =>
-                node.__typename === 'StateUser' &&
-                node.state.code === contract.state.code
-        )
+        .filter((node) => node.__typename === 'StateUser')
+        .filter((node) => node.state.code === contract.state.code)
 
     const handleFormSubmit = async (data: AdminUploadResponseFormData) => {
         const responseDocs = data.documents.map((item) => ({

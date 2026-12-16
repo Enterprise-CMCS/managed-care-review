@@ -163,7 +163,6 @@ export const ILOSReviewSubmit = (): React.ReactElement => {
 
                 <UnlockSubmitModal
                     submissionData={contract}
-                    submissionName={submissionName}
                     modalType={
                         contract.status === 'UNLOCKED'
                             ? 'RESUBMIT_ILOS_CONTRACT'

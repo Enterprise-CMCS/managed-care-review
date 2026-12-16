@@ -16,8 +16,10 @@ import type {
     ILOSAssociatedRatesFormValues,
 } from './ilosAssociatedRatesHelpers'
 
+const SUBMITTED_VIA_MC_REVIEW_CONTEXT =
+    'This actuarial cost report covers ILOS services included in a rate certification from two years ago.'
 const SUBMITTED_VIA_MC_REVIEW_QUESTION =
-    'Was the rate certification that included the ILOS services reported on in this actuarial cost report submitted via MC-Review?'
+    'Was that rate certification submitted through MC-Review?'
 const SUBMITTED_VIA_MC_REVIEW_NO =
     'No, this rate certification was not submitted in MC-Review'
 const SUBMITTED_VIA_MC_REVIEW_YES =
@@ -87,7 +89,14 @@ export const ILOSAssociatedRateFields = ({
                 <Fieldset
                     role="radiogroup"
                     className={styles.radioGroup}
-                    legend={SUBMITTED_VIA_MC_REVIEW_QUESTION}
+                    legend={
+                        <div className={styles.capitationLegend}>
+                            <p>{SUBMITTED_VIA_MC_REVIEW_CONTEXT}</p>
+                            <p className="margin-bottom-0">
+                                {SUBMITTED_VIA_MC_REVIEW_QUESTION}
+                            </p>
+                        </div>
+                    }
                 >
                     <span className={styles.requiredOptionalText}>
                         Required
@@ -219,7 +228,15 @@ export const ILOSAssociatedRateFields = ({
                         id={`${fieldNamePrefix}.rateControlName`}
                         name={`${fieldNamePrefix}.rateControlName`}
                         label="Rate control name"
-                        hint="Enter the rate control name so CMS can match this report to the right rating period."
+                        hint={
+                            <>
+                                Enter the rate control name assigned to your
+                                rate submission by CMS.
+                                <br />
+                                For example:
+                                MCR-CO-program-20260701-20270630-CERTIFICATION-20260630
+                            </>
+                        }
                         showError={false}
                         type="text"
                     />

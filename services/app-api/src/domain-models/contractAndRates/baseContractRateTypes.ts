@@ -3,6 +3,7 @@ import {
     contractPackageSubmissionSchema,
     ratePackageSubmissionSchema,
     eqroContractPackageSubmissionSchema,
+    ebContractPackageSubmissionSchema,
     ilosContractPackageSubmissionSchema,
     contractUndoUnlockPackageSchema,
     eqroContractUndoUnlockPackageSchema,
@@ -26,6 +27,7 @@ import { rateReviewActionSchema } from './rateReviewActionType'
 import { contractSubmissionTypeSchema } from './contractSubmissionType'
 import {
     eqroContractRevisionSchema,
+    ebContractRevisionSchema,
     ilosContractRevisionSchema,
 } from './revisionTypes'
 import {
@@ -83,6 +85,29 @@ const eqroContractDraftSchema = z.object({
     revisions: z.array(eqroContractRevisionSchema),
     packageSubmissions: z.array(eqroContractPackageSubmissionSchema),
     undoUnlockPackages: z.array(eqroContractUndoUnlockPackageSchema).optional(),
+    questions: indexContractQuestionsPayload.optional(),
+})
+
+// Undo unlock is out of scope for EB V1, so there is no undoUnlockPackages field.
+const ebContractDraftSchema = z.object({
+    id: z.uuid(),
+    createdAt: z.date(),
+    updatedAt: z.date(),
+    // Date of the first submission, honoring admin overrides. Undefined for unsubmitted drafts.
+    initiallySubmittedAt: z.date().optional(),
+    status: statusSchema,
+    reviewStatus: contractReviewStatusSchema,
+    consolidatedStatus: consolidatedContractStatusSchema,
+    stateCode: z.string(),
+    mccrsID: z.string().optional(),
+    stateNumber: z.number().min(1),
+    contractSubmissionType: z.literal('ENROLLMENT_BROKER'),
+    // If this contract is in a DRAFT or UNLOCKED status, there will be a draftRevision
+    draftRevision: ebContractRevisionSchema.optional(),
+    reviewStatusActions: z.array(contractReviewActionSchema).optional(),
+    // All revisions are submitted and in reverse chronological order
+    revisions: z.array(ebContractRevisionSchema),
+    packageSubmissions: z.array(ebContractPackageSubmissionSchema),
     questions: indexContractQuestionsPayload.optional(),
 })
 
@@ -160,6 +185,7 @@ export {
     rateWithoutDraftContractsSchema,
     contractSubmissionTypeSchema,
     eqroContractDraftSchema,
+    ebContractDraftSchema,
     ilosContractDraftSchema,
 }
 

@@ -72,7 +72,9 @@ const ILOSDashboard = (): React.ReactElement => {
                         currentRevision.formData.ilosRateDateStart ?? undefined,
                     rateDateEnd:
                         currentRevision.formData.ilosRateDateEnd ?? undefined,
-                    submittedAt: sub.initiallySubmittedAt,
+                    submittedAt: sub.initiallySubmittedAt ?? undefined,
+                    // The API includes draft edits for a state user and leaves them out for CMS.
+                    updatedAt: new Date(sub.lastUpdatedForDisplay),
                     status: sub.consolidatedStatus,
                 })
             })
@@ -100,7 +102,7 @@ const ILOSDashboard = (): React.ReactElement => {
     return (
         <section className={styles.panel}>
             <h2
-                className="margin-top-0 margin-bottom-3"
+                className="margin-top-0 margin-bottom-0 padding-bottom-3"
                 data-testid="ilos-dashboard-heading"
             >
                 ILOS actuarial reports

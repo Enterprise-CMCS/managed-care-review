@@ -7,7 +7,7 @@ describe('SubmissionUnlockBanner', () => {
     const mockUnlockInfo = (
         unlockInfo?: Partial<UpdateInformation>
     ): UpdateInformation => ({
-        updatedAt: new Date('2024-10-08'),
+        updatedAt: '2024-10-08T00:00:00.000Z',
         updatedBy: {
             email: 'Loremipsum@email.com',
             role: 'CMS_USER',

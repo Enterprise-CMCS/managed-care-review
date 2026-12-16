@@ -605,7 +605,7 @@ describe('SubmissionSummary', () => {
                     const contract =
                         mockContractPackageUnlockedWithUnlockedType({
                             id: 'test-abc-123',
-                            initiallySubmittedAt: earlyMorningET.toDate(),
+                            initiallySubmittedAt: earlyMorningET.toISOString(),
                             contractSubmissionType: 'HEALTH_PLAN',
                         })
 
@@ -1130,7 +1130,7 @@ describe('SubmissionSummary', () => {
                                 {
                                     actionType: 'MARK_AS_APPROVED',
                                     contractID: 'test-abc-123',
-                                    updatedAt: new Date(),
+                                    updatedAt: new Date().toISOString(),
                                     updatedBy: {
                                         email: 'cmsapprover@example.com',
                                         familyName: 'Smith',
@@ -1754,7 +1754,7 @@ describe('SubmissionSummary', () => {
                             {
                                 actionType: 'UNDER_REVIEW',
                                 contractID: 'test-abc-123',
-                                updatedAt: new Date(),
+                                updatedAt: new Date().toISOString(),
                                 updatedBy: {
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
@@ -1766,7 +1766,7 @@ describe('SubmissionSummary', () => {
                             {
                                 actionType: 'WITHDRAW',
                                 contractID: 'test-abc-123',
-                                updatedAt: new Date(),
+                                updatedAt: new Date().toISOString(),
                                 updatedBy: {
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
@@ -2344,7 +2344,7 @@ describe('SubmissionSummary', () => {
                         {
                             actionType: 'MARK_AS_APPROVED',
                             contractID: 'test-abc-123',
-                            updatedAt: new Date(),
+                            updatedAt: new Date().toISOString(),
                             updatedBy: {
                                 email: 'cmsapprover@example.com',
                                 familyName: 'Smith',
@@ -2537,7 +2537,7 @@ describe('SubmissionSummary', () => {
                             {
                                 actionType: 'MARK_AS_APPROVED',
                                 contractID: 'test-abc-123',
-                                updatedAt: new Date(),
+                                updatedAt: new Date().toISOString(),
                                 updatedBy: {
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
@@ -3002,5 +3002,112 @@ describe('SubmissionSummary', () => {
         expect(
             screen.queryByRole('heading', { name: 'Attestations' })
         ).not.toBeInTheDocument()
+    })
+    describe('submission success banner', () => {
+        it('renders the success banner and clears the url flag after an initial submit', async () => {
+            let testLocation: Location
+            const contract = mockContractPackageSubmittedWithQuestions(
+                'test-abc-123',
+                { contractSubmissionType: 'HEALTH_PLAN' }
+            )
+
+            renderWithProviders(
+                <Routes>
+                    <Route element={<SubmissionSideNav />}>
+                        <Route
+                            path={RoutesRecord.SUBMISSIONS_SUMMARY}
+                            element={<SubmissionSummary />}
+                        />
+                    </Route>
+                </Routes>,
+                {
+                    apolloProvider: {
+                        mocks: [
+                            fetchCurrentUserMock({
+                                user: mockValidStateUser(),
+                                statusCode: 200,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                        ],
+                    },
+                    routerProvider: {
+                        route: '/submissions/health-plan/test-abc-123?showTempSubmissionSuccessBanner=true',
+                    },
+                    location: (location) => (testLocation = location),
+                }
+            )
+
+            const banner = await screen.findByTestId('submissionSuccessBanner')
+            expect(
+                within(banner).getByRole('heading', {
+                    level: 4,
+                    name: /was sent to CMS/,
+                })
+            ).toBeInTheDocument()
+            expect(
+                within(banner).getByText(
+                    'To make edits, ask your DMCO lead analyst to unlock your submission.'
+                )
+            ).toBeInTheDocument()
+
+            // flag is consumed once so the banner does not survive a refresh
+            await waitFor(() => {
+                expect(testLocation.search).toBe('')
+            })
+        })
+
+        it('does not render the success banner without the url flag', async () => {
+            const contract = mockContractPackageSubmittedWithQuestions(
+                'test-abc-123',
+                { contractSubmissionType: 'HEALTH_PLAN' }
+            )
+
+            renderWithProviders(
+                <Routes>
+                    <Route element={<SubmissionSideNav />}>
+                        <Route
+                            path={RoutesRecord.SUBMISSIONS_SUMMARY}
+                            element={<SubmissionSummary />}
+                        />
+                    </Route>
+                </Routes>,
+                {
+                    apolloProvider: {
+                        mocks: [
+                            fetchCurrentUserMock({
+                                user: mockValidStateUser(),
+                                statusCode: 200,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                            fetchContractWithQuestionsMockSuccess({
+                                contract,
+                            }),
+                        ],
+                    },
+                    routerProvider: {
+                        route: '/submissions/health-plan/test-abc-123',
+                    },
+                }
+            )
+
+            await waitFor(() => {
+                expect(
+                    screen.getByRole('heading', {
+                        level: 1,
+                        name: 'Submission summary',
+                    })
+                ).toBeInTheDocument()
+            })
+            expect(
+                screen.queryByTestId('submissionSuccessBanner')
+            ).not.toBeInTheDocument()
+        })
     })
 })
