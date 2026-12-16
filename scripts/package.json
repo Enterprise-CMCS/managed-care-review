@@ -40,7 +40,7 @@
         "@octokit/openapi-types": "^27.0.0",
         "csv-parser": "^3.2.1",
         "lint-staged": "^17.7.0",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "7.0.2",
         "uuid": "^14.0.3"
     }
