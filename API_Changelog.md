@@ -3,25 +3,20 @@
 
 ### December 16, 2026
 #### Added
-- States can now submit In Lieu of Services and Settings (ILOS) submissions. ILOS submissions are stored as contracts with the new `ILOS` value on the `ContractSubmissionType` enum. There are no ILOS mutations for CMS users or OAuth clients.
-- **Action required for clients that reject unknown enum values:** `contractSubmissionType: ILOS` can be returned in these places:
-    - `fetchContract`, when called with the ID of an ILOS submission.
-    - `Rate.withdrawnFromContracts`, when a rate that was linked to an ILOS submission is withdrawn.
-- New query `indexIlosSubmissionsStripped(input: IndexContractsStrippedInput)` returns ILOS submissions in the same `IndexContractsStrippedPayload` shape as `indexContractsStripped`. CMS users see every ILOS submission that is not a draft.
-- New ILOS-only fields on `ContractFormData`. Other submission types return `[]` for the lists and `null` for the dates.
+- States can now submit In Lieu of Service Actuarial Reports (ILOS). An ILOS submission is a `Contract` with the new `ILOS` value on `ContractSubmissionType`.
+    - `indexContracts` and `indexContractsStripped` do not return ILOS submissions. `ILOS` is only returned by `indexIlosSubmissionsStripped`, by `fetchContract` called with an ILOS submission ID, and in `Rate.withdrawnFromContracts`.
+    - `approveContract`, `unlockContract`, `withdrawContract`, and `undoWithdrawContract` return `BAD_USER_INPUT` for an ILOS submission.
+- New query `indexIlosSubmissionsStripped`, with the same input and payload as `indexContractsStripped`. CMS users do not see drafts.
+- New ILOS fields on `ContractFormData`. Other submission types return `[]` for the lists and `null` for the dates.
     - `ilosDocuments: [GenericDocument!]!`
-    - `ilosRateDateStart: Date` and `ilosRateDateEnd: Date`
-    - `ilosExternalRates: [ILOSExternalRate!]!`, using the new type `ILOSExternalRate` with `id`, `rateControlName`, `rateDateStart`, `rateDateEnd`, and `position`. External rates are rates certified outside MC-Review.
-- New nullable `ilosRateDateStart` and `ilosRateDateEnd` fields on `ContractFormDataStripped`. These are only set on ILOS submissions.
-- New nullable `ratePosition: Int` field on `Rate` and `RateRevision`, giving the rate's order on a contract, starting at 1. It is only set on `Contract.draftRates` and on `packageSubmissions.rateRevisions`, and is `null` everywhere else.
+    - `ilosRateDateStart: Date` and `ilosRateDateEnd: Date`, also on `ContractFormDataStripped`.
+    - `ilosExternalRates: [ILOSExternalRate!]!`, rate certifications not submitted in MC-Review. Each has `id`, `rateControlName`, `rateDateStart`, `rateDateEnd`, and `position`.
+- New nullable `ratePosition: Int` on `Rate` and `RateRevision`, the rate's order on a contract, starting at 1. Only set on `Contract.draftRates` and `Contract.packageSubmissions.rateRevisions`. On an ILOS submission it shares one sequence with `ILOSExternalRate.position`.
 
 #### Updated
-- `indexContracts` and `indexContractsStripped` no longer return ILOS submissions. They continue to return health plan, EQRO, and Enrollment Broker contracts.
-- An ILOS submission can link previously submitted health plan rates. When it is submitted, the linked rate gains a new entry in `Rate.packageSubmissions`, and that entry's `contractRevisions` and `submittedRevisions` include the ILOS submission's contract revision. The rate's own data is unchanged.
-- State-only inputs changed for ILOS and are not available to CMS users or OAuth clients:
-    - `CreateContractInput.populationCovered` is now optional. It is still required for every submission type except ILOS.
-    - New ILOS fields on `CreateContractInput` and `ContractDraftRevisionFormDataInput`.
-    - New `EXTERNAL` value on `UpdateContractRateType` and new `externalRate` input on `UpdateContractRateInput`.
+- An ILOS submission can link submitted health plan rates. Each time it is submitted, the linked rate gets a new `Rate.packageSubmissions` entry whose `contractRevisions` include the ILOS submission's revision. `RateStripped.relatedContracts` does not include ILOS submissions.
+- Withdrawing a rate, through `withdrawRate` or `withdrawContract`, also removes it from the ILOS submissions that link it. Undoing the withdrawal restores it.
+- State-only inputs: `CreateContractInput.populationCovered` is now nullable but still required for every type except ILOS, new ILOS fields on `CreateContractInput` and `ContractDraftRevisionFormDataInput`, and a new `EXTERNAL` value on `UpdateContractRateType` with `UpdateContractRateInput.externalRate`.
 
 ### December 9, 2026
 #### Updated
