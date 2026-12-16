@@ -20,6 +20,7 @@ import {
     CmsApproverUser,
     CmsUser,
     HelpdeskUser,
+    ReadOnlyUser,
 } from '../../gen/gqlClient'
 import { userEvent } from '@testing-library/user-event'
 import { RoutesRecord } from '@mc-review/constants'
@@ -44,7 +45,12 @@ const combinedAuthorizedUsers: {
     mockUser: <T>(
         userData?: Partial<T>
     ) =>
-        AdminUser | BusinessOwnerUser | HelpdeskUser | CmsUser | CmsApproverUser
+        | AdminUser
+        | BusinessOwnerUser
+        | HelpdeskUser
+        | CmsUser
+        | CmsApproverUser
+        | ReadOnlyUser
 }[] = [...iterableAdminUsersMockData, ...iterableCmsUsersMockData]
 
 const CommonSettingsRoute = () => (
