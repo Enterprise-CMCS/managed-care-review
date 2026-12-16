@@ -34,7 +34,9 @@ const ContractTypeHeaderSection = ({
         >
             <div className={styles.contractTypeDivider} aria-hidden="true" />
             <div className={styles.contractTypeText}>
-                <span className={styles.contractTypeLabel}>Contract type</span>
+                <span className={styles.contractTypeLabel}>
+                    Submission type
+                </span>
                 <span className={styles.contractTypeValue}>{contractType}</span>
             </div>
         </div>
