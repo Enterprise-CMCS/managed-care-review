@@ -131,27 +131,25 @@ export const ILOSAssociatedRatesSummarySection = ({
                     rateRevision.formData.rateCertificationName ??
                     'Rate certification'
                 return (
-                    <ILOSRateCard
+                    <SectionCard
                         key={rateRevision.id}
                         id={`ilos-linked-rate-${rateRevision.rateID}`}
-                        testID="ilos-linked-rate"
-                        name={
-                            canOpenRateSummary ? (
-                                <NavLinkWithLogging
-                                    to={`/rates/${rateRevision.rateID}`}
-                                >
-                                    {rateName}
-                                </NavLinkWithLogging>
-                            ) : (
-                                rateName
-                            )
-                        }
-                        ratingPeriodID={`linkedRatingPeriod-${rateRevision.rateID}`}
-                        ratingPeriod={formatILOSRatingPeriod(
-                            rateRevision.formData.rateDateStart,
-                            rateRevision.formData.rateDateEnd
-                        )}
-                    />
+                        data-testid="ilos-linked-rate"
+                    >
+                        <div className={styles.rateNameContainer}>
+                            <h3 className={styles.rateName}>
+                                {canOpenRateSummary ? (
+                                    <NavLinkWithLogging
+                                        to={`/rates/${rateRevision.rateID}`}
+                                    >
+                                        {rateName}
+                                    </NavLinkWithLogging>
+                                ) : (
+                                    rateName
+                                )}
+                            </h3>
+                        </div>
+                    </SectionCard>
                 )
             })}
             {externalRates.map((externalRate) => (
