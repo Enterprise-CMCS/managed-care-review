@@ -529,9 +529,6 @@ importers:
       '@octokit/action':
         specifier: ^8.0.4
         version: 8.0.4
-      '@octokit/openapi-types':
-        specifier: ^27.0.0
-        version: 27.0.0
       csv-parser:
         specifier: ^3.2.1
         version: 3.2.1
