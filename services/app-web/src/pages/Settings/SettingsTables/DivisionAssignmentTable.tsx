@@ -80,6 +80,10 @@ function DivisionSelect({
         <AccessibleSelect
             aria-labelledby="division-header"
             styles={{
+                container: (baseStyles) => ({
+                    ...baseStyles,
+                    minWidth: '152px',
+                }),
                 control: (baseStyles) => {
                     if (updateErrored) {
                         return {
