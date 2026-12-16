@@ -613,7 +613,7 @@ describe('StateDashboard', () => {
             expect(
                 await screen.findByRole('heading', {
                     level: 2,
-                    name: 'ILOS actuarial reports',
+                    name: 'ILOS Actuarial Reports',
                 })
             ).toBeInTheDocument()
             expect(screen.getByRole('tab', { name: 'ILOS' })).toHaveAttribute(

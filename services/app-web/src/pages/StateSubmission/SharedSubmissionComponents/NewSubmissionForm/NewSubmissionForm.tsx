@@ -139,7 +139,7 @@ export const NewSubmission = () => {
             value: ContractSubmissionTypeRecord.ILOS,
             label: 'In Lieu of Services actuarial report (ILOS)',
             description:
-                'Submit your final ILOS cost percentage report (ILOS actuarial report).',
+                'Submit your final ILOS cost percentage report (ILOS Actuarial Report).',
             enabled: !!isILOSEnabled,
         },
     ].filter((option) => option.enabled)

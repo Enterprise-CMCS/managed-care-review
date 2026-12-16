@@ -21,7 +21,7 @@ export type ILOSActuarialReportSummarySectionProps = {
     explainMissingData?: boolean
 }
 
-// Shows what the state entered on the ILOS actuarial report page:
+// Shows what the state entered on the ILOS Actuarial Report page:
 // programs the report covers, the ILOS rating period and the uploaded documents.
 export const ILOSActuarialReportSummarySection = ({
     contract,
@@ -55,7 +55,7 @@ export const ILOSActuarialReportSummarySection = ({
     return (
         <SectionCard id="ilosActuarialReport" className={styles.summarySection}>
             <SectionHeader
-                header="ILOS actuarial report"
+                header="ILOS Actuarial Report"
                 editNavigateTo={editNavigateTo}
                 hideBorderTop
                 headingLevel="h2"
@@ -83,7 +83,7 @@ export const ILOSActuarialReportSummarySection = ({
             />
             <UploadedDocumentsTable
                 documents={formData.ilosDocuments}
-                caption="ILOS actuarial report"
+                caption="ILOS Actuarial Report"
                 documentCategory="Document"
                 previousSubmissionDate={lastSubmittedAt}
                 isInitialSubmission={isInitialSubmission}

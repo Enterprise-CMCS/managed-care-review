@@ -269,7 +269,7 @@ export const ILOSActuarialReport = ({
                         >
                             <fieldset className="usa-fieldset">
                                 <legend className="srOnly">
-                                    ILOS actuarial report
+                                    ILOS Actuarial Report
                                 </legend>
 
                                 {shouldValidate && (
@@ -416,8 +416,8 @@ export const ILOSActuarialReport = ({
                                             data-testid="ilosRatingPeriodHint"
                                         >
                                             Enter the rating period this ILOS
-                                            report covers. ILOS actuarial
-                                            reports should be retrospective and
+                                            report covers. ILOS Actuarial
+                                            Reports should be retrospective and
                                             reflect an annual period from
                                             two-years prior per 42 CFR
                                             438.16(c)(5).

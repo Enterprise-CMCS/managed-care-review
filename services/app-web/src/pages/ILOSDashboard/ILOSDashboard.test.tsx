@@ -54,7 +54,7 @@ describe('ILOSDashboard', () => {
         expect(
             await screen.findByRole('heading', {
                 level: 2,
-                name: 'ILOS actuarial reports',
+                name: 'ILOS Actuarial Reports',
             })
         ).toBeInTheDocument()
         expect(screen.getByTestId('ilos-table-empty')).toBeInTheDocument()

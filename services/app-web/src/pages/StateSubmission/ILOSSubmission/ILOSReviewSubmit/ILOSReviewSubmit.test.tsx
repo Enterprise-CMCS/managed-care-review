@@ -125,7 +125,7 @@ describe('ILOSReviewSubmit', () => {
         const steps = within(stepIndicator).getAllByRole('listitem')
         expect(steps).toHaveLength(4)
 
-        expect(steps[0]).toHaveTextContent('ILOS actuarial report')
+        expect(steps[0]).toHaveTextContent('ILOS Actuarial Report')
         expect(steps[1]).toHaveTextContent('Associated rate certifications')
         expect(steps[2]).toHaveTextContent('Contacts')
         steps.slice(0, 3).forEach((step) => {
@@ -157,7 +157,7 @@ describe('ILOSReviewSubmit', () => {
         ).not.toBeInTheDocument()
     })
 
-    it('shows the ILOS actuarial report section with the data entered on the form', async () => {
+    it('shows the ILOS Actuarial Report section with the data entered on the form', async () => {
         renderPage()
         await screen.findByTestId('ilos-review-submit')
 
@@ -167,7 +167,7 @@ describe('ILOSReviewSubmit', () => {
         expect(
             within(section).getByRole('heading', {
                 level: 2,
-                name: 'ILOS actuarial report',
+                name: 'ILOS Actuarial Report',
             })
         ).toBeInTheDocument()
 
@@ -186,7 +186,7 @@ describe('ILOSReviewSubmit', () => {
             })
         ).toBeInTheDocument()
         const table = within(section).getByRole('table', {
-            name: /ILOS actuarial report/,
+            name: /ILOS Actuarial Report/,
         })
         expect(
             within(table).getByRole('columnheader', { name: 'Date added' })
@@ -226,7 +226,7 @@ describe('ILOSReviewSubmit', () => {
         await screen.findByTestId('ilos-review-submit')
 
         const table = screen.getByRole('table', {
-            name: /ILOS actuarial report/,
+            name: /ILOS Actuarial Report/,
         })
         expect(
             within(table).getByRole('columnheader', { name: 'Date added' })
@@ -554,7 +554,7 @@ describe('ILOSReviewSubmit', () => {
         expect(within(dialog).getByText('Ready to submit?')).toBeInTheDocument()
         expect(
             within(dialog).getByText(
-                'Submitting this ILOS actuarial report will send it to CMS to begin their review.'
+                'Submitting this ILOS Actuarial Report will send it to CMS to begin their review.'
             )
         ).toBeInTheDocument()
 

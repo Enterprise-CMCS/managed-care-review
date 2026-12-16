@@ -747,7 +747,7 @@ describe('Contacts', () => {
             const steps = within(stepIndicator).getAllByRole('listitem')
 
             expect(steps.map((step) => step.textContent)).toEqual([
-                expect.stringContaining('ILOS actuarial report'),
+                expect.stringContaining('ILOS Actuarial Report'),
                 expect.stringContaining('Associated rate certifications'),
                 expect.stringContaining('Contacts'),
                 expect.stringContaining('Review and submit'),
