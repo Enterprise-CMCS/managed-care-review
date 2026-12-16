@@ -213,7 +213,7 @@ type Store = {
         userID: string,
         idOfUserPerformingUpdate: string,
         states?: StateCodeType[],
-        divisionAssignment?: Division,
+        divisionAssignment?: Division | null,
         description?: string | null
     ) => Promise<CMSUsersUnionType | Error>
 

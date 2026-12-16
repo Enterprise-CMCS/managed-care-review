@@ -12,7 +12,7 @@ export async function updateCmsUserProperties(
     userID: string,
     idOfUserPerformingUpdate: string,
     stateCodes?: StateCodeType[],
-    divisionAssignment?: Division,
+    divisionAssignment?: Division | null,
     description?: string | null
 ): Promise<CMSUsersUnionType | Error> {
     try {
@@ -30,7 +30,8 @@ export async function updateCmsUserProperties(
         }
 
         /* we currently update only one property at a time, so
-            we can exclude state assignments if divisionAssignment is present */
+        we can exclude state assignments if divisionAssignment is present */
+        // An explicit null clears the division assignment and counts as a division change.
         const auditAction =
             divisionAssignment !== undefined
                 ? AuditAction.CHANGED_DIVISION_ASSIGNMENT
