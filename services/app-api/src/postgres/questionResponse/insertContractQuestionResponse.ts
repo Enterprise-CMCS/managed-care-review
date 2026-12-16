@@ -29,13 +29,13 @@ export async function insertContractQuestionResponse(
         operationName: 'insertContractQuestionResponse',
         table: 'ContractQuestion',
         id: response.questionID,
-        useRowLock: false,
         transaction: async (tx) => {
             const question = await tx.contractQuestion.findFirst({
                 where: {
                     id: response.questionID,
                 },
                 include: {
+                    contract: { select: { stateCode: true } },
                     actions: {
                         orderBy: {
                             createdAt: 'desc',
@@ -45,7 +45,8 @@ export async function insertContractQuestionResponse(
                 },
             })
 
-            if (!question) {
+            // Keep questions owned by another state indistinguishable from missing ones.
+            if (!question || question.contract.stateCode !== user.stateCode) {
                 return new NotFoundError('Question was not found to respond to')
             }
 
