@@ -2,7 +2,11 @@ import {
     constructTestPostgresServer,
     executeGraphQLOperation,
 } from '../../testHelpers/gqlHelpers'
-import { UpdateDivisionAssignmentDocument } from '../../gen/gqlClient'
+import {
+    IndexUsersDocument,
+    UpdateDivisionAssignmentDocument,
+} from '../../gen/gqlClient'
+import type { UserEdge } from '../../gen/gqlServer'
 import type { InsertUserArgsType } from '../../postgres'
 import { NewPostgresStore } from '../../postgres'
 import { v4 as uuidv4 } from 'uuid'
@@ -18,7 +22,7 @@ describe('updateDivisionAssignment', () => {
     describe.each(iterableCmsUsersMockData)(
         'updateDivisionAssignment $userRole tests',
         ({ mockUser }) => {
-            it('changes CMS users division assignment and creates an audit log', async () => {
+            it('changes and clears CMS users division assignments and audits each update', async () => {
                 const firstDivisionAssignment: Division = 'DMCO'
                 const secondDivisionAssignment: Division = 'DMCP'
                 const adminUser = testAdminUser()
@@ -94,12 +98,39 @@ describe('updateDivisionAssignment', () => {
                     secondDivisionAssignment
                 )
 
+                const clearResult = await executeGraphQLOperation(server, {
+                    query: UpdateDivisionAssignmentDocument,
+                    variables: {
+                        input: { cmsUserID, divisionAssignment: null },
+                    },
+                })
+
+                expect(clearResult.errors).toBeUndefined()
+                expect(
+                    clearResult.data?.updateDivisionAssignment.user
+                        .divisionAssignment
+                ).toBeNull()
+
+                const storedUser = await prismaClient.user.findUniqueOrThrow({
+                    where: { id: cmsUserID },
+                })
+                expect(storedUser.divisionAssignment).toBeNull()
+
+                const indexResult = await executeGraphQLOperation(server, {
+                    query: IndexUsersDocument,
+                })
+                expect(indexResult.errors).toBeUndefined()
+                const indexedUser = indexResult.data?.indexUsers.edges.find(
+                    ({ node }: UserEdge) => node.id === cmsUserID
+                )?.node
+                expect(indexedUser).toMatchObject({ divisionAssignment: null })
+
                 const auditLogs = await prismaClient.userAudit.findMany({
                     where: { modifiedUserId: cmsUserID },
                     orderBy: { createdAt: 'asc' },
                 })
 
-                expect(auditLogs).toHaveLength(2)
+                expect(auditLogs).toHaveLength(3)
 
                 expect(auditLogs[0].action).toBe(
                     AuditAction.CHANGED_DIVISION_ASSIGNMENT
@@ -115,6 +146,12 @@ describe('updateDivisionAssignment', () => {
                     JSON.stringify(firstDivisionAssignment)
                 )
                 expect(auditLogs[1].updatedByUserId).toBe(adminUser.id)
+
+                expect(auditLogs[2]).toMatchObject({
+                    action: AuditAction.CHANGED_DIVISION_ASSIGNMENT,
+                    priorValue: JSON.stringify(secondDivisionAssignment),
+                    updatedByUserId: adminUser.id,
+                })
             })
 
             it('errors if called by a CMS user', async () => {

@@ -594,8 +594,8 @@ describe('Settings page error tests', () => {
 })
 
 describe('Admin only settings page tests', () => {
-    it('lets an admin select No division and sends null', async () => {
-        renderWithProviders(<CommonSettingsRoute />, {
+    it('sends null for No division and retrieves it after a fresh load', async () => {
+        const { unmount } = renderWithProviders(<CommonSettingsRoute />, {
             apolloProvider: {
                 mocks: [
                     indexUsersQueryMock(),
@@ -663,6 +663,28 @@ describe('Admin only settings page tests', () => {
         )
         expect(
             await within(zukRow).findByText('No division')
+        ).toBeInTheDocument()
+
+        unmount()
+        renderWithProviders(<CommonSettingsRoute />, {
+            apolloProvider: {
+                mocks: [
+                    indexUsersQueryMock(),
+                    fetchCurrentUserMock({
+                        user: mockValidAdminUser(),
+                        statusCode: 200,
+                    }),
+                    fetchMcReviewSettingsMock(),
+                ],
+            },
+            routerProvider: { route: RoutesRecord.DIVISION_ASSIGNMENTS },
+        })
+
+        const reloadedTable = await screen.findByRole('table', {
+            name: 'Division assignments',
+        })
+        expect(
+            within(reloadedTable).getByText('No division')
         ).toBeInTheDocument()
     })
     it('renders Oauth clients combobox and page for admin user', async () => {
