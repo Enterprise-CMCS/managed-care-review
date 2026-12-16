@@ -18,22 +18,29 @@ function mockRateFormDataInput() {
     }
 }
 
-function setupResolver() {
+function mockLinkedRate(stateCode = 'MN') {
+    return {
+        id: 'linked-rate',
+        stateCode,
+        status: 'SUBMITTED',
+        consolidatedStatus: 'SUBMITTED',
+        parentContractID: 'other-contract',
+    }
+}
+
+function setupResolver(draftRates: ReturnType<typeof mockLinkedRate>[] = []) {
     const updatedAt = new Date('2026-01-01T00:00:00.000Z')
     const contract = {
         id: 'test-contract',
         stateCode: 'MN',
         consolidatedStatus: 'DRAFT',
         draftRevision: { updatedAt },
-        draftRates: [],
+        draftRates,
     }
     const store = {
         findContractWithHistory: vi.fn().mockResolvedValue(contract),
         findStatePrograms: vi.fn().mockReturnValue([]),
-        findRateWithHistory: vi.fn().mockResolvedValue({
-            id: 'linked-rate',
-            consolidatedStatus: 'SUBMITTED',
-        }),
+        findRateWithHistory: vi.fn().mockResolvedValue(mockLinkedRate()),
         updateDraftContractRates: vi.fn().mockResolvedValue(contract),
     }
     const resolver = updateDraftContractRates(store as unknown as Store)
@@ -138,5 +145,113 @@ describe('updateDraftContractRates input validation', () => {
         })
         expect(store.findContractWithHistory).not.toHaveBeenCalled()
         expect(store.updateDraftContractRates).not.toHaveBeenCalled()
+    })
+})
+
+describe('updateDraftContractRates state authorization', () => {
+    const forbiddenRate = {
+        message: 'user not authorized to include a rate from a different state',
+        extensions: { code: 'FORBIDDEN' },
+    }
+
+    it('rejects a different-state LINK before checking rate status or writing', async () => {
+        const { run, store } = setupResolver()
+        store.findRateWithHistory.mockResolvedValue({
+            ...mockLinkedRate('MA'),
+            consolidatedStatus: 'WITHDRAWN',
+        })
+
+        await expect(
+            run([{ type: 'LINK', rateID: 'linked-rate' }])
+        ).rejects.toMatchObject(forbiddenRate)
+        expect(store.updateDraftContractRates).not.toHaveBeenCalled()
+    })
+
+    it.each(['LINK', 'UPDATE'] as const)(
+        'rejects %s for a preexisting cross-state draft relationship',
+        async (type) => {
+            const rate = mockLinkedRate('MA')
+            const { run, store } = setupResolver([rate])
+            const input =
+                type === 'LINK'
+                    ? { type, rateID: rate.id }
+                    : {
+                          type,
+                          rateID: rate.id,
+                          formData: mockRateFormDataInput(),
+                      }
+
+            await expect(run([input])).rejects.toMatchObject(forbiddenRate)
+            expect(store.updateDraftContractRates).not.toHaveBeenCalled()
+        }
+    )
+
+    it('unlinks an omitted different-state draft rate without deleting it', async () => {
+        const rate = { ...mockLinkedRate('MA'), status: 'DRAFT' }
+        const { run, store, contract } = setupResolver([rate])
+        store.updateDraftContractRates.mockResolvedValue({
+            ...contract,
+            draftRates: [],
+        })
+
+        const result = await run([])
+
+        expect(await result.contract).toMatchObject({ draftRates: [] })
+        expect(store.updateDraftContractRates).toHaveBeenCalledWith({
+            contractID: contract.id,
+            rateUpdates: {
+                create: [],
+                update: [],
+                link: [],
+                unlink: [{ rateID: rate.id }],
+                delete: [],
+            },
+        })
+    })
+
+    it('permits retaining a same-state link and updating a same-state child', async () => {
+        const linked = mockLinkedRate()
+        const child = {
+            ...mockLinkedRate(),
+            id: 'child-rate',
+            status: 'DRAFT',
+            consolidatedStatus: 'DRAFT',
+            parentContractID: 'test-contract',
+        }
+        const { run, store, contract } = setupResolver([child, linked])
+        store.updateDraftContractRates.mockResolvedValue({
+            ...contract,
+            draftRates: [linked, child],
+        })
+
+        const result = await run([
+            { type: 'LINK', rateID: linked.id },
+            {
+                type: 'UPDATE',
+                rateID: child.id,
+                formData: mockRateFormDataInput(),
+            },
+        ])
+
+        expect(await result.contract).toMatchObject({
+            draftRates: [linked, child],
+        })
+        expect(store.findRateWithHistory).not.toHaveBeenCalled()
+        expect(store.updateDraftContractRates).toHaveBeenCalledWith({
+            contractID: contract.id,
+            rateUpdates: {
+                create: [],
+                update: [
+                    {
+                        rateID: child.id,
+                        formData: expect.any(Object),
+                        ratePosition: 2,
+                    },
+                ],
+                link: [{ rateID: linked.id, ratePosition: 1 }],
+                unlink: [],
+                delete: [],
+            },
+        })
     })
 })
