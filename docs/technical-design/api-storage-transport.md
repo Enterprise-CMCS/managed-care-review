@@ -75,9 +75,10 @@ The browser waits three seconds before the first status query, then polls with
 exponential backoff capped at 15 seconds and a one-minute total deadline. Each
 query bypasses Apollo's cache. Only `CLEAN` completes the upload; other terminal
 results, missing results, lookup errors and timeouts produce a scan error.
-Document rows are saved after the upload and scan complete. Both Q&A saves and
-the shared contract/EQRO/rate formatter exclude incomplete uploads, including
-draft saves made while a scan is pending.
+Document rows are saved after the upload and scan complete. Q&A saves and the
+shared contract/EQRO/rate formatter exclude incomplete uploads. On the Rate
+Details page, draft saves wait for pending uploads and scans, and a failed
+replacement cannot silently remove a previously saved rate certificate.
 
 Removing or replacing a file, or leaving the upload component, cancels its work.
 The legacy GraphQL transport can finish an already-issued request, but its result
@@ -91,12 +92,13 @@ issued before scanning finishes, but **S3 denies the download unless the object
 is clean**. Possessing a signed URL does not bypass that policy.
 
 The browser requests fresh URLs without caching them. Saved-document links use
-the URL supplied by their parent query; activating an expired or nearly expired
-link requests a replacement by key and bucket. The stored `s3Key` is preferred,
-matching the server's initial URL; parsing the legacy `s3URL` is only a fallback
-for records without a canonical key. Q&A links use the Q&A bucket.
-ZIP links renew by refetching the active authorized parent query containing the
-same ZIP package ID, rather than requesting a shared-object URL for a ZIP key.
+the URL supplied by their parent query when available. Activating an expired or
+nearly expired document or Q&A link requests a replacement from the shared-object
+API by key and bucket, without refetching that parent or calling `fetchDocument`.
+The stored `s3Key` is preferred, including for linked rate certificates. Parsing
+the legacy `s3URL` is only a fallback for records without a canonical key.
+Q&A links use the Q&A bucket. Only ZIP links renew by refetching the active
+authorized parent query containing the same ZIP package ID.
 
 Valid links retain normal navigation. Renewal opens an isolated blank tab during
 the click and navigates it after a fresh URL arrives; failure or a 30-second

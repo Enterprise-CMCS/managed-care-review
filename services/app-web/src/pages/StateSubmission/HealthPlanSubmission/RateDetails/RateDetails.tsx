@@ -17,6 +17,8 @@ import { RateDetailsFormSchema } from './RateDetailsSchema'
 import { useS3 } from '../../../../contexts/S3Context'
 import {
     FileItemT,
+    hasNoFileErrors,
+    hasNoLoadingFiles,
     isLoadingOrHasFileErrors,
 } from '../../../../components/FileUpload'
 import { RouteT, RoutesRecord } from '@mc-review/constants'
@@ -54,6 +56,7 @@ import { InfoTag } from '../../../../components'
 import { useFocusOnRender } from '../../../../hooks/useFocusOnRender'
 import type { ErrorLike } from '@apollo/client'
 import { useMutation, useQuery } from '@apollo/client/react'
+import { AccessibleAlertBanner } from '../../../../components/Banner/AccessibleAlertBanner/AccessibleAlertBanner'
 
 export type FormikRateForm = {
     id?: string // no id if its a new rate
@@ -68,6 +71,7 @@ export type FormikRateForm = {
     effectiveDateEnd: string
     rateProgramIDs: RateRevision['formData']['rateProgramIDs']
     rateDocuments: FileItemT[]
+    linkedRateDocuments: RateRevision['formData']['rateDocuments']
     supportingDocuments: FileItemT[]
     rateMedicaidPopulations?: RateRevision['formData']['rateMedicaidPopulations']
     actuaryContacts: RateRevision['formData']['certifyingActuaryContacts']
@@ -128,6 +132,7 @@ const RateDetails = ({
         boolean | string
     >(false) // string is a custom error message, defaults to generic message when true
     const [draftSaved, setDraftSaved] = useState(false)
+    const [draftSaveWarning, setDraftSaveWarning] = useState<string>()
     useFocusOnRender(draftSaved, '[data-testid="saveAsDraftSuccessBanner"]')
 
     // Form validation
@@ -278,8 +283,40 @@ const RateDetails = ({
         const dsnpPopulated =
             contract?.draftRevision?.formData?.dsnpContract != null &&
             contract?.draftRevision?.formData?.dsnpContract
-        if (options.type === 'SAVE_AS_DRAFT' && draftSaved) {
+        setDraftSaveWarning(undefined)
+        if (options.type === 'SAVE_AS_DRAFT') {
             setDraftSaved(false)
+            const filesStillLoading = rateForms.some(
+                ({ rateDocuments, supportingDocuments }) =>
+                    !hasNoLoadingFiles(rateDocuments) ||
+                    !hasNoLoadingFiles(supportingDocuments)
+            )
+            if (filesStillLoading) {
+                setDraftSaveWarning(
+                    'Wait for rate documents to finish uploading and scanning, then save again.'
+                )
+                return
+            }
+
+            // A single-file upload replaces the saved certificate in the form.
+            // Do not send an empty document list when that replacement failed.
+            const hasFailedReplacement = rateForms.some(
+                ({ id, rateDocuments }) =>
+                    !hasNoFileErrors(
+                        rateDocuments.filter(({ file }) => file)
+                    ) &&
+                    initialRates.some(
+                        (rate) =>
+                            rate.id === id &&
+                            !!rate.draftRevision?.formData.rateDocuments.length
+                    )
+            )
+            if (hasFailedReplacement) {
+                setDraftSaveWarning(
+                    'Retry or replace the failed rate certificate upload. To save without a certificate, remove the failed file first.'
+                )
+                return
+            }
         }
         if (options.type === 'CONTINUE') {
             const fileErrorsNeedAttention = rateForms.some((rateForm) =>
@@ -750,6 +787,16 @@ const RateDetails = ({
                                         )}
                                     </FieldArray>
                                 </fieldset>
+                                {draftSaveWarning && (
+                                    <AccessibleAlertBanner
+                                        role="alert"
+                                        type="warning"
+                                        heading="Draft not saved"
+                                        headingLevel="h4"
+                                    >
+                                        {draftSaveWarning}
+                                    </AccessibleAlertBanner>
+                                )}
                                 <PageActions
                                     pageVariant={
                                         displayAsStandaloneRate

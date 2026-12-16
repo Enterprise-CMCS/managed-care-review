@@ -3,9 +3,11 @@ import { RateDetails } from './RateDetails'
 
 import {
     TEST_DOC_FILE,
+    TEST_PDF_FILE,
     TEST_PNG_FILE,
     dragAndDrop,
     renderWithProviders,
+    testS3Client,
 } from '../../../../testHelpers'
 import {
     fetchCurrentUserMock,
@@ -17,6 +19,7 @@ import {
     rateRevisionDataMock,
     draftRateDataMock,
     fetchDraftRateMockSuccess,
+    fetchRateMockSuccess,
     mockWithdrawnRates,
     mockContractPackageUnlockedWithUnlockedType,
     indexRatesStrippedMockSuccess,
@@ -32,7 +35,10 @@ import {
     clickRemoveIndexRate,
     fillOutIndexRate,
 } from '../../../../testHelpers/jestRateHelpers'
-import { RateStripped } from '../../../../gen/gqlClient'
+import {
+    RateStripped,
+    UpdateDraftContractRatesDocument,
+} from '../../../../gen/gqlClient'
 
 describe('RateDetails', () => {
     // BRING THESE TESTS BACK WHEN WE RE-p IMPLEMENT SINGLE RATE EDIT
@@ -363,6 +369,125 @@ describe('RateDetails', () => {
                 screen.queryByText('Upload one rate certification document')
             ).not.toBeInTheDocument()
         })
+
+        it.each(['already linked', 'newly selected'])(
+            'preserves the signed link and canonical key for a rate that is %s',
+            async (mode) => {
+                const rateID = 'linked-rate-id'
+                const rateName = 'Linked rate certification'
+                const documentName = 'linked-certificate.pdf'
+                const s3Key = 'allusers/canonical.pdf'
+                const expired =
+                    'https://example.com/doc?X-Amz-Date=20200101T000000Z&X-Amz-Expires=900&X-Amz-Signature=test'
+                const revision = rateRevisionDataMock()
+                const linkedRevision = {
+                    ...revision,
+                    formData: {
+                        ...revision.formData,
+                        rateCertificationName: rateName,
+                        rateDocuments: [
+                            {
+                                __typename: 'GenericDocument' as const,
+                                id: 'linked-document',
+                                name: documentName,
+                                s3URL: `s3://bucket/stale-key/${documentName}`,
+                                s3Key,
+                                s3BucketName: 'test-bucket',
+                                sha256: 'hash',
+                                dateAdded: '2026-01-01T00:00:00.000Z',
+                                downloadURL: expired,
+                            },
+                        ],
+                    },
+                }
+                const getURL = vi
+                    .fn()
+                    .mockResolvedValue('https://example.com/fresh')
+                const { user } = renderWithProviders(
+                    <Routes>
+                        <Route
+                            path={RoutesRecord.SUBMISSIONS_RATE_DETAILS}
+                            element={<RateDetails type="MULTI" />}
+                        />
+                    </Routes>,
+                    {
+                        apolloProvider: {
+                            mocks: [
+                                fetchCurrentUserMock({ statusCode: 200 }),
+                                fetchContractMockSuccess({
+                                    contract: mockContractWithLinkedRateDraft({
+                                        draftRates:
+                                            mode === 'already linked'
+                                                ? [
+                                                      rateDataMock(
+                                                          linkedRevision,
+                                                          { id: rateID }
+                                                      ),
+                                                  ]
+                                                : [],
+                                    }),
+                                }),
+                                indexRatesStrippedMockSuccess(undefined, [
+                                    strippedRateDataMock(linkedRevision, {
+                                        id: rateID,
+                                    }),
+                                ]),
+                                fetchRateMockSuccess(
+                                    { id: rateID },
+                                    linkedRevision
+                                ),
+                            ],
+                        },
+                        routerProvider: {
+                            route: '/submissions/health-plan/test-abc-123/edit/rate-details',
+                        },
+                        s3Provider: { ...testS3Client(), getURL },
+                    }
+                )
+
+                if (mode === 'newly selected') {
+                    await user.click(
+                        await screen.findByRole('radio', {
+                            name: 'Yes, this rate certification is part of another submission',
+                        })
+                    )
+                    await user.click(await screen.findByRole('combobox'))
+                    await user.click(
+                        await screen.findByRole('option', {
+                            name: new RegExp(rateName),
+                        })
+                    )
+                }
+
+                const link = await screen.findByRole('link', {
+                    name: `${documentName} (opens in new window)`,
+                })
+                expect(link).toHaveAttribute('href', expired)
+                expect(getURL).not.toHaveBeenCalled()
+
+                const replace = vi.fn()
+                const open = vi.spyOn(window, 'open').mockReturnValue({
+                    opener: null,
+                    location: { replace },
+                    close: vi.fn(),
+                } as unknown as Window)
+                try {
+                    await user.click(link)
+                    await waitFor(() =>
+                        expect(replace).toHaveBeenCalledWith(
+                            'https://example.com/fresh'
+                        )
+                    )
+                    expect(getURL).toHaveBeenCalledTimes(1)
+                    expect(getURL).toHaveBeenCalledWith(
+                        s3Key,
+                        'HEALTH_PLAN_DOCS'
+                    )
+                } finally {
+                    open.mockRestore()
+                }
+            }
+        )
 
         it('add rate button will increase number of rate certification fields', async () => {
             renderWithProviders(
@@ -901,6 +1026,149 @@ describe('RateDetails', () => {
                     screen.getAllByText('You must select yes or no')
                 ).toHaveLength(2)
             })
+        })
+
+        it('keeps the saved rate certificate until a replacement passes scanning', async () => {
+            const contractID = 'test-abc-123'
+            const rateID = 'draft-rate-id'
+            const revision = rateRevisionDataMock()
+            const contract = mockContractWithLinkedRateDraft({
+                draftRates: [
+                    draftRateDataMock(
+                        { id: rateID, parentContractID: contractID },
+                        revision
+                    ),
+                ],
+            })
+            const matchSaveVariables = vi.fn(() => true)
+            const upload = Promise.withResolvers<string>()
+            const scan = Promise.withResolvers<void>()
+            const replacement = TEST_PDF_FILE
+            const uploadFile = vi
+                .fn()
+                .mockReturnValueOnce(upload.promise)
+                .mockResolvedValue('clean-key')
+            const scanFile = vi
+                .fn()
+                .mockReturnValueOnce(scan.promise)
+                .mockResolvedValue(undefined)
+            const { user } = renderWithProviders(
+                <Routes>
+                    <Route
+                        path={RoutesRecord.SUBMISSIONS_RATE_DETAILS}
+                        element={<RateDetails type="MULTI" />}
+                    />
+                </Routes>,
+                {
+                    apolloProvider: {
+                        mocks: [
+                            fetchCurrentUserMock({ statusCode: 200 }),
+                            fetchContractMockSuccess({ contract }),
+                            {
+                                ...updateDraftContractRatesMockSuccess({
+                                    contract,
+                                }),
+                                request: {
+                                    query: UpdateDraftContractRatesDocument,
+                                    variables: matchSaveVariables,
+                                },
+                            },
+                        ],
+                    },
+                    routerProvider: {
+                        route: `/submissions/health-plan/${contractID}/edit/rate-details`,
+                    },
+                    s3Provider: { ...testS3Client(), uploadFile, scanFile },
+                }
+            )
+
+            expect(
+                await screen.findByText(revision.formData.rateDocuments[0].name)
+            ).toBeInTheDocument()
+            const input = screen.getByLabelText(
+                'Upload one rate certification document'
+            )
+            const saveButton = screen.getByRole('button', {
+                name: 'Save as draft',
+            })
+            const replacementStatus = () =>
+                screen.getByRole('progressbar', {
+                    name: `Status of file ${replacement.name}`,
+                })
+            const expectBlockedSave = async (message: RegExp) => {
+                await user.click(saveButton)
+                expect(screen.getByText(message)).toBeInTheDocument()
+                expect(matchSaveVariables).not.toHaveBeenCalled()
+                expect(
+                    screen.queryByTestId('saveAsDraftSuccessBanner')
+                ).not.toBeInTheDocument()
+            }
+
+            await user.upload(input, replacement)
+            expect(replacementStatus()).toHaveAttribute(
+                'aria-valuetext',
+                'uploading'
+            )
+            await expectBlockedSave(
+                /Wait for rate documents to finish uploading and scanning/
+            )
+
+            upload.resolve('pending-key')
+            await waitFor(() =>
+                expect(replacementStatus()).toHaveAttribute(
+                    'aria-valuetext',
+                    'scanning for viruses'
+                )
+            )
+            await expectBlockedSave(
+                /Wait for rate documents to finish uploading and scanning/
+            )
+
+            scan.reject(new Error('Scan failed'))
+            const retry = await screen.findByRole('button', {
+                name: `Retry upload for ${replacement.name} document`,
+            })
+            await expectBlockedSave(
+                /Retry or replace the failed rate certificate upload/
+            )
+
+            await user.click(retry)
+            await waitFor(() =>
+                expect(replacementStatus()).toHaveAttribute(
+                    'aria-valuetext',
+                    'upload complete'
+                )
+            )
+            await user.click(saveButton)
+            expect(
+                await screen.findByTestId('saveAsDraftSuccessBanner')
+            ).toBeInTheDocument()
+            expect(
+                screen.queryByText('Draft not saved')
+            ).not.toBeInTheDocument()
+            expect(matchSaveVariables).toHaveBeenCalledTimes(1)
+            expect(matchSaveVariables).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    input: expect.objectContaining({
+                        contractID,
+                        updatedRates: [
+                            expect.objectContaining({
+                                rateID,
+                                type: 'UPDATE',
+                                formData: expect.objectContaining({
+                                    rateDocuments: [
+                                        expect.objectContaining({
+                                            name: replacement.name,
+                                            s3URL: `s3://fake-bucket/clean-key/${replacement.name}`,
+                                            sha256: expect.any(String),
+                                        }),
+                                    ],
+                                }),
+                            }),
+                        ],
+                    }),
+                })
+            )
         })
 
         it('save as draft with partial data without error', async () => {

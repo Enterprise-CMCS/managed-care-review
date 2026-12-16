@@ -165,6 +165,9 @@ const convertIndexRatesGQLRateToRateForm = (
         effectiveDateEnd: formatForForm(rateForm?.amendmentEffectiveDateEnd),
         rateProgramIDs: rateForm?.rateProgramIDs ?? [],
         rateMedicaidPopulations: rateForm?.rateMedicaidPopulations ?? [],
+        linkedRateDocuments: handleAsLinkedRate
+            ? (rateForm?.rateDocuments ?? [])
+            : [],
         rateDocuments: formatDocumentsForForm({
             documents: rateForm?.rateDocuments,
             getKey: getKey,
@@ -229,6 +232,9 @@ const convertGQLRateToRateForm = (
         effectiveDateEnd: formatForForm(rateForm?.amendmentEffectiveDateEnd),
         rateProgramIDs: rateForm?.rateProgramIDs ?? [],
         rateMedicaidPopulations: rateForm?.rateMedicaidPopulations,
+        linkedRateDocuments: handleAsLinkedRate
+            ? (rateForm?.rateDocuments ?? [])
+            : [],
         rateDocuments: formatDocumentsForForm({
             documents: rateForm?.rateDocuments,
             getKey: getKey,

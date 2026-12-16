@@ -7,7 +7,6 @@ import {
 } from '../../../../components'
 import type { FormikRateForm } from './index'
 import { useStatePrograms } from '../../../../hooks'
-import { formatDocumentsForGQL } from '../../../../formHelpers/formatters'
 import {
     ErrorOrLoadingPage,
     handleAndReturnErrorState,
@@ -78,7 +77,7 @@ export const LinkedRateSummary = ({
                 </MultiColumnGrid>
             </dl>
             <UploadedDocumentsTable
-                documents={formatDocumentsForGQL(rateForm.rateDocuments)}
+                documents={rateForm.linkedRateDocuments}
                 multipleDocumentsAllowed={false}
                 caption="Rate certification"
                 documentCategory="Rate certification"
