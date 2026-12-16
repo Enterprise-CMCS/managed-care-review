@@ -19,8 +19,12 @@ S3 operation, not an application session.
 
 `HEALTH_PLAN_DOCS` and `QUESTION_ANSWER_DOCS` select the stage's document and Q&A
 buckets. The API generates a key such as `<uuid>.pdf`; the deployed S3 adapter
-stores it at `allusers/<uuid>.pdf`. The shared scan/download APIs accept that flat
-key with or without the `allusers/` prefix.
+stores it at `allusers/<uuid>.pdf`. Local browser uploads also use this
+`allusers/` layout so their keys match API-signed download URLs. The shared
+scan/download APIs accept flat keys with or without the `allusers/` prefix.
+If an existing LocalStack volume has browser uploads at the bucket root, copy
+those objects to `allusers/` without replacing existing objects there, or
+re-upload disposable fixtures. This only affects old local objects.
 
 The stored `s3://<bucket>/<key>/<original filename>` reference is legacy document
 metadata, not the physical object path or a fetchable URL. Use the key parser or
@@ -76,9 +80,10 @@ exponential backoff capped at 15 seconds and a one-minute total deadline. Each
 query bypasses Apollo's cache. Only `CLEAN` completes the upload; other terminal
 results, missing results, lookup errors and timeouts produce a scan error.
 Document rows are saved after the upload and scan complete. Q&A saves and the
-shared contract/EQRO/rate formatter exclude incomplete uploads. On the Rate
-Details page, draft saves wait for pending uploads and scans, and a failed
-replacement cannot silently remove a previously saved rate certificate.
+shared contract/EQRO/rate formatter exclude incomplete uploads. Contract and
+EQRO Contract Details block Save as draft and Back while uploads or scans are
+pending. Rate Details blocks draft saves while uploads or scans are pending,
+and a failed replacement cannot silently remove a previously saved rate certificate.
 
 Removing or replacing a file, or leaving the upload component, cancels its work.
 The legacy GraphQL transport can finish an already-issued request, but its result
