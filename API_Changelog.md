@@ -1,6 +1,28 @@
 # Managed Care Review - API Changelog
 ## This document highlights API changes that have been introduced since May 2025. See the full [GraphQL schema](services/app-graphql/src/schema.graphql).
 
+### December 16, 2026
+#### Added
+- States can now submit In Lieu of Services and Settings (ILOS) submissions. ILOS submissions are stored as contracts with the new `ILOS` value on the `ContractSubmissionType` enum. There are no ILOS mutations for CMS users or OAuth clients.
+- **Action required for clients that reject unknown enum values:** `contractSubmissionType: ILOS` can be returned in these places:
+    - `fetchContract`, when called with the ID of an ILOS submission.
+    - `Rate.withdrawnFromContracts`, when a rate that was linked to an ILOS submission is withdrawn.
+- New query `indexIlosSubmissionsStripped(input: IndexContractsStrippedInput)` returns ILOS submissions in the same `IndexContractsStrippedPayload` shape as `indexContractsStripped`. CMS users see every ILOS submission that is not a draft.
+- New ILOS-only fields on `ContractFormData`. Other submission types return `[]` for the lists and `null` for the dates.
+    - `ilosDocuments: [GenericDocument!]!`
+    - `ilosRateDateStart: Date` and `ilosRateDateEnd: Date`
+    - `ilosExternalRates: [ILOSExternalRate!]!`, using the new type `ILOSExternalRate` with `id`, `rateControlName`, `rateDateStart`, `rateDateEnd`, and `position`. External rates are rates certified outside MC-Review.
+- New nullable `ilosRateDateStart` and `ilosRateDateEnd` fields on `ContractFormDataStripped`. These are only set on ILOS submissions.
+- New nullable `ratePosition: Int` field on `Rate` and `RateRevision`, giving the rate's order on a contract, starting at 1. It is only set on `Contract.draftRates` and on `packageSubmissions.rateRevisions`, and is `null` everywhere else.
+
+#### Updated
+- `indexContracts` and `indexContractsStripped` no longer return ILOS submissions. They continue to return health plan, EQRO, and Enrollment Broker contracts.
+- An ILOS submission can link previously submitted health plan rates. When it is submitted, the linked rate gains a new entry in `Rate.packageSubmissions`, and that entry's `contractRevisions` and `submittedRevisions` include the ILOS submission's contract revision. The rate's own data is unchanged.
+- State-only inputs changed for ILOS and are not available to CMS users or OAuth clients:
+    - `CreateContractInput.populationCovered` is now optional. It is still required for every submission type except ILOS.
+    - New ILOS fields on `CreateContractInput` and `ContractDraftRevisionFormDataInput`.
+    - New `EXTERNAL` value on `UpdateContractRateType` and new `externalRate` input on `UpdateContractRateInput`.
+
 ### December 9, 2026
 #### Updated
 - **Action required for upload clients:** The S3 PUT for `generateUploadURL` now requires `If-None-Match: *`. This is a header on the S3 request, not a GraphQL input. Existing required mutation inputs (`fileName`, `fileType`, and `bucketName`) are unchanged.
