@@ -241,6 +241,17 @@ async function updateDraftContractRates(
                 throw result
             }
 
+            // Check the rebuilt draft before committing or returning it.
+            if (
+                result.draftRates?.some(
+                    (rate) => rate.stateCode !== result.stateCode
+                )
+            ) {
+                throw new Error(
+                    'Draft contract contains a rate from a different state'
+                )
+            }
+
             return result
         },
     })

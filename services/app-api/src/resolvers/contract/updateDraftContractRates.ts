@@ -467,10 +467,6 @@ function updateDraftContractRates(
                     })
                 }
 
-                for (const rate of result.draftRates ?? []) {
-                    requireSameStateRate(rate)
-                }
-
                 logResolverSuccess('updateDraftContractRates', context)
 
                 // return result.

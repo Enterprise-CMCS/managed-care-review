@@ -209,16 +209,6 @@ describe('updateDraftContractRates state authorization', () => {
         })
     })
 
-    it('does not return a different-state draft rate from the store result', async () => {
-        const { run, store, contract } = setupResolver()
-        store.updateDraftContractRates.mockResolvedValue({
-            ...contract,
-            draftRates: [mockLinkedRate('MA')],
-        })
-
-        await expect(run([])).rejects.toMatchObject(forbiddenRate)
-    })
-
     it('permits retaining a same-state link and updating a same-state child', async () => {
         const linked = mockLinkedRate()
         const child = {
