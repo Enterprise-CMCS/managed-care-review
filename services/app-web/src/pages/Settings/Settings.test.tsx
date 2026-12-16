@@ -593,8 +593,43 @@ describe('Settings page error tests', () => {
     })
 })
 
+it('shows division assignments or "No division" as plain text for a read-only user', async () => {
+    renderWithProviders(<CommonSettingsRoute />, {
+        apolloProvider: {
+            mocks: [
+                indexUsersQueryMock([
+                    mockValidCMSUser({
+                        id: 'assigned',
+                        divisionAssignment: 'OACT',
+                    }),
+                    mockValidCMSUser({
+                        id: 'unassigned',
+                        divisionAssignment: null,
+                    }),
+                ]),
+                fetchCurrentUserMock({
+                    user: { role: 'READONLY_USER' },
+                    statusCode: 200,
+                }),
+            ],
+        },
+        routerProvider: { route: RoutesRecord.DIVISION_ASSIGNMENTS },
+    })
+
+    const table = await screen.findByRole('table', {
+        name: 'Division assignments',
+    })
+    expect(
+        within(table).getByRole('cell', { name: 'OACT' })
+    ).toBeInTheDocument()
+    expect(
+        within(table).getByRole('cell', { name: 'No division' })
+    ).toBeInTheDocument()
+    expect(within(table).queryByRole('combobox')).not.toBeInTheDocument()
+})
+
 describe('Admin only settings page tests', () => {
-    it('sends null for No division and retrieves it after a fresh load', async () => {
+    it('No division is displayed when unassigned and is retrieved after a fresh load', async () => {
         const { unmount } = renderWithProviders(<CommonSettingsRoute />, {
             apolloProvider: {
                 mocks: [

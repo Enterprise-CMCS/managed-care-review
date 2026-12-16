@@ -27,6 +27,8 @@ import { SettingsErrorAlert } from '../SettingsErrorAlert'
 import { AccessibleSelect } from '../../../components/Select'
 import { usePage } from '../../../contexts/PageContext'
 
+const NO_DIVISION_LABEL = 'No division'
+
 type DivisionSelectOptions = {
     label: string
     value: Division | null
@@ -66,7 +68,7 @@ function DivisionSelect({
         { label: 'DMCO', value: 'DMCO' },
         { label: 'DMCP', value: 'DMCP' },
         { label: 'OACT', value: 'OACT' },
-        { label: 'No division', value: null },
+        { label: NO_DIVISION_LABEL, value: null },
     ]
 
     const selectedOption =
@@ -137,7 +139,7 @@ function CMSUserTableWithData({
                             setDivision={setDivision}
                         />
                     ) : (
-                        info.getValue()
+                        (info.getValue() ?? NO_DIVISION_LABEL)
                     ),
                 header: 'Division',
                 meta: {
@@ -167,6 +169,11 @@ function CMSUserTableWithData({
                             <th
                                 key={header.id}
                                 scope="col"
+                                className={
+                                    header.column.id === 'divisionAssignment'
+                                        ? styles.divisionColumn
+                                        : undefined
+                                }
                                 id={
                                     header.column.id === 'divisionAssignment'
                                         ? 'division-header'
@@ -197,7 +204,16 @@ function CMSUserTableWithData({
                                     {cellContent}
                                 </th>
                             ) : (
-                                <td key={cell.id}>{cellContent}</td>
+                                <td
+                                    key={cell.id}
+                                    className={
+                                        cell.column.id === 'divisionAssignment'
+                                            ? styles.divisionColumn
+                                            : undefined
+                                    }
+                                >
+                                    {cellContent}
+                                </td>
                             )
                         })}
                     </tr>
