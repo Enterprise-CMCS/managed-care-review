@@ -42,7 +42,6 @@ describe('ILOSTable', () => {
 
         expect(columnHeaderNames()).toEqual([
             'ID',
-            'Program(s)',
             'Rating period start date',
             'Rating period end date',
             'Submission date',
@@ -59,7 +58,6 @@ describe('ILOSTable', () => {
         expect(columnHeaderNames()).toEqual([
             'ID',
             'State',
-            'Program(s)',
             'Rating period start date',
             'Rating period end date',
             'Submission date',
@@ -71,7 +69,7 @@ describe('ILOSTable', () => {
         ).toHaveTextContent('Minnesota')
     })
 
-    it('renders the programs, rating period, submission date, last updated date and status of a submitted ILOS submission', () => {
+    it('renders the rating period, submission date, last updated date and status of a submitted ILOS submission', () => {
         renderWithProviders(
             <ILOSTable
                 tableData={[submittedILOS]}
@@ -80,11 +78,6 @@ describe('ILOSTable', () => {
         )
 
         const row = within(screen.getByTestId('row-ilos-submitted-id'))
-        expect(
-            within(row.getByTestId('ilos-submission-programs'))
-                .getAllByTestId('program-tag')
-                .map((tag) => tag.textContent)
-        ).toEqual(['SNBC', 'PMAP'])
         expect(
             row.getByTestId('ilos-submission-rate-date-start')
         ).toHaveTextContent('07/01/2023')
@@ -102,15 +95,12 @@ describe('ILOSTable', () => {
         )
     })
 
-    it('renders empty cells for a draft that has no programs, dates or submission date yet', () => {
+    it('renders empty cells for a draft that has no dates or submission date yet', () => {
         renderWithProviders(
             <ILOSTable tableData={[draftILOS]} user={mockValidStateUser()} />
         )
 
         const row = within(screen.getByTestId('row-ilos-draft-id'))
-        expect(
-            row.getByTestId('ilos-submission-programs')
-        ).toBeEmptyDOMElement()
         expect(
             row.getByTestId('ilos-submission-rate-date-start')
         ).toBeEmptyDOMElement()

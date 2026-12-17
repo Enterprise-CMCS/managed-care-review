@@ -10,7 +10,7 @@ import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { featureFlags, stateNameToStateCode } from '@mc-review/common-code'
 import { formatCalendarDate } from '@mc-review/dates'
 import { ConsolidatedContractStatus, Program, User } from '../../gen/gqlClient'
-import { ProgramTags, StatusTag, submissionURL } from '../ContractTable'
+import { StatusTag, submissionURL } from '../ContractTable'
 import { NavLinkWithLogging } from '../TealiumLogging'
 import { RowCellElement } from '../Tables'
 import styles from '../ContractTable/ContractTable.module.scss'
@@ -19,6 +19,7 @@ export type ILOSSubmissionInDashboardType = {
     id: string
     name: string
     stateName: string
+    // Not shown as a column today, but kept on each row so a Program(s) column can come back easily
     programs: Pick<Program, 'id' | 'name'>[]
     rateDateStart?: string
     rateDateEnd?: string
@@ -37,10 +38,6 @@ const columnHelper = createColumnHelper<ILOSSubmissionInDashboardType>()
 const getColumnClassName = (columnId: string): string | undefined => {
     if (columnId === 'ID') {
         return styles.columnID
-    }
-
-    if (columnId === 'programs') {
-        return styles.programsColumn
     }
 
     if (columnId === 'rateDateStart' || columnId === 'rateDateEnd') {
@@ -103,14 +100,6 @@ export const ILOSTable = ({
                 ),
                 meta: {
                     dataTestID: 'ilos-submission-stateName',
-                },
-            }),
-            columnHelper.accessor('programs', {
-                id: 'programs',
-                header: 'Program(s)',
-                cell: (info) => <ProgramTags programs={info.getValue()} />,
-                meta: {
-                    dataTestID: 'ilos-submission-programs',
                 },
             }),
             // Document Name column follows once the API returns ILOS document names.
