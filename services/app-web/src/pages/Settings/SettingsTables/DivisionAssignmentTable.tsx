@@ -10,6 +10,7 @@ import { OnChangeValue } from 'react-select'
 import {
     CmsUser,
     Division,
+    FetchMcReviewSettingsDocument,
     IndexUsersDocument,
     UpdateDivisionAssignmentDocument,
 } from '../../../gen/gqlClient'
@@ -238,7 +239,10 @@ export const DivisionAssignmentTable = (): React.ReactElement => {
     const MAIL_TO_SUPPORT = stringConstants.MAIL_TO_SUPPORT
 
     const [updateDivisionAssignmentMutation] = useMutation(
-        UpdateDivisionAssignmentDocument
+        UpdateDivisionAssignmentDocument,
+        {
+            refetchQueries: [FetchMcReviewSettingsDocument],
+        }
     )
 
     const setDivisionCallback: SetDivisionCallbackType = useCallback(

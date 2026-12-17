@@ -644,7 +644,7 @@ describe('Admin only settings page tests', () => {
                         user: mockValidAdminUser(),
                         statusCode: 200,
                     }),
-                    fetchMcReviewSettingsMock(),
+                    { ...fetchMcReviewSettingsMock(), maxUsageCount: 3 },
                     updateDivisionMockSuccess({
                         cmsUserID: '1',
                         divisionAssignment: 'OACT',

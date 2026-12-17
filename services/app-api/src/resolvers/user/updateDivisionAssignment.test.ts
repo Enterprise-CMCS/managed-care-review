@@ -3,6 +3,8 @@ import {
     executeGraphQLOperation,
 } from '../../testHelpers/gqlHelpers'
 import {
+    FetchMcReviewSettingsDocument,
+    type FetchMcReviewSettingsQuery,
     IndexUsersDocument,
     UpdateDivisionAssignmentDocument,
 } from '../../gen/gqlClient'
@@ -153,6 +155,148 @@ describe('updateDivisionAssignment', () => {
                     updatedByUserId: adminUser.id,
                 })
             })
+
+            //State assignment cleanup: Change from DMCO to another division or null clears state assignments
+            it.each([
+                {
+                    originalDivision: 'DMCO',
+                    nextDivision: null,
+                    clearsStates: true,
+                },
+                {
+                    originalDivision: 'DMCO',
+                    nextDivision: 'DMCP',
+                    clearsStates: true,
+                },
+                {
+                    originalDivision: 'DMCO',
+                    nextDivision: 'OACT',
+                    clearsStates: true,
+                },
+                {
+                    originalDivision: 'DMCO',
+                    nextDivision: 'DMCO',
+                    clearsStates: false,
+                },
+                {
+                    originalDivision: 'OACT',
+                    nextDivision: null,
+                    clearsStates: false,
+                },
+                {
+                    originalDivision: 'OACT',
+                    nextDivision: 'DMCP',
+                    clearsStates: false,
+                },
+            ] as const)(
+                'applies state assignment cleanup for $originalDivision to $nextDivision',
+                async ({ originalDivision, nextDivision, clearsStates }) => {
+                    const adminUser = testAdminUser()
+                    const prismaClient = await sharedTestPrismaClient()
+                    const postgresStore = NewPostgresStore(prismaClient)
+                    const server = await constructTestPostgresServer({
+                        store: postgresStore,
+                        context: { user: adminUser },
+                    })
+                    const cmsUserID = uuidv4()
+                    const user = await postgresStore.insertUser({
+                        userID: cmsUserID,
+                        ...mockUser({
+                            id: cmsUserID,
+                            divisionAssignment: originalDivision,
+                        }),
+                    })
+                    if (user instanceof Error) throw user
+
+                    const userBeforeUpdate = await prismaClient.user.update({
+                        where: { id: cmsUserID },
+                        data: {
+                            stateAssignments: {
+                                connect: [
+                                    { stateCode: 'CA' },
+                                    { stateCode: 'VA' },
+                                ],
+                            },
+                        },
+                        include: { stateAssignments: true },
+                    })
+                    const expectedStates = clearsStates ? [] : ['CA', 'VA']
+
+                    const result = await executeGraphQLOperation(server, {
+                        query: UpdateDivisionAssignmentDocument,
+                        variables: {
+                            input: {
+                                cmsUserID,
+                                divisionAssignment: nextDivision,
+                            },
+                        },
+                    })
+                    expect(result.errors).toBeUndefined()
+                    expect(
+                        result.data?.updateDivisionAssignment.user
+                            .divisionAssignment
+                    ).toBe(nextDivision)
+
+                    const storedUser =
+                        await prismaClient.user.findUniqueOrThrow({
+                            where: { id: cmsUserID },
+                            include: { stateAssignments: true },
+                        })
+                    expect(storedUser.divisionAssignment).toBe(nextDivision)
+                    expect(
+                        storedUser.stateAssignments
+                            .map(({ stateCode }) => stateCode)
+                            .sort()
+                    ).toEqual(expectedStates)
+
+                    const settings = await executeGraphQLOperation(server, {
+                        query: FetchMcReviewSettingsDocument,
+                    })
+                    expect(settings.errors).toBeUndefined()
+                    const stateRows:
+                        | FetchMcReviewSettingsQuery['fetchMcReviewSettings']['stateAssignments']
+                        | undefined =
+                        settings.data?.fetchMcReviewSettings.stateAssignments
+                    expect(
+                        stateRows
+                            ?.filter(({ assignedCMSUsers }) =>
+                                assignedCMSUsers.some(
+                                    ({ id }) => id === cmsUserID
+                                )
+                            )
+                            .map(({ stateCode }) => stateCode)
+                            .sort()
+                    ).toEqual(expectedStates)
+
+                    const auditLogs = await prismaClient.userAudit.findMany({
+                        where: { modifiedUserId: cmsUserID },
+                    })
+                    expect(
+                        auditLogs.find(
+                            ({ action }) =>
+                                action ===
+                                AuditAction.CHANGED_DIVISION_ASSIGNMENT
+                        )
+                    ).toMatchObject({
+                        priorValue: JSON.stringify(originalDivision),
+                        updatedByUserId: adminUser.id,
+                    })
+                    const stateAudit = auditLogs.find(
+                        ({ action }) =>
+                            action === AuditAction.CHANGED_STATE_ASSIGNMENT
+                    )
+                    if (clearsStates) {
+                        expect(stateAudit).toMatchObject({
+                            priorValue: JSON.stringify(
+                                userBeforeUpdate.stateAssignments
+                            ),
+                            updatedByUserId: adminUser.id,
+                        })
+                    } else {
+                        expect(stateAudit).toBeUndefined()
+                    }
+                }
+            )
 
             it('errors if called by a CMS user', async () => {
                 const prismaClient = await sharedTestPrismaClient()

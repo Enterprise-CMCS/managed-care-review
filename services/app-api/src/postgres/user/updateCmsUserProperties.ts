@@ -5,7 +5,7 @@ import type { CMSUsersUnionType } from '../../domain-models'
 import { domainUserFromPrismaUser } from './prismaDomainUser'
 import { NotFoundError, UserInputPostgresError } from '../postgresErrors'
 import type { ExtendedPrismaClient } from '../prismaClient'
-import { parseErrorToError } from '@mc-review/helpers'
+import { runTransactionWithRowLock } from '../prismaHelpers'
 
 export async function updateCmsUserProperties(
     client: ExtendedPrismaClient,
@@ -15,32 +15,19 @@ export async function updateCmsUserProperties(
     divisionAssignment?: Division | null,
     description?: string | null
 ): Promise<CMSUsersUnionType | Error> {
-    try {
-        const statesWithCode = stateCodes
-            ? stateCodes.map((s) => {
-                  return { stateCode: s }
-              })
-            : undefined
+    if (stateCodes?.length === 0) {
+        return new UserInputPostgresError(
+            'cannot update stateAssignments with empty assignment array.'
+        )
+    }
 
-        // We do not allow stateAssignments to be cleared out by passing an empty array. undefined will skip update in the prisma code.
-        if (statesWithCode && statesWithCode.length === 0) {
-            return new UserInputPostgresError(
-                'cannot update stateAssignments with empty assignment array.'
-            )
-        }
-
-        /* we currently update only one property at a time, so
-        we can exclude state assignments if divisionAssignment is present */
-        // An explicit null clears the division assignment and counts as a division change.
-        const auditAction =
-            divisionAssignment !== undefined
-                ? AuditAction.CHANGED_DIVISION_ASSIGNMENT
-                : AuditAction.CHANGED_STATE_ASSIGNMENT
-
-        /* get the old user values before updating */
-        let userBeforeUpdate
-        try {
-            userBeforeUpdate = await client.user.findFirst({
+    return runTransactionWithRowLock({
+        client,
+        operationName: 'updateCmsUserProperties',
+        table: 'User',
+        id: userID,
+        transaction: async (tx) => {
+            const userBeforeUpdate = await tx.user.findUnique({
                 where: {
                     id: userID,
                     role: {
@@ -51,23 +38,25 @@ export async function updateCmsUserProperties(
                     stateAssignments: true,
                 },
             })
-        } catch (err) {
-            return parseErrorToError(err)
-        }
 
-        if (!userBeforeUpdate) {
-            return new NotFoundError('user to update was not found')
-        }
+            if (!userBeforeUpdate) {
+                return new NotFoundError('user to update was not found')
+            }
 
-        /* if all was well with the old values, update the user and make an audit record;
-            do it in one transaction to keep the tables in sync */
-        const updateUserAndCreateAudit = await client.$transaction([
-            client.user.update({
+            const hasDivisionUpdate = divisionAssignment !== undefined
+            const leavesDmco =
+                userBeforeUpdate.divisionAssignment === 'DMCO' &&
+                hasDivisionUpdate &&
+                divisionAssignment !== 'DMCO'
+            const statesWithCode = leavesDmco
+                ? []
+                : stateCodes?.map((stateCode) => ({ stateCode }))
+
+            const updatedUser = await tx.user.update({
                 where: {
                     id: userID,
                 },
                 data: {
-                    // We don't allow no state assignments, if empty array is passed
                     stateAssignments: statesWithCode && {
                         set: statesWithCode,
                     },
@@ -80,46 +69,48 @@ export async function updateCmsUserProperties(
                         },
                     },
                 },
-            }),
-            client.userAudit.create({
-                data: {
-                    user: {
-                        connect: { id: userID },
-                    },
-                    updatedBy: {
-                        connect: { id: idOfUserPerformingUpdate },
-                    },
-                    action: auditAction,
-                    priorValue:
-                        auditAction === AuditAction.CHANGED_STATE_ASSIGNMENT
-                            ? JSON.stringify(userBeforeUpdate?.stateAssignments)
-                            : JSON.stringify(
-                                  userBeforeUpdate?.divisionAssignment
-                              ),
+            })
+
+            const priorStateAssignments = JSON.stringify(
+                userBeforeUpdate.stateAssignments
+            )
+            const auditEntries = [
+                {
+                    modifiedUserId: userID,
+                    updatedByUserId: idOfUserPerformingUpdate,
+                    action: hasDivisionUpdate
+                        ? AuditAction.CHANGED_DIVISION_ASSIGNMENT
+                        : AuditAction.CHANGED_STATE_ASSIGNMENT,
+                    priorValue: hasDivisionUpdate
+                        ? JSON.stringify(userBeforeUpdate.divisionAssignment)
+                        : priorStateAssignments,
                     description,
                 },
-            }),
-        ])
+            ]
+            if (leavesDmco && userBeforeUpdate.stateAssignments.length) {
+                auditEntries.push({
+                    modifiedUserId: userID,
+                    updatedByUserId: idOfUserPerformingUpdate,
+                    action: AuditAction.CHANGED_STATE_ASSIGNMENT,
+                    priorValue: priorStateAssignments,
+                    description: 'Cleared state assignments after leaving DMCO',
+                })
+            }
+            await tx.userAudit.createMany({ data: auditEntries })
 
-        const updateResult = updateUserAndCreateAudit[0]
-
-        const domainUser = domainUserFromPrismaUser(updateResult)
-
-        if (domainUser instanceof Error) {
+            const domainUser = domainUserFromPrismaUser(updatedUser)
+            if (domainUser instanceof Error) {
+                return domainUser
+            }
+            if (
+                domainUser.role !== 'CMS_USER' &&
+                domainUser.role !== 'CMS_APPROVER_USER'
+            ) {
+                return new Error(
+                    'UNEXPECTED EXCEPTION: should have gotten a CMS user back'
+                )
+            }
             return domainUser
-        }
-
-        if (
-            domainUser.role !== 'CMS_USER' &&
-            domainUser.role !== 'CMS_APPROVER_USER'
-        ) {
-            return new Error(
-                'UNEXPECTED EXCEPTION: should have gotten a CMS user back'
-            )
-        }
-
-        return domainUser
-    } catch (err) {
-        return parseErrorToError(err)
-    }
+        },
+    })
 }
