@@ -2,7 +2,7 @@
 
 exports[`sends the email for a new ILOS submission without a linked rate to the state 1`] = `
 "<h3 style="font-size: 22px; font-weight: 400; line-height: normal">CMS has received MCR-ILOS-MN-0004. There are no additional actions needed at this time.</h3>
-<b>Submission type</b>: In Lieu of Service (ILOS) actuarial report<br />
+<b>Submission type</b>: In Lieu of Service Actuarial Report (ILOS)<br />
 <b>Submitted by</b>: example@example.com<br />
 <b>Submitted on</b>: 12/31/2022<br />
 <b>Program(s) covered</b>: Special Needs Basic Care<br />

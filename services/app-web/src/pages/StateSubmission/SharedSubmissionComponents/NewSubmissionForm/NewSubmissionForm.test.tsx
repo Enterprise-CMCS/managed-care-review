@@ -138,7 +138,7 @@ const renderNewSubmissionRoutes = (
     )
 
 describe('ILOS submission type', () => {
-    const ilosRadioName = /In Lieu of Services actuarial report \(ILOS\)/
+    const ilosRadioName = /In Lieu of Service Actuarial Report \(ILOS\)/
 
     it('does not render the ILOS radio when the flag is off', async () => {
         renderNewSubmissionRoutes('/submissions/new')

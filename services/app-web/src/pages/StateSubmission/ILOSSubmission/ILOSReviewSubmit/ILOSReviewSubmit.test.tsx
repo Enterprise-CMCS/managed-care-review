@@ -157,7 +157,7 @@ describe('ILOSReviewSubmit', () => {
         ).not.toBeInTheDocument()
     })
 
-    it('shows the ILOS actuarial report section with the data entered on the form', async () => {
+    it('shows the ILOS Actuarial Report section with the data entered on the form', async () => {
         renderPage()
         await screen.findByTestId('ilos-review-submit')
 

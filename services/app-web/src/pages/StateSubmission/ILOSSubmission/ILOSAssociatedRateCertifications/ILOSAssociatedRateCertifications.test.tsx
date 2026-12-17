@@ -253,7 +253,7 @@ describe('ILOSAssociatedRateCertifications', () => {
             'Enter the rate control name assigned to your rate submission by CMS.'
         )
         expect(rateControlNameHint).toHaveTextContent(
-            'For example: MCR-CO-program-20260701-20270630-CERTIFICATION-20260630'
+            'Washington_BHO_20200101-20201231_Certification_20191002'
         )
         expect(screen.queryByText(LINK_QUESTION)).not.toBeInTheDocument()
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
@@ -289,8 +289,8 @@ describe('ILOSAssociatedRateCertifications', () => {
         expect(within(summary).getByText('Submission date')).toBeInTheDocument()
         expect(within(summary).getByText('Rating period')).toBeInTheDocument()
         expect(
-            within(summary).getByRole('table', { name: 'Rate certification' })
-        ).toBeInTheDocument()
+            within(summary).queryByRole('table', { name: 'Rate certification' })
+        ).not.toBeInTheDocument()
 
         // Clearing the dropdown removes the summary, picking the same rate again brings it back
         await user.click(

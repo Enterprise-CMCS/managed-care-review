@@ -1,6 +1,23 @@
 # Managed Care Review - API Changelog
 ## This document highlights API changes that have been introduced since May 2025. See the full [GraphQL schema](services/app-graphql/src/schema.graphql).
 
+### December 16, 2026
+#### Added
+- States can now submit In Lieu of Service Actuarial Reports (ILOS). An ILOS submission is a `Contract` with the new `ILOS` value on `ContractSubmissionType`.
+    - `indexContracts` and `indexContractsStripped` do not return ILOS submissions. `ILOS` is only returned by `indexIlosSubmissionsStripped`, by `fetchContract` called with an ILOS submission ID, and in `Rate.withdrawnFromContracts`.
+    - `approveContract`, `unlockContract`, `withdrawContract`, and `undoWithdrawContract` return `BAD_USER_INPUT` for an ILOS submission.
+- New query `indexIlosSubmissionsStripped`, with the same input and payload as `indexContractsStripped`. CMS users do not see drafts.
+- New ILOS fields on `ContractFormData`. Other submission types return `[]` for the lists and `null` for the dates.
+    - `ilosDocuments: [GenericDocument!]!`
+    - `ilosRateDateStart: Date` and `ilosRateDateEnd: Date`, also on `ContractFormDataStripped`.
+    - `ilosExternalRates: [ILOSExternalRate!]!`, rate certifications not submitted in MC-Review. Each has `id`, `rateControlName`, `rateDateStart`, `rateDateEnd`, and `position`.
+- New nullable `ratePosition: Int` on `Rate` and `RateRevision`, the rate's order on a contract, starting at 1. Only set on `Contract.draftRates` and `Contract.packageSubmissions.rateRevisions`. On an ILOS submission it shares one sequence with `ILOSExternalRate.position`.
+
+#### Updated
+- An ILOS submission can link submitted health plan rates. Each time it is submitted, the linked rate gets a new `Rate.packageSubmissions` entry whose `contractRevisions` include the ILOS submission's revision. `RateStripped.relatedContracts` does not include ILOS submissions.
+- Withdrawing a rate, through `withdrawRate` or `withdrawContract`, also removes it from the ILOS submissions that link it. Undoing the withdrawal restores it.
+- State-only inputs: `CreateContractInput.populationCovered` is now nullable but still required for every type except ILOS, new ILOS fields on `CreateContractInput` and `ContractDraftRevisionFormDataInput`, and a new `EXTERNAL` value on `UpdateContractRateType` with `UpdateContractRateInput.externalRate`.
+
 ### December 9, 2026
 #### Updated
 - **Action required for upload clients:** The S3 PUT for `generateUploadURL` now requires `If-None-Match: *`. This is a header on the S3 request, not a GraphQL input. Existing required mutation inputs (`fileName`, `fileType`, and `bucketName`) are unchanged.

@@ -21,7 +21,7 @@ export type ILOSActuarialReportSummarySectionProps = {
     explainMissingData?: boolean
 }
 
-// Shows what the state entered on the ILOS actuarial report page:
+// Shows what the state entered on the ILOS Actuarial Report page:
 // programs the report covers, the ILOS rating period and the uploaded documents.
 export const ILOSActuarialReportSummarySection = ({
     contract,
