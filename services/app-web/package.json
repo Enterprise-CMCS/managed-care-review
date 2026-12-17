@@ -100,7 +100,7 @@
         "graphql": "^16.14.2",
         "jotai": "^3.1.0",
         "jotai-location": "^0.6.2",
-        "jsdom": "^31.2.0",
+        "jsdom": "^31.3.0",
         "launchdarkly-react-client-sdk": "^3.9.4",
         "path-browserify": "^1.0.1",
         "qs": "^6.17.2",
