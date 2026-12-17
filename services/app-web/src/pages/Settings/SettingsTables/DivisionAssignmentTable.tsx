@@ -10,6 +10,7 @@ import { OnChangeValue } from 'react-select'
 import {
     CmsUser,
     Division,
+    FetchMcReviewSettingsDocument,
     IndexUsersDocument,
     UpdateDivisionAssignmentDocument,
 } from '../../../gen/gqlClient'
@@ -27,9 +28,11 @@ import { SettingsErrorAlert } from '../SettingsErrorAlert'
 import { AccessibleSelect } from '../../../components/Select'
 import { usePage } from '../../../contexts/PageContext'
 
+const NO_DIVISION_LABEL = 'No division'
+
 type DivisionSelectOptions = {
     label: string
-    value: Division
+    value: Division | null
 }
 
 function DivisionSelect({
@@ -48,13 +51,13 @@ function DivisionSelect({
         selectedOption: OnChangeValue<DivisionSelectOptions, false>,
         row: CmsUser
     ) {
-        if (selectedOption && 'value' in selectedOption) {
+        if (selectedOption) {
             const err = await setDivision(row.id, selectedOption.value)
             if (err) {
                 setUpdateErrored(true)
             } else {
                 logDropdownSelectionEvent({
-                    text: selectedOption.value,
+                    text: selectedOption.label,
                     heading: 'Division',
                 })
                 setUpdateErrored(false)
@@ -66,20 +69,22 @@ function DivisionSelect({
         { label: 'DMCO', value: 'DMCO' },
         { label: 'DMCP', value: 'DMCP' },
         { label: 'OACT', value: 'OACT' },
+        { label: NO_DIVISION_LABEL, value: null },
     ]
 
-    const findOptionByValue = (
-        value: Division | null | undefined
-    ): DivisionSelectOptions | null => {
-        if (!value) return null
-        return options.find((option) => option.value === value) || null
-    }
-    const defaultOption = findOptionByValue(currentAssignment)
+    const selectedOption =
+        options.find(
+            (option) => option.value === (currentAssignment ?? null)
+        ) ?? null
 
     return (
         <AccessibleSelect
             aria-labelledby="division-header"
             styles={{
+                container: (baseStyles) => ({
+                    ...baseStyles,
+                    minWidth: '152px',
+                }),
                 control: (baseStyles) => {
                     if (updateErrored) {
                         return {
@@ -91,8 +96,9 @@ function DivisionSelect({
                     return baseStyles
                 },
             }}
-            value={defaultOption}
+            value={selectedOption}
             options={options}
+            getOptionValue={(option) => option.value ?? ''}
             onChange={(selectedOption) => handleChange(selectedOption, user)}
         />
     )
@@ -138,7 +144,7 @@ function CMSUserTableWithData({
                             setDivision={setDivision}
                         />
                     ) : (
-                        info.getValue()
+                        (info.getValue() ?? NO_DIVISION_LABEL)
                     ),
                 header: 'Division',
                 meta: {
@@ -168,6 +174,11 @@ function CMSUserTableWithData({
                             <th
                                 key={header.id}
                                 scope="col"
+                                className={
+                                    header.column.id === 'divisionAssignment'
+                                        ? styles.divisionColumn
+                                        : undefined
+                                }
                                 id={
                                     header.column.id === 'divisionAssignment'
                                         ? 'division-header'
@@ -187,7 +198,7 @@ function CMSUserTableWithData({
             </thead>
             <tbody>
                 {table.getRowModel().rows.map((row) => (
-                    <tr key={row.id}>
+                    <tr key={row.id} data-testid={`row-${row.original.id}`}>
                         {row.getVisibleCells().map((cell) => {
                             const cellContent = flexRender(
                                 cell.column.columnDef.cell,
@@ -198,7 +209,16 @@ function CMSUserTableWithData({
                                     {cellContent}
                                 </th>
                             ) : (
-                                <td key={cell.id}>{cellContent}</td>
+                                <td
+                                    key={cell.id}
+                                    className={
+                                        cell.column.id === 'divisionAssignment'
+                                            ? styles.divisionColumn
+                                            : undefined
+                                    }
+                                >
+                                    {cellContent}
+                                </td>
                             )
                         })}
                     </tr>
@@ -210,7 +230,7 @@ function CMSUserTableWithData({
 
 type SetDivisionCallbackType = (
     userID: string,
-    division: Division
+    division: Division | null
 ) => Promise<undefined | Error>
 
 export const DivisionAssignmentTable = (): React.ReactElement => {
@@ -219,11 +239,14 @@ export const DivisionAssignmentTable = (): React.ReactElement => {
     const MAIL_TO_SUPPORT = stringConstants.MAIL_TO_SUPPORT
 
     const [updateDivisionAssignmentMutation] = useMutation(
-        UpdateDivisionAssignmentDocument
+        UpdateDivisionAssignmentDocument,
+        {
+            refetchQueries: [FetchMcReviewSettingsDocument],
+        }
     )
 
     const setDivisionCallback: SetDivisionCallbackType = useCallback(
-        async (userID: string, division: Division) => {
+        async (userID, division) => {
             const res = await updateDivisionAssignment(
                 updateDivisionAssignmentMutation,
                 {

@@ -49,11 +49,7 @@ export function updateDivisionAssignment(
                     throw createForbiddenError(errMessage)
                 }
 
-                const { cmsUserID } = input
-                let { divisionAssignment } = input
-                if (divisionAssignment === null) {
-                    divisionAssignment = undefined
-                }
+                const { cmsUserID, divisionAssignment } = input
 
                 // validate division assignment and throw an error if invalid
                 if (divisionAssignment) {
