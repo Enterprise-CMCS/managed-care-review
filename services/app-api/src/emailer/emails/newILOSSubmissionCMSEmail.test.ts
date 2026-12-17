@@ -47,3 +47,47 @@ it('sends the email for a new ILOS submission with a linked and an external rate
     ])
     expect(result.bodyHTML).toMatchSnapshot()
 })
+
+it('lists external rates by rate control name, with fallback text for a rate without one', async () => {
+    const sub: ContractType = mockContract({ contractSubmissionType: 'ILOS' })
+    const submission = sub.packageSubmissions[0]
+    submission.rateRevisions = []
+    const formData = submission.contractRevision.formData
+    formData.ilosRateDateStart = new Date('2026-01-30')
+    formData.ilosRateDateEnd = new Date('2027-01-29')
+    formData.ilosExternalRates = [
+        {
+            id: 'b7e2f1a0-1c2d-4e5f-8a9b-0c1d2e3f4a5b',
+            rateControlName: '   ',
+            rateDateStart: new Date('2025-01-01'),
+            rateDateEnd: new Date('2025-12-31'),
+            position: 1,
+        },
+        {
+            id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+            rateControlName: 'Washington_BHO_20200101-20201231_Certification',
+            rateDateStart: new Date('2024-01-01'),
+            rateDateEnd: new Date('2024-12-31'),
+            position: 0,
+        },
+    ]
+
+    const result = await newILOSSubmissionCMSEmail(
+        sub,
+        testEmailConfig(),
+        testStateAnalystsEmails,
+        mockMNState().programs
+    )
+
+    if (result instanceof Error) {
+        throw new Error(
+            `Unexpected error: email template returned an error. ${result.message}`
+        )
+    }
+
+    // In the order the state entered them, named by control name and never generated
+    expect(result.bodyHTML).toContain(
+        '<b>Associated rate(s)</b>: Washington_BHO_20200101-20201231_Certification, Email rate control name not provided<br />'
+    )
+    expect(result.bodyHTML).not.toContain('-EXTERNAL')
+})

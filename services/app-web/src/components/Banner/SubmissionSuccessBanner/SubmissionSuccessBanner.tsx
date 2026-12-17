@@ -31,6 +31,12 @@ export function SubmissionSuccessBanner({
                     submission.
                 </p>
             )}
+            {contractType === 'ILOS' && (
+                <p className={styles.alertText}>
+                    CMS received your ILOS Actuarial Report. There are no
+                    additional actions needed at this time.
+                </p>
+            )}
         </AccessibleAlertBanner>
     )
 }

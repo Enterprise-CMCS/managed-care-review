@@ -18,7 +18,7 @@ import {
     eqroValidationAndReviewDetermination,
     findStatePrograms,
     packageName,
-    ilosExternalRateName,
+    ilosExternalRateDisplayName,
 } from '@mc-review/submissions'
 import { rateSummaryURL, submissionSummaryURL } from './generateURLs'
 import { formatCalendarDate } from '@mc-review/dates'
@@ -649,9 +649,10 @@ const parseEmailDataNewILOSSubmission = (
     const linkedRateNames = rateRevisions.flatMap(
         (rate) => rate.formData.rateCertificationName ?? []
     )
+    // External rates are named by their rate control name
     const externalRateNames = [...formData.ilosExternalRates]
         .sort((a, b) => a.position - b.position)
-        .map((rate) => ilosExternalRateName(contract.stateCode, rate))
+        .map((rate) => ilosExternalRateDisplayName(rate))
     const rateNames = [...linkedRateNames, ...externalRateNames]
 
     return {

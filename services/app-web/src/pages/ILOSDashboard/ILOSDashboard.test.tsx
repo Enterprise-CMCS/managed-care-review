@@ -80,12 +80,6 @@ describe('ILOSDashboard', () => {
             draftRow.getByRole('link', { name: 'MCR-ILOS-MN-0006' })
         ).toHaveAttribute('href', '/submissions/ilos/test-ilos-draft/edit/type')
         expect(
-            draftRow.getByTestId('ilos-submission-rate-date-start')
-        ).toHaveTextContent('01/01/2025')
-        expect(
-            draftRow.getByTestId('ilos-submission-rate-date-end')
-        ).toHaveTextContent('12/31/2025')
-        expect(
             draftRow.getByTestId('ilos-submission-date')
         ).toBeEmptyDOMElement()
         // Last updated at midnight UTC, which is the day before in Pacific time
@@ -103,12 +97,6 @@ describe('ILOSDashboard', () => {
             submittedRow.getByRole('link', { name: 'MCR-ILOS-MN-0005' })
         ).toHaveAttribute('href', '/submissions/ilos/test-ilos-submitted')
         expect(
-            submittedRow.getByTestId('ilos-submission-rate-date-start')
-        ).toHaveTextContent('07/01/2023')
-        expect(
-            submittedRow.getByTestId('ilos-submission-rate-date-end')
-        ).toHaveTextContent('06/30/2024')
-        expect(
             submittedRow.getByTestId('ilos-submission-date')
         ).toHaveTextContent('01/14/2024')
         expect(
@@ -117,6 +105,16 @@ describe('ILOSDashboard', () => {
         expect(
             screen.queryByRole('columnheader', { name: 'State' })
         ).not.toBeInTheDocument()
+        expect(
+            screen.getAllByRole('columnheader').map((h) => h.textContent)
+        ).toEqual([
+            'ID',
+            'Rating period start date',
+            'Rating period end date',
+            'Submission date',
+            'Last updated',
+            'Status',
+        ])
     })
 
     it('displays the state column and the submitted revision for a CMS user', async () => {
@@ -152,6 +150,17 @@ describe('ILOSDashboard', () => {
         expect(
             submittedRow.getByTestId('ilos-submission-last-updated')
         ).toHaveTextContent('02/01/2024')
+        expect(
+            screen.getAllByRole('columnheader').map((h) => h.textContent)
+        ).toEqual([
+            'ID',
+            'State',
+            'Rating period start date',
+            'Rating period end date',
+            'Submission date',
+            'Last updated',
+            'Status',
+        ])
     })
 
     const failedIlosQueryMock = () => ({

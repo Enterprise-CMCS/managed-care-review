@@ -9,7 +9,7 @@ import { Table } from '@trussworks/react-uswds'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { featureFlags, stateNameToStateCode } from '@mc-review/common-code'
 import { formatCalendarDate } from '@mc-review/dates'
-import { ConsolidatedContractStatus, User } from '../../gen/gqlClient'
+import { ConsolidatedContractStatus, Program, User } from '../../gen/gqlClient'
 import { StatusTag, submissionURL } from '../ContractTable'
 import { NavLinkWithLogging } from '../TealiumLogging'
 import { RowCellElement } from '../Tables'
@@ -19,6 +19,8 @@ export type ILOSSubmissionInDashboardType = {
     id: string
     name: string
     stateName: string
+    // Not shown as a column today, but kept on each row so a Program(s) column can come back easily
+    programs: Pick<Program, 'id' | 'name'>[]
     rateDateStart?: string
     rateDateEnd?: string
     submittedAt?: string
@@ -100,6 +102,7 @@ export const ILOSTable = ({
                     dataTestID: 'ilos-submission-stateName',
                 },
             }),
+            // Document Name column follows once the API returns ILOS document names.
             columnHelper.accessor('rateDateStart', {
                 id: 'rateDateStart',
                 header: 'Rating period start date',

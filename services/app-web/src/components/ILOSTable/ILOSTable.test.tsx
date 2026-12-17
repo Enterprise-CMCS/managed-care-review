@@ -7,6 +7,10 @@ const submittedILOS: ILOSSubmissionInDashboardType = {
     id: 'ilos-submitted-id',
     name: 'MCR-ILOS-MN-0001',
     stateName: 'Minnesota',
+    programs: [
+        { id: 'program-snbc', name: 'SNBC' },
+        { id: 'program-pmap', name: 'PMAP' },
+    ],
     rateDateStart: '2023-07-01',
     rateDateEnd: '2024-06-30',
     submittedAt: '2026-10-10T18:00:00.000Z',
@@ -18,8 +22,7 @@ const draftILOS: ILOSSubmissionInDashboardType = {
     id: 'ilos-draft-id',
     name: 'MCR-ILOS-MN-0002',
     stateName: 'Minnesota',
-    rateDateStart: undefined,
-    rateDateEnd: undefined,
+    programs: [],
     submittedAt: undefined,
     updatedAt: new Date('2026-11-02T18:00:00.000Z'),
     status: 'DRAFT',
@@ -92,7 +95,7 @@ describe('ILOSTable', () => {
         )
     })
 
-    it('renders empty date cells for a draft that has no dates yet', () => {
+    it('renders empty cells for a draft that has no dates or submission date yet', () => {
         renderWithProviders(
             <ILOSTable tableData={[draftILOS]} user={mockValidStateUser()} />
         )
@@ -153,6 +156,7 @@ describe('ILOSTable', () => {
                             id: 'ilos-link-id',
                             name: 'MCR-ILOS-MN-0003',
                             stateName: 'Minnesota',
+                            programs: [],
                             updatedAt: new Date('2026-10-12T18:00:00.000Z'),
                             status,
                         },
@@ -180,6 +184,7 @@ describe('ILOSTable', () => {
                             id: 'ilos-link-id',
                             name: 'MCR-ILOS-MN-0003',
                             stateName: 'Minnesota',
+                            programs: [],
                             updatedAt: new Date('2026-10-12T18:00:00.000Z'),
                             status,
                         },

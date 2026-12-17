@@ -317,6 +317,25 @@ export const stateFilterFn = (
     return filterValue.includes(cellValue)
 }
 
+// Program names shown as pill tags in a dashboard table cell
+export const ProgramTags = ({
+    programs,
+}: {
+    programs: Pick<Program, 'id' | 'name'>[]
+}): React.ReactElement => (
+    <>
+        {programs.map((program) => (
+            <Tag
+                data-testid="program-tag"
+                key={program.id}
+                className={`radius-pill ${styles.programTag}`}
+            >
+                {program.name}
+            </Tag>
+        ))}
+    </>
+)
+
 export const programsFilterFn = (
     row: any,
     columnId: string,
@@ -487,18 +506,7 @@ export const ContractTable = ({
             columnHelper.accessor('programs', {
                 id: 'programs',
                 header: 'Programs',
-                cell: (info) =>
-                    info.getValue().map((program) => {
-                        return (
-                            <Tag
-                                data-testid="program-tag"
-                                key={program.id}
-                                className={`radius-pill ${styles.programTag}`}
-                            >
-                                {program.name}
-                            </Tag>
-                        )
-                    }),
+                cell: (info) => <ProgramTags programs={info.getValue()} />,
                 meta: {
                     dataTestID: `${tableConfig.rowIDName}-programs`,
                 },

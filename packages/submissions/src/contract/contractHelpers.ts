@@ -14,7 +14,6 @@ import {
     ContractSubmissionType,
 } from '../gen/gqlClient'
 import { type ProgramArgType, typedStatePrograms } from '../statePrograms'
-import { formatRateNameDate } from '@mc-review/dates'
 import { ActuaryFirmsRecord } from './healthPlanFormDataConstants'
 
 type RateRevisionWithIsLinked = {
@@ -201,27 +200,19 @@ function packageName(
     return `MCR-${stateCode.toUpperCase()}-${padNumber}-${formattedProgramNames}`
 }
 
-/**
- * Builds the name of an ILOS external rate from the state and rating period, e.g. MCR-MI-20230701-20240630-EXTERNAL.
- * @param stateCode The state of the ILOS submission
- * @param rate The external rate's rating period
- * @returns The name. A missing rating period date is left out.
- */
-function ilosExternalRateName(
-    stateCode: string,
-    rate: {
-        rateDateStart?: Date | string | null
-        rateDateEnd?: Date | string | null
-    }
-): string {
-    const dateStart = rate.rateDateStart
-        ? `-${formatRateNameDate(rate.rateDateStart)}`
-        : ''
-    const dateEnd = rate.rateDateEnd
-        ? `-${formatRateNameDate(rate.rateDateEnd)}`
-        : ''
+// Shown in place of the name of an ILOS external rate that has no rate control name
+const ILOS_MISSING_RATE_CONTROL_NAME = 'Email rate control name not provided'
 
-    return `MCR-${stateCode.toUpperCase()}${dateStart}${dateEnd}-EXTERNAL`
+/**
+ * Names an ILOS external rate, a rate kept outside MC-Review, by its rate control name.
+ * Used wherever an external rate is listed: the summary pages and the submission emails.
+ * @param rate The external rate
+ * @returns The rate control name, or ILOS_MISSING_RATE_CONTROL_NAME when the state left it blank
+ */
+function ilosExternalRateDisplayName(rate: {
+    rateControlName?: string | null
+}): string {
+    return rate.rateControlName?.trim() || ILOS_MISSING_RATE_CONTROL_NAME
 }
 
 const findStatePrograms = (stateCode: string): ProgramArgType[] => {
@@ -245,7 +236,8 @@ export {
     getIndexFromRevisionVersion,
     findStatePrograms,
     packageName,
-    ilosExternalRateName,
+    ilosExternalRateDisplayName,
+    ILOS_MISSING_RATE_CONTROL_NAME,
     programNames,
     naturalSort,
 }

@@ -80,11 +80,11 @@ export const ILOSActuarialReportSummarySection = ({
                 header="Uploaded documents"
                 headingLevel="h3"
                 hideBorderBottom
+                className={styles.ilosUploadedDocumentsHeader}
             />
             <UploadedDocumentsTable
                 documents={formData.ilosDocuments}
                 caption="ILOS Actuarial Report"
-                documentCategory="Document"
                 previousSubmissionDate={lastSubmittedAt}
                 isInitialSubmission={isInitialSubmission}
                 hideDynamicFeedback={isSubmitted || !isStateUser}

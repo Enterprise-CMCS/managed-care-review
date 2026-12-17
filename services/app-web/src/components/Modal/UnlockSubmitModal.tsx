@@ -317,6 +317,7 @@ export const UnlockSubmitModal = ({
             'SUBMIT_CONTRACT',
             'SUBMIT_CHIP_ONLY',
             'SUBMIT_EQRO_CONTRACT',
+            'SUBMIT_ILOS_CONTRACT',
         ].includes(modalType)
         const postSubmitPath =
             summaryPath && isInitialSubmit

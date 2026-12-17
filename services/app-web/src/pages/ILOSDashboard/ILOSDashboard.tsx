@@ -64,10 +64,15 @@ const ILOSDashboard = (): React.ReactElement => {
                     return
                 }
 
+                const programIDs = currentRevision.formData.programIDs
                 rows.push({
                     id: sub.id,
                     name: currentRevision.contractName,
                     stateName: sub.state.name,
+                    // Same lookup the health plan dashboards use
+                    programs: sub.state.programs.filter((program) =>
+                        programIDs.includes(program.id)
+                    ),
                     rateDateStart:
                         currentRevision.formData.ilosRateDateStart ?? undefined,
                     rateDateEnd:

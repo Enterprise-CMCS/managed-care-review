@@ -16,6 +16,7 @@ export type SectionHeaderProps = {
     hideBorderTop?: boolean
     headingLevel?: HeadingTag
     fontSize?: string
+    className?: string // extra classes for the header container
 }
 
 export const SectionHeader = ({
@@ -29,13 +30,17 @@ export const SectionHeader = ({
     hideBorderTop,
     headingLevel = 'h2',
     fontSize,
+    className,
 }: SectionHeaderProps & JSX.IntrinsicElements['div']): React.ReactElement => {
-    const classes = classNames({
-        [styles.summarySectionHeader]: true,
-        [styles.summarySectionHeaderBorderBottom]: !hideBorderBottom,
-        [styles.summarySectionHeaderBorderTop]: !hideBorderTop,
-        [styles.hasSubheader]: subHeaderComponent,
-    })
+    const classes = classNames(
+        {
+            [styles.summarySectionHeader]: true,
+            [styles.summarySectionHeaderBorderBottom]: !hideBorderBottom,
+            [styles.summarySectionHeaderBorderTop]: !hideBorderTop,
+            [styles.hasSubheader]: subHeaderComponent,
+        },
+        className
+    )
 
     const primaryDivClasses = classNames({
         [styles.primaryDiv]: !!(editNavigateTo || children),

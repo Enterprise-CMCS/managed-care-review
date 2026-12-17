@@ -179,23 +179,23 @@ describe('ILOSReviewSubmit', () => {
             within(section).getByTestId('ilosRatingPeriod')
         ).toHaveTextContent('ILOS rating period01/01/2024 - 12/31/2024')
 
+        const uploadedDocumentsHeading = within(section).getByRole('heading', {
+            level: 3,
+            name: 'Uploaded documents',
+        })
+        // Spaced away from the divider above it
         expect(
-            within(section).getByRole('heading', {
-                level: 3,
-                name: 'Uploaded documents',
-            })
-        ).toBeInTheDocument()
+            uploadedDocumentsHeading.closest('div')?.parentElement?.className
+        ).toMatch(/ilosUploadedDocumentsHeader/)
         const table = within(section).getByRole('table', {
             name: /ILOS Actuarial Report/,
         })
+        // ILOS documents have no category, so that column is left out
         expect(
-            within(table).getByRole('columnheader', { name: 'Date added' })
-        ).toBeInTheDocument()
-        expect(
-            within(table).getByRole('columnheader', {
+            within(table).queryByRole('columnheader', {
                 name: 'Document category',
             })
-        ).toBeInTheDocument()
+        ).not.toBeInTheDocument()
         expect(
             await within(section).findByText('ilos-cost-report.pdf')
         ).toBeInTheDocument()
@@ -241,100 +241,42 @@ describe('ILOSReviewSubmit', () => {
         expect(within(dateCell).getByText('N/A')).toHaveClass('srOnly')
     })
 
-    it('shows each linked rate with the same details and documents as a health plan rate', async () => {
+    it('shows each linked rate by its rate certification name and rating period only', async () => {
         renderPage()
         await screen.findByTestId('ilos-review-submit')
 
         const section = document.getElementById('rateDetails') as HTMLElement
-        expect(
-            within(section).getByRole('heading', {
-                level: 2,
-                name: 'Associated rate certifications',
-            })
-        ).toBeInTheDocument()
+        const ratesHeading = within(section).getByRole('heading', {
+            level: 2,
+            name: 'Associated rate certifications',
+        })
+        // A divider sits under the section heading
+        expect(ratesHeading.closest('div')?.parentElement?.className).toMatch(
+            /summarySectionHeaderBorderBottom/
+        )
 
-        // Linked rates are drawn by RateDetailsSummarySection, as on health plan pages
-        const linkedRate = document.getElementById(
-            'rate-details-linked-rate-revision-id'
-        ) as HTMLElement
-        expect(section).toContainElement(linkedRate)
+        const linkedRate = within(section).getByTestId('ilos-linked-rate')
         expect(
-            within(linkedRate).getByRole('heading', {
-                level: 3,
-                name: 'Rate ID: MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
-            })
+            within(linkedRate).getByRole('heading', { level: 3 })
         ).toHaveTextContent(
             'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201'
         )
-        // State users have no access to rate summaries, so the title is not a link
+        // Rate pages are off for state users by default, so the name is not a link
+        expect(within(linkedRate).queryByRole('link')).not.toBeInTheDocument()
+        // The mock rate's dates are relative to today, so check the format
         expect(
-            within(linkedRate).queryByRole('link', {
-                name: /MCR-MN-0003-SNBC-RATE/,
-            })
-        ).not.toBeInTheDocument()
-
-        const rateCertTable = within(linkedRate).getByRole('table', {
-            name: /Rate certification/,
-        })
-        expect(
-            await within(rateCertTable).findByText('rate certification')
-        ).toBeInTheDocument()
-        expect(
-            within(rateCertTable).getByRole('columnheader', {
-                name: 'Date added',
-            })
-        ).toBeInTheDocument()
-
-        const supportingTable = within(linkedRate).getByRole('table', {
-            name: /Rate supporting documents/,
-        })
-        expect(
-            await within(supportingTable).findByText('rateSupporting1')
-        ).toBeInTheDocument()
-        expect(
-            within(supportingTable).getAllByText('Rate-supporting').length
-        ).toBeGreaterThan(0)
-
-        // Same fields as a rate on a health plan submission
-        expect(
-            within(linkedRate).getByTestId('ratePrograms')
-        ).toHaveTextContent('Rates this rate certification covers')
-        expect(within(linkedRate).getByTestId('rateType')).toHaveTextContent(
-            'Rate certification typeNew rate certification'
-        )
-        expect(
-            within(linkedRate).getByTestId('ratingPeriod')
-        ).toHaveTextContent('Rating period')
-        expect(
-            within(linkedRate).getByTestId('dateCertified')
-        ).toHaveTextContent('Date certified')
-        expect(
-            within(linkedRate).getByTestId('rateCapitationType')
+            within(linkedRate).getByTestId('linkedRatingPeriod-linked-rate-id')
         ).toHaveTextContent(
-            'Does the actuary certify capitation rates specific to each rate cell or a rate range?'
+            /^Rating period\d{2}\/\d{2}\/\d{4} - \d{2}\/\d{2}\/\d{4}$/
         )
-        expect(
-            within(linkedRate).getByTestId('certifyingActuary')
-        ).toHaveTextContent('Certifying actuary')
-        expect(
-            within(linkedRate).getByTestId('communicationPreference')
-        ).toHaveTextContent('Actuaries’ communication preference')
-        expect(
-            within(linkedRate).getByRole('heading', {
-                level: 3,
-                name: 'Rate documents',
-            })
-        ).toBeInTheDocument()
 
-        // A linked rate was submitted elsewhere, so it never asks for missing data
-        expect(linkedRate).not.toHaveTextContent(
-            'You must provide this information'
-        )
-        // No download link while the ILOS submission is being edited
+        // The rate's own details stay on its rate summary page
+        expect(within(section).queryByRole('table')).not.toBeInTheDocument()
         expect(
-            within(linkedRate).queryByRole('link', {
-                name: /Download rate documents/,
-            })
+            within(section).queryByTestId('rateType')
+        ).not.toBeInTheDocument()
+        expect(
+            within(section).queryByTestId('certifyingActuary')
         ).not.toBeInTheDocument()
 
         expect(
@@ -345,7 +287,7 @@ describe('ILOSReviewSubmit', () => {
         )
     })
 
-    it('shows each external rate with a generated title, control name and rating period', async () => {
+    it('shows each external rate by its rate control name, with its rating period', async () => {
         renderPage({
             contract: mockILOSContract(
                 { draftRates: [] },
@@ -371,21 +313,24 @@ describe('ILOSReviewSubmit', () => {
         expect(
             within(externalRate).getByRole('heading', {
                 level: 3,
-                name: 'MCR-MN-20240101-20241231-EXTERNAL',
+                name: 'MN-RATE-CONTROL-2024-001',
             })
         ).toBeInTheDocument()
         // External rates have no rate summary, so nothing in the card links
         expect(within(externalRate).queryByRole('link')).not.toBeInTheDocument()
 
+        // The control name is the heading, so it is not repeated as a field
         expect(
-            within(externalRate).getByTestId('rateControlName-0')
-        ).toHaveTextContent('Control nameMN-RATE-CONTROL-2024-001')
+            within(externalRate).queryByText('Control name')
+        ).not.toBeInTheDocument()
         expect(
-            within(externalRate).getByTestId('externalRatingPeriod-0')
+            within(externalRate).getByTestId(
+                'externalRatingPeriod-external-rate-1'
+            )
         ).toHaveTextContent('Rating period01/01/2024 - 12/31/2024')
     })
 
-    it('shows Not provided when an external rate has no control name', async () => {
+    it('names an external rate without a control name with the fallback text', async () => {
         renderPage({
             contract: mockILOSContract(
                 { draftRates: [] },
@@ -405,9 +350,12 @@ describe('ILOSReviewSubmit', () => {
         })
         await screen.findByTestId('ilos-review-submit')
 
-        expect(screen.getByTestId('rateControlName-0')).toHaveTextContent(
-            'Control nameNot provided'
-        )
+        expect(
+            within(screen.getByTestId('ilos-external-rate')).getByRole(
+                'heading',
+                { level: 3, name: 'Email rate control name not provided' }
+            )
+        ).toBeInTheDocument()
     })
 
     it('flags a missing external rating period on a draft', async () => {
@@ -434,13 +382,13 @@ describe('ILOSReviewSubmit', () => {
         expect(
             within(externalRate).getByRole('heading', {
                 level: 3,
-                name: 'MCR-MN-20240101-EXTERNAL',
+                name: 'MN-RATE-CONTROL-2024-001',
             })
         ).toBeInTheDocument()
         expect(
-            within(screen.getByTestId('externalRatingPeriod-0')).getByText(
-                /You must provide this information/
-            )
+            within(
+                screen.getByTestId('externalRatingPeriod-external-rate-1')
+            ).getByText(/You must provide this information/)
         ).toBeInTheDocument()
     })
 
@@ -477,15 +425,14 @@ describe('ILOSReviewSubmit', () => {
         // Each rate card's title is the first heading in the card
         const titles = Array.from(
             section.querySelectorAll(
-                '[id^="rate-details-"], [data-testid="ilos-external-rate"]'
+                '[data-testid="ilos-linked-rate"], [data-testid="ilos-external-rate"]'
             )
         ).map((card) => card.querySelector('h3')?.textContent)
-        // RateDetailsSummarySection draws all linked rates before the external
-        // rates, so the two kinds can't be mixed together
+        // All linked rates come before the external rates
         expect(titles).toEqual([
             'MCR-MN-0003-SNBC-RATE-20240101-20241231-CERTIFICATION-20231201',
-            'MCR-MN-20240101-20241231-EXTERNAL',
-            'MCR-MN-20250101-20251231-EXTERNAL',
+            'FIRST-EXTERNAL',
+            'SECOND-EXTERNAL',
         ])
     })
 
@@ -501,7 +448,7 @@ describe('ILOSReviewSubmit', () => {
         const section = document.getElementById('rateDetails') as HTMLElement
         expect(section).toHaveTextContent(
             // Health plan wording from RateDetailsSummarySection
-            'You must add a rate certification before you can resubmit.'
+            'You must associate a rate certification before you can resubmit.'
         )
     })
 
@@ -535,7 +482,7 @@ describe('ILOSReviewSubmit', () => {
         )
     })
 
-    it('opens the submit modal and submits to the submission summary', async () => {
+    it('opens the submit modal and submits to the submission summary with the success banner', async () => {
         let testLocation: Location | undefined
         renderPage({
             extraMocks: [submitContractMockSuccess({ id: CONTRACT_ID })],
@@ -566,6 +513,10 @@ describe('ILOSReviewSubmit', () => {
             expect(testLocation?.pathname).toBe(
                 `/submissions/ilos/${CONTRACT_ID}`
             )
+        )
+        // A first submission turns on the temporary success banner
+        expect(testLocation?.search).toBe(
+            '?showTempSubmissionSuccessBanner=true'
         )
     })
 
