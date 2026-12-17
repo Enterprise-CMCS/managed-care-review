@@ -1171,6 +1171,78 @@ describe('updateDraftContractRates', () => {
         )
     })
 
+    it('does not save edits to ILOS external rates when a cross-state link is rejected', async () => {
+        const stateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+        })
+        const otherStateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+            context: { user: testStateUser({ stateCode: 'MA' }) },
+        })
+        const otherContract = await createAndSubmitTestContractWithRate(
+            otherStateServer,
+            'MA'
+        )
+        const rateID =
+            otherContract.packageSubmissions[0].rateRevisions[0].rateID
+        const draft = await createAndUpdateTestILOSContract(stateServer)
+        const initial = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: draft.id,
+                    lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: { rateControlName: 'EXT-1' },
+                        },
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: { rateControlName: 'EXT-2' },
+                        },
+                    ],
+                },
+            },
+        })
+        expect(initial.errors).toBeUndefined()
+        const saved = (await fetchTestContract(stateServer, draft.id))
+            .draftRevision!
+        const externalRates = saved.formData.ilosExternalRates
+        expect(externalRates).toMatchObject([
+            { rateControlName: 'EXT-1', position: 1 },
+            { rateControlName: 'EXT-2', position: 2 },
+        ])
+
+        // Omitting EXT-1 would delete it and move EXT-2 to the first position.
+        const rejected = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: draft.id,
+                    lastSeenUpdatedAt: saved.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: {
+                                id: externalRates[1].id,
+                                rateControlName: 'EXT-2 renamed',
+                            },
+                        },
+                        { type: 'LINK', rateID },
+                    ],
+                },
+            },
+        })
+        expect(rejected.errors?.[0].extensions?.code).toBe('FORBIDDEN')
+        const after = await fetchTestContract(stateServer, draft.id)
+        expect(after.draftRates).toHaveLength(0)
+        expect(after.draftRevision!.formData.ilosExternalRates).toEqual(
+            externalRates
+        )
+        expect(after.draftRevision!.updatedAt).toEqual(saved.updatedAt)
+    })
+
     it('rejects an external rate on a health plan submission', async () => {
         const stateServer = await constructTestPostgresServer({
             s3Client: mockS3,
