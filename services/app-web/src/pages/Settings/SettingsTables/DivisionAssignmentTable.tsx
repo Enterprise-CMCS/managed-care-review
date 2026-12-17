@@ -197,7 +197,7 @@ function CMSUserTableWithData({
             </thead>
             <tbody>
                 {table.getRowModel().rows.map((row) => (
-                    <tr key={row.id}>
+                    <tr key={row.id} data-testid={`row-${row.original.id}`}>
                         {row.getVisibleCells().map((cell) => {
                             const cellContent = flexRender(
                                 cell.column.columnDef.cell,
