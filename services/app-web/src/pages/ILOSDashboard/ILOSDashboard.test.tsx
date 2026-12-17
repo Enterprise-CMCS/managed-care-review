@@ -79,10 +79,6 @@ describe('ILOSDashboard', () => {
         expect(
             draftRow.getByRole('link', { name: 'MCR-ILOS-MN-0006' })
         ).toHaveAttribute('href', '/submissions/ilos/test-ilos-draft/edit/type')
-        // The draft has no programs selected yet
-        expect(
-            draftRow.getByTestId('ilos-submission-programs')
-        ).toBeEmptyDOMElement()
         expect(
             draftRow.getByTestId('ilos-submission-date')
         ).toBeEmptyDOMElement()
@@ -101,9 +97,6 @@ describe('ILOSDashboard', () => {
             submittedRow.getByRole('link', { name: 'MCR-ILOS-MN-0005' })
         ).toHaveAttribute('href', '/submissions/ilos/test-ilos-submitted')
         expect(
-            submittedRow.getByTestId('ilos-submission-programs')
-        ).toHaveTextContent('PMAP')
-        expect(
             submittedRow.getByTestId('ilos-submission-date')
         ).toHaveTextContent('01/14/2024')
         expect(
@@ -116,7 +109,6 @@ describe('ILOSDashboard', () => {
             screen.getAllByRole('columnheader').map((h) => h.textContent)
         ).toEqual([
             'ID',
-            'Program(s)',
             'Rating period start date',
             'Rating period end date',
             'Submission date',
@@ -163,7 +155,6 @@ describe('ILOSDashboard', () => {
         ).toEqual([
             'ID',
             'State',
-            'Program(s)',
             'Rating period start date',
             'Rating period end date',
             'Submission date',
