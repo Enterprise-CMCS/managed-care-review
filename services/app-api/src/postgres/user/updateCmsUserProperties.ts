@@ -48,6 +48,8 @@ export async function updateCmsUserProperties(
                 userBeforeUpdate.divisionAssignment === 'DMCO' &&
                 hasDivisionUpdate &&
                 divisionAssignment !== 'DMCO'
+
+            // Clears state assignments when CMS user is unassigned from DMCO division
             const statesWithCode = leavesDmco
                 ? []
                 : stateCodes?.map((stateCode) => ({ stateCode }))
