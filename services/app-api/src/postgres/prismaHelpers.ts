@@ -5,10 +5,7 @@ import { Prisma } from '../generated/client'
 import type { PrismaTransactionType } from './prismaTypes'
 
 type LockableTables =
-    | 'ContractTable'
-    | 'RateTable'
-    | 'ContractQuestion'
-    | 'RateQuestion'
+    'ContractTable' | 'RateTable' | 'ContractQuestion' | 'RateQuestion' | 'User'
 
 type RunTransactionWithRowLockArgs<T> = {
     client: ExtendedPrismaClient
@@ -89,6 +86,7 @@ async function lockTableRowForUpdate(
         RateTable: Prisma.raw('"RateTable"'),
         ContractQuestion: Prisma.raw('"ContractQuestion"'),
         RateQuestion: Prisma.raw('"RateQuestion"'),
+        User: Prisma.raw('"User"'),
     } as const
 
     const lockedRows = await tx.$queryRaw<Array<{ id: string }>>(

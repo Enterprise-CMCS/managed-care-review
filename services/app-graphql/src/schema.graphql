@@ -1264,7 +1264,7 @@ enum Division {
 
 input UpdateDivisionAssignmentInput {
     cmsUserID: ID!
-    "divisionAssignment is one of the CMS divisions to which a user is assigned: 'DMCO', 'DMCP', or 'OACT'"
+    "The CMS division to assign. Pass null to clear the division assignment."
     divisionAssignment: Division
 }
 
