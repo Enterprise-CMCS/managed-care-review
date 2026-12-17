@@ -1049,8 +1049,8 @@ importers:
         specifier: ^4.1.7
         version: 4.1.7(graphql-ws@6.2.1(graphql@16.14.2)(ws@8.23.1))(graphql@16.14.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(subscriptions-transport-ws@0.11.0(graphql@16.14.2))
       '@aws-crypto/sha256-js':
-        specifier: ^5.2.0
-        version: 5.2.0
+        specifier: ^6.0.0
+        version: 6.0.0
       '@aws-sdk/client-cognito-identity':
         specifier: ^3.1189.0
         version: 3.1189.0
@@ -1549,6 +1549,10 @@ packages:
     resolution: {integrity: sha512-FFQQyu7edu4ufvIZ+OadFpHHOt+eSTBaYaki44c+akjg7qZg9oOQeLlk77F6tSYqjDAFClrHJk9tMf0HdVyOvA==}
     engines: {node: '>=16.0.0'}
 
+  '@aws-crypto/sha256-js@6.0.0':
+    resolution: {integrity: sha512-OkMz31HGwi8mWOLZ7NAS0ehQuzzLRKqa+FXtabXDX1Z/0M8mtGV+ifwGwO2JVDSjHig6HXYHhS4wdSVrvhgrdg==}
+    engines: {node: '>=18.0.0'}
+
   '@aws-crypto/supports-web-crypto@5.2.0':
     resolution: {integrity: sha512-iAvUotm021kM33eCdNfwIN//F77/IADDSs58i+MDaOqFrVjZo9bAal0NK7HurRuWLLpF1iLX7gbWrjHjeo+YFg==}
 
@@ -1560,6 +1564,9 @@ packages:
 
   '@aws-crypto/util@5.2.0':
     resolution: {integrity: sha512-4RkU9EsI6ZpBve5fseQlGNUWKMa1RLPQ1dnjnQoe07ldfIzcsGb5hC5W0Dm7u423KWzawlrpbjXBrXCEv9zazQ==}
+
+  '@aws-crypto/util@6.0.0':
+    resolution: {integrity: sha512-Ijz9wtCekV9jPJSbo89qQBmXWKO8ZqnV85R60ODaov1mNEnZFUwA24Ew7ZpA0jgdQTQ9jOnJJrVkNkc2EOJRHA==}
 
   '@aws-sdk/checksums@3.1002.9':
     resolution: {integrity: sha512-p6uSD4qGEqcHhe9nt9Q7j3cLD7WogBXgIN5q8y5puREscQbC182X9ls0BpHlQD0ww1K7M7lOa1N2uXqCJXrQ6A==}
@@ -1830,6 +1837,10 @@ packages:
   '@aws-sdk/token-providers@3.1188.0':
     resolution: {integrity: sha512-7E9voWpeCvUhMQpXWaaiLcBBosZQ70RTfktefD0gWE1RvP7qtAMTz7oN23BMI73T7uy8n7CI61X97PNgGdlRtQ==}
     engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/types@3.413.0':
+    resolution: {integrity: sha512-j1xib0f/TazIFc5ySIKOlT1ujntRbaoG4LJFeEezz4ji03/wSJMI8Vi4KjzpBp8J1tTu0oRDnsxRIGixsUBeYQ==}
+    engines: {node: '>=14.0.0'}
 
   '@aws-sdk/types@3.6.1':
     resolution: {integrity: sha512-4Dx3eRTrUHLxhFdLJL8zdNGzVsJfAxtxPYYGmIddUkO2Gj3WA1TGjdfG4XN/ClI6e1XonCHafQX3UYO/mgnH3g==}
@@ -5245,6 +5256,10 @@ packages:
     resolution: {integrity: sha512-z1r00TvBqF3dh4aHhya7nz1HhvCg4TRmw51fjMrh5do3h+ngSstt/yKlNbHeb9QxJmFbmN8KEVSWgb1bRvfEoA==}
     engines: {node: '>=14.0.0'}
 
+  '@smithy/types@2.12.0':
+    resolution: {integrity: sha512-QwYgloJ0sVNBeBuBs65cIkTbfzV/Q6ZNPCJ99EICFEdJYG50nGIY/uYXp+TbsdJReIuPr0a0kXmCvren3MbRRw==}
+    engines: {node: '>=14.0.0'}
+
   '@smithy/types@4.19.0':
     resolution: {integrity: sha512-r7jh49VJxGerfAcTQA6gXcKc+98zOp/tqRwzYjgOE+iSQsP6cEU1hq2QzbuipmP68QtYdY9wKEhiCQZIzHgZ4Q==}
     engines: {node: '>=18.0.0'}
@@ -5339,6 +5354,10 @@ packages:
 
   '@smithy/util-utf8@4.4.2':
     resolution: {integrity: sha512-N5CpfaL+/LPQU9PFdOT55ayUo5T0QypG4Almzd1/efJvoDypuT1shkgJk1+hhg/02scYluW6Q2JGnSHIPwCEGQ==}
+    engines: {node: '>=18.0.0'}
+
+  '@smithy/util-utf8@4.5.2':
+    resolution: {integrity: sha512-7wNWV7SugHpcMA7uzEawJNpE0GrasXM7a9E+1+Wm6NxVuDClESac/AKt+G7jMZNUz5vBLWqKlqVV7Sv7AtUr6Q==}
     engines: {node: '>=18.0.0'}
 
   '@smithy/util-waiter@4.6.2':
@@ -11430,6 +11449,12 @@ snapshots:
       '@aws-sdk/types': 3.975.2
       tslib: 2.8.1
 
+  '@aws-crypto/sha256-js@6.0.0':
+    dependencies:
+      '@aws-crypto/util': 6.0.0
+      '@aws-sdk/types': 3.413.0
+      tslib: 2.6.3
+
   '@aws-crypto/supports-web-crypto@5.2.0':
     dependencies:
       tslib: 2.8.1
@@ -11451,6 +11476,12 @@ snapshots:
       '@aws-sdk/types': 3.975.2
       '@smithy/util-utf8': 2.3.0
       tslib: 2.8.1
+
+  '@aws-crypto/util@6.0.0':
+    dependencies:
+      '@aws-sdk/types': 3.413.0
+      '@smithy/util-utf8': 4.5.2
+      tslib: 2.6.3
 
   '@aws-sdk/checksums@3.1002.9':
     dependencies:
@@ -12520,6 +12551,11 @@ snapshots:
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.42.0
       '@smithy/types': 4.21.0
+      tslib: 2.9.1
+
+  '@aws-sdk/types@3.413.0':
+    dependencies:
+      '@smithy/types': 2.12.0
       tslib: 2.9.1
 
   '@aws-sdk/types@3.6.1': {}
@@ -16563,6 +16599,10 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
+  '@smithy/types@2.12.0':
+    dependencies:
+      tslib: 2.9.1
+
   '@smithy/types@4.19.0':
     dependencies:
       tslib: 2.8.1
@@ -16689,6 +16729,11 @@ snapshots:
     dependencies:
       '@smithy/core': 3.36.2
       tslib: 2.8.1
+
+  '@smithy/util-utf8@4.5.2':
+    dependencies:
+      '@smithy/core': 3.42.0
+      tslib: 2.9.1
 
   '@smithy/util-waiter@4.6.2':
     dependencies:
