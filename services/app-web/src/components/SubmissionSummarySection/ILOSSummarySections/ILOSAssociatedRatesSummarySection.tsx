@@ -1,6 +1,4 @@
 import React from 'react'
-import { useLDClient } from 'launchdarkly-react-client-sdk'
-import { featureFlags } from '@mc-review/common-code'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 import {
     getVisibleLatestContractFormData,
@@ -22,6 +20,16 @@ export type ILOSAssociatedRatesSummarySectionProps = {
     editNavigateTo?: string
     explainMissingData?: boolean
 }
+
+// Roles that can open a rate summary page: every CMS-side user, never a state user
+const RATE_SUMMARY_LINK_ROLES = [
+    'CMS_USER',
+    'CMS_APPROVER_USER',
+    'ADMIN_USER',
+    'BUSINESSOWNER_USER',
+    'HELPDESK_USER',
+    'READONLY_USER',
+]
 
 // One rate in the list: its name, then its rating period.
 // Linked rates and external rates look the same.
@@ -57,8 +65,8 @@ const ILOSRateCard = ({
 
 /**
  * Associated rate certifications section for ILOS.
- * Each rate shows only its name and rating period. A linked rate's name links
- * to its rate summary, where the rest of its details live. An external rate,
+ * Each rate shows only its name and rating period. For CMS-side users, a linked
+ * rate's name links to its rate summary, where the rest of its details live. An external rate,
  * one kept outside MC-Review, is named by its rate control name.
  */
 export const ILOSAssociatedRatesSummarySection = ({
@@ -68,14 +76,10 @@ export const ILOSAssociatedRatesSummarySection = ({
     explainMissingData,
 }: ILOSAssociatedRatesSummarySectionProps): React.ReactElement => {
     const { loggedInUser } = useAuth()
-    const ldClient = useLDClient()
     const isCMSUser = hasCMSUserPermissions(loggedInUser)
-    // State users can only open a rate summary when rate pages are turned on for them
-    const showStateRatePages: boolean = ldClient?.variation(
-        featureFlags.RATE_EDIT_UNLOCK.flag,
-        featureFlags.RATE_EDIT_UNLOCK.defaultValue
-    )
-    const canOpenRateSummary = !isStateUser || showStateRatePages
+    // Only CMS-side users can open a rate summary, so only they get a link
+    const canOpenRateSummary =
+        !!loggedInUser && RATE_SUMMARY_LINK_ROLES.includes(loggedInUser.role)
     const isSubmitted =
         contract.status === 'SUBMITTED' || contract.status === 'RESUBMITTED'
     const isEditing = !(isSubmitted || isCMSUser) && !!editNavigateTo

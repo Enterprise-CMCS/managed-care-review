@@ -1,9 +1,12 @@
 import { screen, within } from '@testing-library/react'
-import { featureFlags } from '@mc-review/common-code'
 import {
     fetchCurrentUserMock,
     mockContractPackageSubmitted,
+    mockValidAdminUser,
+    mockValidBusinessOwnerUser,
+    mockValidCMSApproverUser,
     mockValidCMSUser,
+    mockValidHelpDeskUser,
     mockValidUser,
 } from '@mc-review/mocks'
 import { Contract, User } from '../../../gen/gqlClient'
@@ -16,12 +19,10 @@ const submittedILOS = (): Contract =>
 const renderSection = ({
     contract,
     user,
-    rateEditUnlock = false,
     explainMissingData,
 }: {
     contract: Contract
     user: User
-    rateEditUnlock?: boolean
     explainMissingData?: boolean
 }) =>
     renderWithProviders(
@@ -33,9 +34,6 @@ const renderSection = ({
         {
             apolloProvider: {
                 mocks: [fetchCurrentUserMock({ user, statusCode: 200 })],
-            },
-            featureFlags: {
-                [featureFlags.RATE_EDIT_UNLOCK.flag]: rateEditUnlock,
             },
         }
     )
@@ -71,7 +69,7 @@ describe('ILOSAssociatedRatesSummarySection', () => {
         ).not.toBeInTheDocument()
     })
 
-    it('shows the linked rate name without a link when a state user cannot open rate pages', async () => {
+    it('shows a state user the linked rate name without a link', async () => {
         const contract = submittedILOS()
         const rateName =
             contract.packageSubmissions[0].rateRevisions[0].formData
@@ -84,23 +82,38 @@ describe('ILOSAssociatedRatesSummarySection', () => {
         expect(within(linkedRate).queryByRole('link')).not.toBeInTheDocument()
     })
 
-    it('links the linked rate name for a state user when rate pages are turned on', async () => {
-        const contract = submittedILOS()
-        const rateRevision = contract.packageSubmissions[0].rateRevisions[0]
+    const readOnlyUser: User = {
+        __typename: 'ReadOnlyUser',
+        id: 'user10',
+        email: 'gyatso@example.com',
+        givenName: 'Gyatso',
+        familyName: 'Monk',
+        role: 'READONLY_USER',
+    }
 
-        renderSection({
-            contract,
-            user: mockValidUser(),
-            rateEditUnlock: true,
-        })
+    it.each([
+        ['a CMS user', mockValidCMSUser()],
+        ['a CMS approver user', mockValidCMSApproverUser()],
+        ['an admin user', mockValidAdminUser()],
+        ['a business owner user', mockValidBusinessOwnerUser()],
+        ['a helpdesk user', mockValidHelpDeskUser()],
+        ['a read-only user', readOnlyUser],
+    ])(
+        'links the linked rate name to its rate summary for %s',
+        async (_, user) => {
+            const contract = submittedILOS()
+            const rateRevision = contract.packageSubmissions[0].rateRevisions[0]
 
-        const linkedRate = await screen.findByTestId('ilos-linked-rate')
-        expect(
-            within(linkedRate).getByRole('link', {
-                name: rateRevision.formData.rateCertificationName ?? '',
-            })
-        ).toHaveAttribute('href', `/rates/${rateRevision.rateID}`)
-    })
+            renderSection({ contract, user })
+
+            const linkedRate = await screen.findByTestId('ilos-linked-rate')
+            expect(
+                within(linkedRate).getByRole('link', {
+                    name: rateRevision.formData.rateCertificationName ?? '',
+                })
+            ).toHaveAttribute('href', `/rates/${rateRevision.rateID}`)
+        }
+    )
 
     it('names a rate kept outside MC-Review by its rate control name, with its rating period', async () => {
         const contract = submittedILOS()
