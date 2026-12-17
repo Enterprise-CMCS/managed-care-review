@@ -196,7 +196,7 @@ export const Landing = (): React.ReactElement => {
                                         </h5>
                                         <ol className={styles.detailsList}>
                                             <li>
-                                                In Lieu of Services (ILOS)
+                                                In Lieu of Service (ILOS)
                                                 Actuarial Reports
                                                 <ul>
                                                     <li>
