@@ -147,7 +147,7 @@ const mockGqlILOSContractDraftRevisionFormDataInput = (
     return {
         programIDs: [programs[0].id],
         submissionType: 'CONTRACT_AND_RATES',
-        submissionDescription: 'An ILOS actuarial report',
+        submissionDescription: 'An ILOS Actuarial Report',
         contractType: 'BASE',
         // Health plan lists are non-null on the input type; ILOS keeps them empty.
         contractDocuments: [],

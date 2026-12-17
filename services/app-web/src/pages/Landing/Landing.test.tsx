@@ -73,7 +73,7 @@ describe('Landing', () => {
             })
         ).toBeInTheDocument()
         expect(
-            screen.getByText(/In Lieu of Services \(ILOS\) actuarial reports/)
+            screen.getByText(/In Lieu of Services \(ILOS\) Actuarial Reports/)
         ).toBeInTheDocument()
         expect(screen.getByText('MC-Review also accepts')).toBeInTheDocument()
     })
@@ -92,7 +92,7 @@ describe('Landing', () => {
             })
         ).toBeInTheDocument()
         expect(
-            screen.queryByText(/In Lieu of Services \(ILOS\) actuarial reports/)
+            screen.queryByText(/In Lieu of Services \(ILOS\) Actuarial Reports/)
         ).toBeNull()
     })
 })

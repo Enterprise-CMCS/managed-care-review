@@ -420,7 +420,7 @@ const createAndUpdateTestILOSContract = async (
             populationCovered: undefined,
             riskBasedContract: undefined,
             submissionType: 'CONTRACT_AND_RATES',
-            submissionDescription: 'An ILOS actuarial report',
+            submissionDescription: 'An ILOS Actuarial Report',
             contractType: 'BASE',
             ilosRateDateStart: '2025-01-01',
             ilosRateDateEnd: '2025-12-31',
