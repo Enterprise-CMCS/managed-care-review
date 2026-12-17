@@ -2569,7 +2569,7 @@ type RateStripped {
     "The latest submitted rate revision"
     latestSubmittedRevision: RateRevisionStripped!
 
-    "Contracts this child or linked rate is tied to"
+    "Contracts this child or linked rate is tied to. ILOS submissions are not included"
     relatedContracts: [RelatedContractStripped!]
 }
 

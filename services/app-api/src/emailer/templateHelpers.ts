@@ -663,7 +663,7 @@ const parseEmailDataNewILOSSubmission = (
             contract.contractSubmissionType
         ),
         stateCode: contract.stateCode,
-        submissionType: 'In Lieu of Service (ILOS) actuarial report',
+        submissionType: 'In Lieu of Service Actuarial Report (ILOS)',
         submittedBy: submitInfo.updatedBy.email,
         submittedOn: formatCalendarDate(
             submitInfo.updatedAt,

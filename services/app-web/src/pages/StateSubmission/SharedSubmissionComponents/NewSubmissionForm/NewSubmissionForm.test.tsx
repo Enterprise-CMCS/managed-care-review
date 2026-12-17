@@ -138,7 +138,7 @@ const renderNewSubmissionRoutes = (
     )
 
 describe('ILOS submission type', () => {
-    const ilosRadioName = /In Lieu of Services actuarial report \(ILOS\)/
+    const ilosRadioName = /In Lieu of Service Actuarial Report \(ILOS\)/
 
     it('does not render the ILOS radio when the flag is off', async () => {
         renderNewSubmissionRoutes('/submissions/new')
@@ -158,7 +158,7 @@ describe('ILOS submission type', () => {
         ).toBeInTheDocument()
         expect(
             screen.getByText(
-                'Submit your final ILOS cost percentage report (ILOS actuarial report).'
+                'Submit your final ILOS cost percentage report (ILOS Actuarial Report).'
             )
         ).toBeInTheDocument()
         expect(

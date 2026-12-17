@@ -178,6 +178,7 @@ export const ILOSAssociatedRateFields = ({
                         // The rate certification is already loaded when the form takes it
                         loading={false}
                         apiError={undefined}
+                        showDocuments={false}
                     />
                 )}
             {rateForm.rateSubmittedViaMCReview === 'NO' && (
@@ -234,7 +235,8 @@ export const ILOSAssociatedRateFields = ({
                                 rate submission by CMS.
                                 <br />
                                 For example:
-                                MCR-CO-program-20260701-20270630-CERTIFICATION-20260630
+                                <br />
+                                Washington_BHO_20200101-20201231_Certification_20191002
                             </>
                         }
                         showError={false}

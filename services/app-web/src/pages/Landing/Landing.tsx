@@ -196,14 +196,14 @@ export const Landing = (): React.ReactElement => {
                                         </h5>
                                         <ol className={styles.detailsList}>
                                             <li>
-                                                In Lieu of Services (ILOS)
-                                                actuarial reports
+                                                In Lieu of Service (ILOS)
+                                                Actuarial Reports
                                                 <ul>
                                                     <li>
                                                         States submit their
                                                         final ILOS cost
                                                         percentage report (ILOS
-                                                        actuarial report)
+                                                        Actuarial Report)
                                                         submission.
                                                     </li>
                                                 </ul>

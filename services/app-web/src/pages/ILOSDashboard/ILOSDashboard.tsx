@@ -105,7 +105,7 @@ const ILOSDashboard = (): React.ReactElement => {
                 className="margin-top-0 margin-bottom-0 padding-bottom-3"
                 data-testid="ilos-dashboard-heading"
             >
-                ILOS actuarial reports
+                ILOS Actuarial Reports
             </h2>
             <ILOSTable tableData={ilosRows} user={loggedInUser} />
         </section>

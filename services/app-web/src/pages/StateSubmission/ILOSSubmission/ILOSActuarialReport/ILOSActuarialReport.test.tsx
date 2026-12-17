@@ -207,7 +207,7 @@ describe('ILOSActuarialReport', () => {
         expect(
             await screen.findByRole('heading', {
                 level: 2,
-                name: /Step\s*1\s*of 4\s*ILOS actuarial report/,
+                name: /Step\s*1\s*of 4\s*ILOS Actuarial Report/,
             })
         ).toBeInTheDocument()
         expect(

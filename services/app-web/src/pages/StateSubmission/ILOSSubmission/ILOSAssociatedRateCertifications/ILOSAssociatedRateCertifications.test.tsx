@@ -154,7 +154,7 @@ const typeRatingPeriod = async (
 }
 
 describe('ILOSAssociatedRateCertifications', () => {
-    it('shows Associated rate certifications as the current step and ILOS actuarial report as complete', async () => {
+    it('shows Associated rate certifications as the current step and ILOS Actuarial Report as complete', async () => {
         renderPage()
 
         expect(
@@ -167,8 +167,8 @@ describe('ILOSAssociatedRateCertifications', () => {
         const steps = within(stepIndicator).getAllByRole('listitem')
         expect(steps).toHaveLength(4)
 
-        // ILOS actuarial report: completed
-        expect(steps[0]).toHaveTextContent('ILOS actuarial report')
+        // ILOS Actuarial Report: completed
+        expect(steps[0]).toHaveTextContent('ILOS Actuarial Report')
         expect(steps[0]).toHaveClass('usa-step-indicator__segment--complete')
 
         // Associated rate certifications: current
@@ -253,7 +253,7 @@ describe('ILOSAssociatedRateCertifications', () => {
             'Enter the rate control name assigned to your rate submission by CMS.'
         )
         expect(rateControlNameHint).toHaveTextContent(
-            'For example: MCR-CO-program-20260701-20270630-CERTIFICATION-20260630'
+            'Washington_BHO_20200101-20201231_Certification_20191002'
         )
         expect(screen.queryByText(LINK_QUESTION)).not.toBeInTheDocument()
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
@@ -289,8 +289,8 @@ describe('ILOSAssociatedRateCertifications', () => {
         expect(within(summary).getByText('Submission date')).toBeInTheDocument()
         expect(within(summary).getByText('Rating period')).toBeInTheDocument()
         expect(
-            within(summary).getByRole('table', { name: 'Rate certification' })
-        ).toBeInTheDocument()
+            within(summary).queryByRole('table', { name: 'Rate certification' })
+        ).not.toBeInTheDocument()
 
         // Clearing the dropdown removes the summary, picking the same rate again brings it back
         await user.click(
@@ -651,7 +651,7 @@ describe('ILOSAssociatedRateCertifications', () => {
         ).toBeInTheDocument()
     })
 
-    it('goes back to the ILOS actuarial report on Back without saving', async () => {
+    it('goes back to the ILOS Actuarial Report on Back without saving', async () => {
         let testLocation: Location | undefined
         const { user } = renderPage({
             onLocation: (location) => (testLocation = location),

@@ -70,7 +70,7 @@ describe('createContract', () => {
         const input: CreateContractInput = {
             programIDs: ['5c10fe9f-bec9-416f-a20c-718b152ad633'],
             submissionType: 'CONTRACT_AND_RATES',
-            submissionDescription: 'An ILOS actuarial report',
+            submissionDescription: 'An ILOS Actuarial Report',
             contractType: 'BASE',
             contractSubmissionType: 'ILOS',
             ilosRateDateStart: '2025-01-01',
@@ -121,7 +121,7 @@ describe('createContract', () => {
         const input: CreateContractInput = {
             programIDs: ['5c10fe9f-bec9-416f-a20c-718b152ad633'],
             submissionType: 'CONTRACT_AND_RATES',
-            submissionDescription: 'An ILOS actuarial report',
+            submissionDescription: 'An ILOS Actuarial Report',
             contractType: 'BASE',
             contractSubmissionType: 'ILOS',
             ilosDocuments: [],

@@ -152,7 +152,7 @@ const modalValueDictionary: Record<ModalTypes, ModalValueType> = {
         modalHeading: 'Ready to submit?',
         onSubmitText: 'Submit',
         modalDescription:
-            'Submitting this ILOS actuarial report will send it to CMS to begin their review.',
+            'Submitting this ILOS Actuarial Report will send it to CMS to begin their review.',
         errorHeading: ERROR_MESSAGES.submit_error_heading,
         errorSuggestion: ERROR_MESSAGES.submit_error_suggestion,
     },
@@ -160,7 +160,7 @@ const modalValueDictionary: Record<ModalTypes, ModalValueType> = {
         modalHeading: 'Summarize changes',
         onSubmitText: 'Resubmit',
         modalDescription:
-            "When you resubmit, this ILOS actuarial report will be sent to CMS for review and you won't be able to make further changes.",
+            "When you resubmit, this ILOS Actuarial Report will be sent to CMS for review and you won't be able to make further changes.",
         inputHint: 'Provide summary of all changes made to this submission',
         unlockSubmitModalInputValidation:
             'You must provide a summary of changes',
