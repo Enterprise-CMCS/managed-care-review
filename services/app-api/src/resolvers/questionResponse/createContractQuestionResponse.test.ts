@@ -14,6 +14,7 @@ import {
 import {
     createDBUsersWithFullData,
     testCMSUser,
+    testStateUser,
 } from '../../testHelpers/userHelpers'
 import { testEmailConfig, testEmailer } from '../../testHelpers/emailerHelpers'
 import { findStatePrograms } from '../../postgres'
@@ -93,6 +94,63 @@ describe('createContractQuestionResponse', () => {
                 ]),
             })
         )
+    })
+
+    it('does not create or notify about a response from a different state', async () => {
+        const stateServer = await constructTestPostgresServer()
+        const cmsServer = await constructTestPostgresServer({
+            context: { user: cmsUser },
+        })
+        const mockEmailer = testEmailer()
+        const otherStateServer = await constructTestPostgresServer({
+            context: {
+                user: testStateUser({
+                    stateCode: 'MN',
+                    email: 'other-state@example.com',
+                }),
+            },
+            emailer: mockEmailer,
+        })
+        const contract = await createAndSubmitTestContractWithRate(stateServer)
+        const question = await createTestQuestion(cmsServer, contract.id)
+
+        const prismaClient = await sharedTestPrismaClient()
+        const readQuestion = () =>
+            prismaClient.contractQuestion.findUniqueOrThrow({
+                where: { id: question.id },
+                include: {
+                    responses: { include: { documents: true } },
+                    contract: {
+                        select: { updatedAt: true, lastActionDate: true },
+                    },
+                },
+            })
+        const before = await readQuestion()
+
+        const createResponseResult = await executeGraphQLOperation(
+            otherStateServer,
+            {
+                query: CreateContractQuestionResponseDocument,
+                variables: {
+                    input: {
+                        questionID: question.id,
+                        documents: [
+                            {
+                                name: 'Test Question Response',
+                                s3URL: 's3://bucketname/key/test1',
+                            },
+                        ],
+                    },
+                },
+            }
+        )
+
+        expect(assertAnErrorCode(createResponseResult)).toBe('BAD_USER_INPUT')
+        expect(assertAnError(createResponseResult).message).toBe(
+            `Contract question with ID: ${question.id} not found to attach response to`
+        )
+        expect(await readQuestion()).toEqual(before)
+        expect(mockEmailer.sendEmail).not.toHaveBeenCalled()
     })
 
     it('returns an error when attempting to create response for a question that does not exist', async () => {

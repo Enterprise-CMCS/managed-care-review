@@ -28,6 +28,7 @@ import {
     unlockTestContract,
 } from '../../testHelpers/gqlContractHelpers'
 import { must, testS3Client } from '../../testHelpers'
+import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
 
 describe('updateDraftContractRates', () => {
     const mockS3 = testS3Client()
@@ -916,7 +917,50 @@ describe('updateDraftContractRates', () => {
         expect(postFD.rateDateStart).toBeNull()
     })
 
-    it('allows linking to another submitted rate', async () => {
+    it('rejects linking a different-state rate without returning data or saving a link', async () => {
+        const stateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+        })
+        const otherStateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+            context: { user: testStateUser({ stateCode: 'MA' }) },
+        })
+        const submittedContract = await createAndSubmitTestContractWithRate(
+            otherStateServer,
+            'MA'
+        )
+        const rateID =
+            submittedContract.packageSubmissions[0].rateRevisions[0].rateID
+        const draft = await createTestContract(stateServer)
+
+        const result = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: draft.id,
+                    lastSeenUpdatedAt: draft.draftRevision?.updatedAt,
+                    updatedRates: [{ type: 'LINK', rateID }],
+                },
+            },
+        })
+
+        expect(result.data).toBeNull()
+        expect(result.errors).toMatchObject([
+            {
+                message:
+                    'user not authorized to include a rate from a different state',
+                extensions: { code: 'FORBIDDEN' },
+            },
+        ])
+        const client = await sharedTestPrismaClient()
+        expect(
+            await client.draftRateJoinTable.count({
+                where: { contractID: draft.id },
+            })
+        ).toBe(0)
+    })
+
+    it('allows linking to another same-state submitted rate', async () => {
         const stateServer = await constructTestPostgresServer({
             s3Client: mockS3,
         })
