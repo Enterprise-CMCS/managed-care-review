@@ -125,7 +125,7 @@ describe('CMSDashboard', () => {
                     expect(
                         await screen.findByRole('heading', {
                             level: 2,
-                            name: 'In Lieu of Services Actuarial Reports (ILOS)',
+                            name: 'ILOS Actuarial Reports',
                         })
                     ).toBeInTheDocument()
                     expect(screen.getByRole('tabpanel')).toHaveAttribute(

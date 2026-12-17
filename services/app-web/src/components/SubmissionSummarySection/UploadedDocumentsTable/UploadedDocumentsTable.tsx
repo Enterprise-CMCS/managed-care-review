@@ -24,7 +24,6 @@ export type UploadedDocumentsTableProps = {
     isSupportingDocuments?: boolean // used to calculate empty state and styles around the secondary supporting docs tables - would be nice to remove this in favor of more domain agnostic prop such as 'emptyStateText'
     multipleDocumentsAllowed?: boolean // used to determined if we display validations based on doc list length
     documentCategory?: string // used to determine if we display document category column
-    alignDateAddedRight?: boolean // right-justifies the Date added column, as on the ILOS actuarial report
     isLinkedRate?: boolean
     documentDiff?: DocumentDiff
 }
@@ -46,11 +45,7 @@ export const UploadedDocumentsTable = ({
     hideDynamicFeedback = false,
     isLinkedRate = false,
     documentDiff,
-    alignDateAddedRight = false,
 }: UploadedDocumentsTableProps): React.ReactElement => {
-    const dateAddedClassName = alignDateAddedRight
-        ? styles.alignRight
-        : undefined
     const initialDocState = documents.map((doc) => ({
         ...doc,
         url: null,
@@ -194,9 +189,7 @@ export const UploadedDocumentsTable = ({
                 <thead>
                     <tr>
                         <th scope="col">Document name</th>
-                        <th scope="col" className={dateAddedClassName}>
-                            Date added
-                        </th>
+                        <th scope="col">Date added</th>
                         {documentDiff ? (
                             <th scope="col">Last updated</th>
                         ) : (
@@ -242,7 +235,7 @@ export const UploadedDocumentsTable = ({
                                     {doc.name}
                                 </th>
                             )}
-                            <td className={dateAddedClassName}>
+                            <td>
                                 {canDisplayDateAddedForDocument(doc) ? (
                                     formatCalendarDate(
                                         doc.dateAdded,

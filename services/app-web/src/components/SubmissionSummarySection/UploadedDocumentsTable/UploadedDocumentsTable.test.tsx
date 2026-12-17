@@ -702,45 +702,4 @@ describe('UploadedDocumentsTable', () => {
             ).toBeInTheDocument()
         })
     })
-
-    it('right-justifies the Date added column only when asked to', async () => {
-        const testDocuments = [
-            {
-                s3URL: 's3://foo/bar/test-1',
-                name: 'ilos report',
-                sha256: 'fakesha',
-                dateAdded: new Date().toISOString(),
-            },
-        ]
-        const renderTable = (alignDateAddedRight?: boolean) =>
-            renderWithProviders(
-                <UploadedDocumentsTable
-                    documents={testDocuments}
-                    caption="ILOS Actuarial Report"
-                    hideDynamicFeedback={true}
-                    alignDateAddedRight={alignDateAddedRight}
-                />,
-                {
-                    apolloProvider: {
-                        mocks: [fetchCurrentUserMock({ statusCode: 200 })],
-                    },
-                }
-            )
-
-        const { unmount } = renderTable(true)
-        const header = await screen.findByRole('columnheader', {
-            name: 'Date added',
-        })
-        expect(header.className).toMatch(/alignRight/)
-        const dateCell = screen.getAllByRole('cell')[0]
-        expect(dateCell.className).toMatch(/alignRight/)
-        unmount()
-
-        // Every other documents table keeps the default left alignment
-        renderTable()
-        expect(
-            (await screen.findByRole('columnheader', { name: 'Date added' }))
-                .className
-        ).not.toMatch(/alignRight/)
-    })
 })

@@ -110,12 +110,12 @@ export const ILOSAssociatedRatesSummarySection = ({
         if (viewerIsStateUser) {
             return isSubmitted
                 ? 'You must contact your CMS point of contact and request an unlock.'
-                : 'You must add a rate certification before you can resubmit.'
+                : 'You must associate a rate certification before you can resubmit.'
         }
         if (isCMSUser) {
-            return 'You must unlock the submission so the state can add a rate certification.'
+            return 'You must unlock the submission so the state can associate a rate certification.'
         }
-        return 'CMS must unlock the submission so the state can add a rate certification.'
+        return 'CMS must unlock the submission so the state can associate a rate certification.'
     }
 
     return (

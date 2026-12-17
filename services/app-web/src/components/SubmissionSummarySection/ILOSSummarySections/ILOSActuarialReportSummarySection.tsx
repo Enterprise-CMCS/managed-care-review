@@ -88,7 +88,6 @@ export const ILOSActuarialReportSummarySection = ({
                 previousSubmissionDate={lastSubmittedAt}
                 isInitialSubmission={isInitialSubmission}
                 hideDynamicFeedback={isSubmitted || !isStateUser}
-                alignDateAddedRight
             />
         </SectionCard>
     )

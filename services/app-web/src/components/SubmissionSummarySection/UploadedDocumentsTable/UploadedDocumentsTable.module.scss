@@ -22,11 +22,6 @@
 }
 .uploadedDocumentsTable {
     @include docs-table;
-
-    th.alignRight,
-    td.alignRight {
-        text-align: right;
-    }
 }
 
 .supportingDocsEmpty {

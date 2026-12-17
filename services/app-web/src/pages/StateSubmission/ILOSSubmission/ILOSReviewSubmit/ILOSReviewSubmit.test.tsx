@@ -190,11 +190,6 @@ describe('ILOSReviewSubmit', () => {
         const table = within(section).getByRole('table', {
             name: /ILOS Actuarial Report/,
         })
-        // Date added is right-justified on the ILOS actuarial report
-        expect(
-            within(table).getByRole('columnheader', { name: 'Date added' })
-                .className
-        ).toMatch(/alignRight/)
         // ILOS documents have no category, so that column is left out
         expect(
             within(table).queryByRole('columnheader', {
@@ -453,7 +448,7 @@ describe('ILOSReviewSubmit', () => {
         const section = document.getElementById('rateDetails') as HTMLElement
         expect(section).toHaveTextContent(
             // Health plan wording from RateDetailsSummarySection
-            'You must add a rate certification before you can resubmit.'
+            'You must associate a rate certification before you can resubmit.'
         )
     })
 
