@@ -18,7 +18,7 @@ import {
     createTestContract,
     updateTestContractDraftRevision,
 } from '../../testHelpers'
-import type { ContractDraftRevisionFormDataInput } from '../../gen/gqlServer'
+import type { ContractDraftRevisionFormDataInput } from '../../gen/gqlSchema'
 import { testLDService } from '../../testHelpers/launchDarklyHelpers'
 import {
     createAndUpdateTestEBContract,

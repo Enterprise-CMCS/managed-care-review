@@ -29,8 +29,8 @@ import { ErrorForbiddenPage } from '../Errors/ErrorForbiddenPage'
 import {
     UpdateContractDocument,
     FetchContractDocument,
-    Contract,
 } from '../../gen/gqlClient'
+import type { Contract } from '../../gen/gqlSchema'
 import { useMutation, useQuery } from '@apollo/client/react'
 import styles from './MccrsId.module.scss'
 import { useMemoizedStateHeader, useRouteParams } from '../../hooks'

@@ -1,7 +1,7 @@
 import React from 'react'
 import { StoryFn } from '@storybook/react'
 import { NewOauthClientBanner } from './NewOauthClientBanner'
-import { CmsUsersUnion } from '../../../gen/gqlClient'
+import type { CmsUsersUnion } from '../../../gen/gqlSchema'
 
 export default {
     title: 'Components/Banner/NewOauthClientBanner',

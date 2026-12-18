@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { SubmissionUnlockedBanner } from './SubmissionUnlockedBanner'
-import { UpdateInformation } from '../../../gen/gqlClient'
+import type { UpdateInformation } from '../../../gen/gqlSchema'
 import { mockValidCMSUser, mockValidStateUser } from '@mc-review/mocks'
 
 describe('SubmissionUnlockBanner', () => {

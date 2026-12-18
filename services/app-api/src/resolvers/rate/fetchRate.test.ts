@@ -2,7 +2,7 @@ import {
     FetchRateDocument,
     FetchRateWithQuestionsDocument,
 } from '../../gen/gqlClient'
-import type { RateFormDataInput } from '../../gen/gqlClient'
+import type { RateFormDataInput } from '../../gen/gqlSchema'
 import { testLDService } from '../../testHelpers/launchDarklyHelpers'
 import {
     constructTestPostgresServer,

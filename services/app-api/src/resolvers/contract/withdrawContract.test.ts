@@ -21,7 +21,7 @@ import {
     undoWithdrawTestContract,
 } from '../../testHelpers/gqlContractHelpers'
 import { fetchTestRateById, must } from '../../testHelpers'
-import type { RateFormDataInput, RateStrippedEdge } from '../../gen/gqlClient'
+import type { RateFormDataInput, RateStrippedEdge } from '../../gen/gqlSchema'
 import {
     SubmitContractDocument,
     UpdateDraftContractRatesDocument,

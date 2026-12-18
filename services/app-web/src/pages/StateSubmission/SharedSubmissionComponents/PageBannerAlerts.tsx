@@ -3,7 +3,7 @@ import {
     GenericApiErrorBanner,
     SubmissionUnlockedBanner,
 } from '../../../components'
-import { UpdateInformation, User } from '../../../gen/gqlClient'
+import type { UpdateInformation, User } from '../../../gen/gqlSchema'
 import { AccessibleAlertBanner } from '../../../components/Banner/AccessibleAlertBanner/AccessibleAlertBanner'
 
 const PageBannerAlerts = ({

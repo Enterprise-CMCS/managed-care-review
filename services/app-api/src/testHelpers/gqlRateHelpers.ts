@@ -1,4 +1,3 @@
-import type { IndexRatesStrippedPayload } from '../gen/gqlClient'
 import {
     SubmitRateDocument,
     FetchRateDocument,
@@ -21,6 +20,7 @@ import { sharedTestPrismaClient } from './storeHelpers'
 import { updateDraftRate } from '../postgres/contractAndRates/updateDraftRate'
 
 import type {
+    IndexRatesStrippedPayload,
     Contract,
     UnlockedContract,
     RateFormData,
@@ -30,7 +30,7 @@ import type {
     UpdateDraftContractRatesInput,
     Rate,
     OverrideRateDataInput,
-} from '../gen/gqlServer'
+} from '../gen/gqlSchema'
 import type { ApolloServer } from '@apollo/server'
 import type {
     RateFormEditableType,

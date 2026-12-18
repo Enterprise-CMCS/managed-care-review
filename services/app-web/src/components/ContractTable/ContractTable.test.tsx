@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import selectEvent from 'react-select-event'
 import userEvent from '@testing-library/user-event'
 import { fetchCurrentUserMock } from '@mc-review/mocks'
-import { User } from '../../gen/gqlClient'
+import type { User } from '../../gen/gqlSchema'
 
 const submissions: ContractInDashboardType[] = [
     {

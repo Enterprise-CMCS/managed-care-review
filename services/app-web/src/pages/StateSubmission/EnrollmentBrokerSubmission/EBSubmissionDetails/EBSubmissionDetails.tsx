@@ -18,7 +18,7 @@ import { useAuth } from '../../../../contexts/AuthContext'
 import styles from '../../StateSubmissionForm.module.scss'
 import { getSubmissionPath } from '../../../../routeHelpers'
 import { useContractForm } from '../../../../hooks/useContractForm'
-import { CreateContractInput } from '@mc-review/helpers/build/gen/gqlClient'
+import type { CreateContractInput } from '@mc-review/helpers/build/gen/gqlSchema'
 
 // TODO: replace with real form values when the Submission details form is built.
 // createContract requires these fields, so the placeholder sends fixed values.

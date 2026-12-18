@@ -11,7 +11,7 @@ import {
     ContractSubmissionTypeRecord,
     RoutesRecord,
 } from '@mc-review/constants'
-import { fetchCurrentUserMock } from '@mc-review/mocks'
+import { mockDocument, fetchCurrentUserMock } from '@mc-review/mocks'
 import {
     mockContractPackageSubmitted,
     mockValidCMSUser,
@@ -31,7 +31,6 @@ import { StateSubmissionForm } from './StateSubmissionForm'
 import { testS3Client } from '../../testHelpers/s3Helpers'
 import { getYesNoFieldValue } from '../../testHelpers/fieldHelpers'
 import { SubmissionSideNav } from '../SubmissionSideNav'
-import { GenericDocument } from '../../gen/gqlClient'
 
 describe('StateSubmissionForm', () => {
     describe('loads draft submission', () => {
@@ -347,9 +346,12 @@ describe('StateSubmissionForm', () => {
 
     describe('when user edits submission', () => {
         it('change draft submission description and navigate to contract details', async () => {
-            const mockSubmission = mockContractPackageDraft()
-            mockSubmission.draftRevision!.formData.submissionDescription =
-                'A real submission but updated something'
+            const mockSubmission = mockContractPackageDraft({
+                formData: {
+                    submissionDescription:
+                        'A real submission but updated something',
+                },
+            })
 
             renderWithProviders(
                 <Routes>
@@ -407,19 +409,22 @@ describe('StateSubmissionForm', () => {
         })
 
         it('works even if other sections of the form have been filled out', async () => {
-            const mockDocs: GenericDocument[] = [
-                {
+            const mockDocs = [
+                mockDocument({
                     name: 'somedoc.pdf',
                     s3URL: 's3://bucketName/key/somedoc.pdf',
-                    sha256: 'fakesha',
-                },
+                }),
             ]
-            const mockSubmission = mockContractPackageDraft()
-            mockSubmission.draftRevision!.formData.contractDocuments = mockDocs
+            const mockSubmission = mockContractPackageDraft({
+                formData: { contractDocuments: mockDocs },
+            })
 
-            const updatedSubmission = mockContractPackageDraft()
-            updatedSubmission.draftRevision!.formData.submissionDescription =
-                'A real submission but updated something'
+            const updatedSubmission = mockContractPackageDraft({
+                formData: {
+                    submissionDescription:
+                        'A real submission but updated something',
+                },
+            })
 
             renderWithProviders(
                 <Routes>
@@ -491,6 +496,10 @@ describe('StateSubmissionForm', () => {
                 </Routes>,
                 {
                     apolloProvider: {
+                        // The sidebar already cached the contract. Exercise the form's failed request.
+                        defaultOptions: {
+                            watchQuery: { fetchPolicy: 'network-only' },
+                        },
                         mocks: [
                             fetchCurrentUserMock({ statusCode: 200 }),
                             fetchContractWithQuestionsMockSuccess({
@@ -527,6 +536,10 @@ describe('StateSubmissionForm', () => {
                 </Routes>,
                 {
                     apolloProvider: {
+                        // The sidebar already cached the contract. Exercise the form's failed request.
+                        defaultOptions: {
+                            watchQuery: { fetchPolicy: 'network-only' },
+                        },
                         mocks: [
                             fetchCurrentUserMock({ statusCode: 200 }),
                             fetchContractMockFail({
@@ -551,9 +564,12 @@ describe('StateSubmissionForm', () => {
         })
 
         it('shows a generic error when updating submission fails', async () => {
-            const mockSubmission = mockContractPackageDraft()
-            mockSubmission.draftRevision!.formData.submissionDescription =
-                'A real submission but updated something'
+            const mockSubmission = mockContractPackageDraft({
+                formData: {
+                    submissionDescription:
+                        'A real submission but updated something',
+                },
+            })
             renderWithProviders(
                 <Routes>
                     <Route element={<SubmissionSideNav />}>
@@ -646,27 +662,24 @@ describe('StateSubmissionForm', () => {
         const mockS3 = testS3Client()
 
         it('does not delete files from past revisions', async () => {
-            const mockSubmission = mockContractPackageUnlockedWithUnlockedType()
-
-            const docs: GenericDocument[] = [
-                {
+            const docs = [
+                mockDocument({
                     s3URL: 's3://bucketname/one-two/one-two.png',
-                    sha256: 'fakesha',
                     name: 'one two',
-                },
-                {
+                }),
+                mockDocument({
                     s3URL: 's3://bucketname/two-one/two-one.png',
-                    sha256: 'fakesha',
                     name: 'two one',
-                },
-                {
+                }),
+                mockDocument({
                     s3URL: 's3://bucketname/three-one/three-one.png',
-                    sha256: 'fakesha',
                     name: 'three one',
-                },
+                }),
             ]
 
-            mockSubmission.draftRevision!.formData.contractDocuments = docs
+            const mockSubmission = mockContractPackageUnlockedWithUnlockedType({
+                formData: { contractDocuments: docs },
+            })
             renderWithProviders(
                 <Routes>
                     <Route element={<SubmissionSideNav />}>
@@ -828,8 +841,9 @@ describe('StateSubmissionForm', () => {
             )
 
         it('renders attestations page for base contract', async () => {
-            const mockContract = mockContractPackageDraft()
-            mockContract.draftRevision!.formData.contractType = 'BASE'
+            const mockContract = mockContractPackageDraft({
+                formData: { contractType: 'BASE' },
+            })
 
             renderAttestationsPage(mockContract, {
                 'procurement-attestation': true,
@@ -843,8 +857,9 @@ describe('StateSubmissionForm', () => {
         })
 
         it('renders 404 page for amendment contract', async () => {
-            const mockContract = mockContractPackageDraft()
-            mockContract.draftRevision!.formData.contractType = 'AMENDMENT'
+            const mockContract = mockContractPackageDraft({
+                formData: { contractType: 'AMENDMENT' },
+            })
 
             renderAttestationsPage(mockContract, {
                 'procurement-attestation': true,
@@ -899,9 +914,12 @@ describe('StateSubmissionForm', () => {
             )
 
         it('continues from attestations to contacts for base contract', async () => {
-            const mockContract = mockContractPackageDraft()
-            mockContract.draftRevision!.formData.contractType = 'BASE'
-            mockContract.draftRevision!.formData.procurementAttestation = true
+            const mockContract = mockContractPackageDraft({
+                formData: {
+                    contractType: 'BASE',
+                    procurementAttestation: true,
+                },
+            })
             let testLocation: Location
 
             renderFormPage(
@@ -926,8 +944,9 @@ describe('StateSubmissionForm', () => {
         })
 
         it('continues from contacts to review and submit for base contract', async () => {
-            const mockContract = mockContractPackageDraft()
-            mockContract.draftRevision!.formData.contractType = 'BASE'
+            const mockContract = mockContractPackageDraft({
+                formData: { contractType: 'BASE' },
+            })
             let testLocation: Location
 
             renderFormPage(
@@ -952,8 +971,9 @@ describe('StateSubmissionForm', () => {
         })
 
         it('goes back from contacts to attestations page for base contract', async () => {
-            const mockContract = mockContractPackageDraft()
-            mockContract.draftRevision!.formData.contractType = 'BASE'
+            const mockContract = mockContractPackageDraft({
+                formData: { contractType: 'BASE' },
+            })
             let testLocation: Location
 
             renderFormPage(
@@ -983,8 +1003,9 @@ describe('StateSubmissionForm', () => {
         })
 
         it('goes back from contacts to rate details for amendment contract', async () => {
-            const mockContract = mockContractPackageDraft()
-            mockContract.draftRevision!.formData.contractType = 'AMENDMENT'
+            const mockContract = mockContractPackageDraft({
+                formData: { contractType: 'AMENDMENT' },
+            })
             let testLocation: Location
 
             renderFormPage(

@@ -47,11 +47,11 @@ import {
 } from '../../SharedSubmissionComponents'
 import { useErrorSummary } from '../../../../hooks/useErrorSummary'
 import { useContractForm } from '../../../../hooks/useContractForm'
-import {
+import type {
     UpdateContractDraftRevisionInput,
     ContractDraftRevisionFormDataInput,
     ContractExecutionStatus,
-} from '../../../../gen/gqlClient'
+} from '../../../../gen/gqlSchema'
 import { useFocusOnRender } from '../../../../hooks/useFocusOnRender'
 import { usePage } from '../../../../contexts/PageContext'
 import { getSubmissionPath } from '../../../../routeHelpers'

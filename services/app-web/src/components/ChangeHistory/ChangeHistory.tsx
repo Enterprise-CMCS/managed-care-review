@@ -2,7 +2,7 @@ import React, { type JSX } from 'react'
 import { dayjs } from '@mc-review/dates'
 import { SectionHeader } from '../SectionHeader'
 import { Accordion, type AccordionProps } from '@trussworks/react-uswds'
-import {
+import type {
     UpdateInformation,
     Contract,
     UnlockedContract,
@@ -11,7 +11,7 @@ import {
     ContractRevision,
     ContractSubmissionType,
     ContractUndoUnlockPackage,
-} from '../../gen/gqlClient'
+} from '../../gen/gqlSchema'
 import styles from './ChangeHistory.module.scss'
 import { LinkWithLogging } from '../TealiumLogging'
 import { getUpdatedByDisplayName } from '@mc-review/helpers'

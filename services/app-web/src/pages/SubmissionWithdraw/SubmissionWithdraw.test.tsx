@@ -5,6 +5,7 @@ import { RoutesRecord } from '@mc-review/constants'
 import { SubmissionSummary } from '../SubmissionSummary'
 import { SubmissionWithdraw, shouldWarnOnWithdraw } from './SubmissionWithdraw'
 import {
+    mockContractPackageWithdrawn,
     fetchContractMockSuccess,
     fetchContractWithQuestionsMockSuccess,
     fetchCurrentUserMock,
@@ -15,8 +16,7 @@ import {
     withdrawContractMockFailure,
     withdrawContractMockSuccess,
 } from '@mc-review/mocks'
-import { RateStripped } from '../../gen/gqlClient'
-import { Contract } from '../../gen/gqlClient'
+import type { RateStripped } from '../../gen/gqlSchema'
 import { Location, NavigateFunction, Route, Routes } from 'react-router-dom'
 
 describe('SubmissionWithdraw', () => {
@@ -164,26 +164,7 @@ describe('SubmissionWithdraw', () => {
             'test-abc-123',
             { contractSubmissionType: 'HEALTH_PLAN' }
         )
-        const withdrawnContract: Contract = {
-            ...contract,
-            reviewStatus: 'WITHDRAWN',
-            consolidatedStatus: 'WITHDRAWN',
-            status: 'RESUBMITTED',
-            reviewStatusActions: [
-                {
-                    contractID: contract.id,
-                    updatedAt: new Date().toISOString(),
-                    updatedBy: {
-                        role: 'CMS_USER',
-                        givenName: 'bob',
-                        familyName: 'ddmas',
-                        email: 'bob@dmas.mn.gov',
-                    },
-                    actionType: 'WITHDRAW',
-                    updatedReason: 'a valid note',
-                },
-            ],
-        }
+        const withdrawnContract = mockContractPackageWithdrawn(contract)
 
         const { user } = renderWithProviders(
             <Routes>

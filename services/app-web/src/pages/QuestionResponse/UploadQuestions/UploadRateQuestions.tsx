@@ -3,10 +3,10 @@ import styles from '../QuestionResponse.module.scss'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@apollo/client/react'
 import {
-    CreateRateQuestionInput,
     CreateRateQuestionDocument,
     FetchRateWithQuestionsDocument,
 } from '../../../gen/gqlClient'
+import type { CreateRateQuestionInput } from '../../../gen/gqlSchema'
 import { usePage } from '../../../contexts/PageContext'
 import { Breadcrumbs } from '../../../components'
 import { createRateQuestionWrapper } from '@mc-review/helpers'

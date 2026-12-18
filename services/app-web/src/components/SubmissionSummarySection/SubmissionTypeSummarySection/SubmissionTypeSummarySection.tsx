@@ -7,12 +7,12 @@ import {
 } from '../../../components'
 import { getVisibleLatestContractFormData } from '@mc-review/submissions'
 import { GenericErrorPage } from '../../../pages/Errors/GenericErrorPage'
-import {
+import { RevisionDiffFragmentFragment } from '../../../gen/gqlClient'
+import type {
     Contract,
     UnlockedContract,
     ContractRevision,
-    RevisionDiffFragmentFragment,
-} from '../../../gen/gqlClient'
+} from '../../../gen/gqlSchema'
 import styles from '../SubmissionSummarySection.module.scss'
 import {
     ContractProgramsSummary,
@@ -144,8 +144,7 @@ export const SubmissionTypeSummarySection = ({
                         />
                     )}
                     {(contractFormData.riskBasedContract !== null ||
-                        (!isSubmitted &&
-                            contractFormData.riskBasedContract !== null)) && (
+                        (!isSubmitted && explainMissingData)) && (
                         <RiskBasedContractSummary
                             contractFormData={contractFormData}
                             explainMissingData={explainMissingData}

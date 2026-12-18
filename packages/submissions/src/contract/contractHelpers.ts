@@ -2,7 +2,7 @@
 These helpers help you access nested data from the Contract and Rate Apollo Client types
 If the data doesn't exist, returns undefined reliably
 */
-import {
+import type {
     Contract,
     ContractFormData,
     ContractPackageSubmission,
@@ -12,7 +12,7 @@ import {
     UnlockedContract,
     ActuaryContact,
     ContractSubmissionType,
-} from '../gen/gqlClient'
+} from '../gen/gqlSchema'
 import { type ProgramArgType, typedStatePrograms } from '../statePrograms'
 import { ActuaryFirmsRecord } from './healthPlanFormDataConstants'
 

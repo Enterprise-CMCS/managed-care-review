@@ -108,6 +108,8 @@ describe('RateSummary', () => {
                                     withdrawnFromContracts: [contract],
                                     reviewStatusActions: [
                                         {
+                                            __typename:
+                                                'RateReviewStatusActions',
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
                                             updatedAt:
@@ -115,6 +117,7 @@ describe('RateSummary', () => {
                                             updatedReason:
                                                 'Withdraw only the rate',
                                             updatedBy: {
+                                                __typename: 'UpdatedBy',
                                                 email: 'someone@example.com',
                                                 familyName: 'one',
                                                 givenName: 'some',
@@ -158,11 +161,14 @@ describe('RateSummary', () => {
 
                 withdrawnContract.reviewStatusActions = [
                     {
+                        __typename: 'ContractReviewStatusActions',
+                        dateApprovalReleasedToState: null,
                         contractID: withdrawnContract.id,
                         actionType: 'WITHDRAW',
                         updatedAt: '2024-01-01T00:00:00.000Z',
                         updatedReason: 'Withdraw whole submission',
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'someone@example.com',
                             familyName: 'one',
                             givenName: 'some',
@@ -191,6 +197,8 @@ describe('RateSummary', () => {
                                     withdrawnFromContracts: [],
                                     reviewStatusActions: [
                                         {
+                                            __typename:
+                                                'RateReviewStatusActions',
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
                                             updatedAt:
@@ -198,6 +206,7 @@ describe('RateSummary', () => {
                                             updatedReason:
                                                 'Withdraw whole submission',
                                             updatedBy: {
+                                                __typename: 'UpdatedBy',
                                                 email: 'someone@example.com',
                                                 familyName: 'one',
                                                 givenName: 'some',
@@ -437,11 +446,13 @@ describe('RateSummary', () => {
                 ]
                 rate.reviewStatusActions = [
                     {
+                        __typename: 'RateReviewStatusActions',
                         rateID: '7a',
                         actionType: 'WITHDRAW',
                         updatedAt: '2024-01-01T00:00:00.000Z',
                         updatedReason: 'Withdraw only the rate',
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'someone@example.com',
                             familyName: 'one',
                             givenName: 'some',
@@ -504,6 +515,8 @@ describe('RateSummary', () => {
                                     withdrawnFromContracts: [contract],
                                     reviewStatusActions: [
                                         {
+                                            __typename:
+                                                'RateReviewStatusActions',
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
                                             updatedAt:
@@ -511,6 +524,7 @@ describe('RateSummary', () => {
                                             updatedReason:
                                                 'Withdraw only the rate',
                                             updatedBy: {
+                                                __typename: 'UpdatedBy',
                                                 email: 'someone@example.com',
                                                 familyName: 'one',
                                                 givenName: 'some',
@@ -898,9 +912,12 @@ describe('RateSummary', () => {
 
             contract.reviewStatusActions = [
                 {
+                    __typename: 'ContractReviewStatusActions',
+                    dateApprovalReleasedToState: null,
                     contractID: contract.id,
                     updatedReason: 'Approved submission',
                     updatedBy: {
+                        __typename: 'UpdatedBy',
                         email: 'someone@example.com',
                         familyName: 'one',
                         givenName: 'some',
@@ -1045,11 +1062,13 @@ describe('RateSummary', () => {
                                 withdrawnFromContracts: [contract],
                                 reviewStatusActions: [
                                     {
+                                        __typename: 'RateReviewStatusActions',
                                         rateID: '1337',
                                         actionType: 'WITHDRAW',
                                         updatedAt: new Date().toISOString(),
                                         updatedReason: 'Independent withdraw',
                                         updatedBy: {
+                                            __typename: 'UpdatedBy',
                                             email: 'someone@example.com',
                                             familyName: 'one',
                                             givenName: 'some',
@@ -1143,11 +1162,14 @@ describe('RateSummary', () => {
 
             contract.reviewStatusActions = [
                 {
+                    __typename: 'ContractReviewStatusActions',
+                    dateApprovalReleasedToState: null,
                     contractID: contract.id,
                     actionType: 'WITHDRAW',
                     updatedAt: new Date().toISOString(),
                     updatedReason: 'Contract withdraw',
                     updatedBy: {
+                        __typename: 'UpdatedBy',
                         email: 'someone@example.com',
                         familyName: 'one',
                         givenName: 'some',
@@ -1175,11 +1197,13 @@ describe('RateSummary', () => {
                                 withdrawnFromContracts: [contract],
                                 reviewStatusActions: [
                                     {
+                                        __typename: 'RateReviewStatusActions',
                                         rateID: '1337',
                                         actionType: 'WITHDRAW',
                                         updatedAt: new Date().toISOString(),
                                         updatedReason: 'Independent withdraw',
                                         updatedBy: {
+                                            __typename: 'UpdatedBy',
                                             email: 'someone@example.com',
                                             familyName: 'one',
                                             givenName: 'some',

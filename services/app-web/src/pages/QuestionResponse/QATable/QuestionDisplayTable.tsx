@@ -1,5 +1,5 @@
 import styles from './QATable.module.scss'
-import { User } from '../../../gen/gqlClient'
+import type { User } from '../../../gen/gqlSchema'
 import { LinkWithLogging, NavLinkWithLogging } from '../../../components'
 import { formatCalendarDate } from '@mc-review/dates'
 import { getAddedByName } from '../QuestionResponseHelpers'

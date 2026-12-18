@@ -1,5 +1,5 @@
 import { FederalAuthority } from './FederalAuthorities'
-import {
+import type {
     HealthPlanPackageStatus,
     RateMedicaidPopulations,
     SubmissionType,
@@ -10,7 +10,7 @@ import {
     ManagedCareEntity,
     ActuarialFirm,
     ActuaryCommunication,
-} from '../gen/gqlClient'
+} from '../gen/gqlSchema'
 import {
     CHIPModifiedProvisions,
     ModifiedProvisionsMedicaidAmendment,

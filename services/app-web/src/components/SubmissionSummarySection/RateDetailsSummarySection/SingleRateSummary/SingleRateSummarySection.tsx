@@ -7,14 +7,14 @@ import {
     DataDetailContactField,
 } from '../../../DataDetail'
 import { formatCalendarDate } from '@mc-review/dates'
-import {
+import type {
     ActuaryContact,
     ContractRevision,
     ContractSubmissionType,
     Program,
     Rate,
     RateFormData,
-} from '../../../../gen/gqlClient'
+} from '../../../../gen/gqlSchema'
 import { UploadedDocumentsTable } from '../../UploadedDocumentsTable'
 import { SectionHeader } from '../../../SectionHeader'
 import { DocumentWarningBanner } from '../../../Banner'

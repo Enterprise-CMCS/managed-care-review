@@ -1,5 +1,5 @@
 import { testLDService } from '../../testHelpers/launchDarklyHelpers'
-import type { RateStripped, RateStrippedEdge } from '../../gen/gqlClient'
+import type { RateStripped, RateStrippedEdge } from '../../gen/gqlSchema'
 import {
     IndexRatesStrippedDocument,
     IndexRatesStrippedWithRelatedContractsDocument,

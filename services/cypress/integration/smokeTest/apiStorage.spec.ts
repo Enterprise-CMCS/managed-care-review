@@ -5,8 +5,8 @@ import {
     FetchS3DownloadUrlDocument,
     FetchUploadScanStatusDocument,
     GenerateUploadUrlDocument,
-    type UploadBucketName,
 } from '../../gen/gqlClient'
+import type { UploadBucketName } from '../../gen/gqlSchema'
 import { apolloClientWrapper, stateUser } from '../../utils/apollo-test-utils'
 import {
     storageSmokeFailure,

@@ -6,7 +6,7 @@ import {
     getContractZipDownloadUrl,
     getRateZipDownloadUrl,
 } from '../../helpers/zipHelpers'
-import { DocumentZipPackage } from '../../gen/gqlClient'
+import type { DocumentZipPackage } from '../../gen/gqlSchema'
 import styles from './ZipDownloadLink.module.scss'
 
 export type ZipDownloadLinkProps = {

@@ -1,7 +1,7 @@
 import type {
     ContractDraftRevisionFormDataInput,
     CreateContractInput,
-} from '../gen/gqlClient'
+} from '../gen/gqlSchema'
 import type { UploadedDocument } from '../client/uploadClient'
 
 export const contractSmokeScenarioKey = 'contract-submit-smoke-v1'

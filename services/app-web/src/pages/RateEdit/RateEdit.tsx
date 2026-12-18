@@ -1,5 +1,5 @@
 import React from 'react'
-import { RateFormDataInput } from '../../gen/gqlClient'
+import type { RateFormDataInput } from '../../gen/gqlSchema'
 
 import { RateDetails } from '../StateSubmission/HealthPlanSubmission/RateDetails'
 import { RouteT } from '@mc-review/constants'

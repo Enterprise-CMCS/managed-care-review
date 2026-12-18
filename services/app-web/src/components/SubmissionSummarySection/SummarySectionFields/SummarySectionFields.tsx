@@ -1,4 +1,4 @@
-import { ContractFormData } from '../../../gen/gqlClient'
+import type { ContractFormData } from '../../../gen/gqlSchema'
 import {
     DataDetail,
     DataDetailCheckboxList,

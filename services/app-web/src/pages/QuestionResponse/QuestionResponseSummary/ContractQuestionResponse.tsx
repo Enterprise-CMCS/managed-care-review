@@ -9,11 +9,8 @@ import {
     UserAccountWarningBanner,
 } from '../../../components/Banner'
 import { useQuery } from '@apollo/client/react'
-import {
-    CmsUser,
-    Division,
-    FetchContractWithQuestionsDocument,
-} from '../../../gen/gqlClient'
+import { FetchContractWithQuestionsDocument } from '../../../gen/gqlClient'
+import type { CmsUser, Division } from '../../../gen/gqlSchema'
 import { GenericErrorPage } from '../../Errors/GenericErrorPage'
 import { hasCMSUserPermissions, canViewCMSData } from '@mc-review/helpers'
 import {

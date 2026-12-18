@@ -6,11 +6,8 @@ import {
     SectionHeader,
     SectionCard,
 } from '../../../components'
-import {
-    Contract,
-    ContractRevision,
-    RevisionDiffFragmentFragment,
-} from '../../../gen/gqlClient'
+import { RevisionDiffFragmentFragment } from '../../../gen/gqlClient'
+import type { Contract, ContractRevision } from '../../../gen/gqlSchema'
 import { getVisibleLatestContractFormData } from '@mc-review/submissions'
 import { ChangeTagType } from '../../InfoTag'
 

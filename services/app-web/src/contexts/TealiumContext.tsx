@@ -4,7 +4,7 @@ import { usePage } from './PageContext'
 import { useAuth } from './AuthContext'
 import { RouteT } from '@mc-review/constants'
 import { getRouteName } from '../routeHelpers'
-import type { User } from '../gen/gqlClient'
+import type { User } from '../gen/gqlSchema'
 import type { TealiumClientType } from '../tealium'
 
 type TealiumContextType = {

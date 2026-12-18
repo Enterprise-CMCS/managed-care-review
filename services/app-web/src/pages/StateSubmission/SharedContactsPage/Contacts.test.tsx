@@ -218,6 +218,7 @@ describe('Contacts', () => {
         const draftContract = mockContractPackageUnlockedWithUnlockedType()
         draftContract.draftRevision.formData.stateContacts = [
             {
+                __typename: 'StateContact',
                 name: '',
                 givenName: '',
                 familyName: '',
@@ -408,6 +409,7 @@ describe('Contacts', () => {
         const draftContract = mockContractPackageUnlockedWithUnlockedType()
         draftContract.draftRevision.formData.stateContacts = [
             {
+                __typename: 'StateContact',
                 name: '',
                 givenName: '',
                 familyName: '',

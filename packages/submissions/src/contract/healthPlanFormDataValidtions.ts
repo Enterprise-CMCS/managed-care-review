@@ -1,9 +1,9 @@
-import {
+import type {
     Contract,
     ContractFormData,
     ContractRevision,
     UnlockedContract,
-} from '../gen/gqlClient'
+} from '../gen/gqlSchema'
 import { getLastContractSubmission } from './contractHelpers'
 import {
     CHIPProvisionType,

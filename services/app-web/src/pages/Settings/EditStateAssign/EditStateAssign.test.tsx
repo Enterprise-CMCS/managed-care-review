@@ -16,7 +16,7 @@ import { Location, Route, Routes } from 'react-router-dom'
 import { EditStateAssign } from './EditStateAssign'
 
 import { Error404 } from '../../Errors/Error404Page'
-import { User } from '../../../gen/gqlClient'
+import type { User } from '../../../gen/gqlSchema'
 import {
     updateStateAssignmentsMutationMockFailure,
     updateStateAssignmentsMutationMockSuccess,

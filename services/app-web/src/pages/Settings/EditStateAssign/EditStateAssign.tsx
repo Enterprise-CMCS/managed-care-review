@@ -15,11 +15,11 @@ import {
     FormContainer,
 } from '../../../components'
 import {
-    StateAssignment,
     FetchMcReviewSettingsDocument,
     IndexUsersDocument,
     UpdateStateAssignmentsByStateDocument,
 } from '../../../gen/gqlClient'
+import type { StateAssignment } from '../../../gen/gqlSchema'
 import { useMutation, useQuery } from '@apollo/client/react'
 import { RoutesRecord } from '@mc-review/constants'
 import { isValidStateCode } from '@mc-review/submissions'

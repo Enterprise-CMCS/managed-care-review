@@ -8,7 +8,10 @@ import {
 } from '@mc-review/constants'
 import { recordJSException } from '@mc-review/otel'
 import { FORM_FLOWS, getFormFlow, type FormFlow } from './FormFlow'
-import { ContractFormData, ContractSubmissionType } from '../../gen/gqlClient'
+import type {
+    ContractFormData,
+    ContractSubmissionType,
+} from '../../gen/gqlSchema'
 import { getSubmissionPath } from '../../routeHelpers'
 import { useRouteParams } from '../useRouteParams'
 

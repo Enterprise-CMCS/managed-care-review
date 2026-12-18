@@ -874,6 +874,9 @@ describe('updateDraftContractRates', () => {
             }
         )
 
+        if (!ratesDraft.draftRevision) {
+            throw new Error('No draft revision')
+        }
         if (!ratesDraft.draftRates?.[0]) {
             throw new Error('No Rate')
         }
@@ -890,7 +893,7 @@ describe('updateDraftContractRates', () => {
         const finalDraft = await updateTestDraftRateOnContract(
             stateServer,
             contractDraft.id,
-            ratesDraft.draftRevision?.updatedAt,
+            ratesDraft.draftRevision.updatedAt,
             rateID,
             {
                 rateType: 'NEW',

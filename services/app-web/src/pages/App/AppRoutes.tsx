@@ -79,7 +79,7 @@ import { UndoSubmissionWithdraw } from '../UndoSubmissionWithdraw/UndoSubmission
 import { UndoSubmissionUnlock } from '../UndoSubmissionUnlock/UndoSubmissionUnlock'
 import { UndoSubmissionApproval } from '../UndoSubmissionApproval/UndoSubmissionApproval'
 import { CreateOauthClient } from '../Settings/Oauth/CreateOauthClient'
-import { User } from '../../gen/gqlClient'
+import type { User } from '../../gen/gqlSchema'
 import { AddLocalUser } from '../../localAuth/AddLocalUser'
 
 const CMSUploadQuestionsRoute = ({
@@ -172,7 +172,8 @@ const StateUserRoutes = ({
     )
 
     // The type-selection page is only needed when there's more than one type to choose from
-    const showSubmissionTypeSelection = showEqroSubmissions || showSdpSubmissions || showEbSubmissions
+    const showSubmissionTypeSelection =
+        showEqroSubmissions || showSdpSubmissions || showEbSubmissions
 
     return (
         <AuthenticatedRouteWrapper>

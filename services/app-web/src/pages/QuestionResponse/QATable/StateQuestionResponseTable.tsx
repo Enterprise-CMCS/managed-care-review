@@ -2,7 +2,7 @@ import type {
     ConsolidatedContractStatus,
     ContractQuestionList,
     RateQuestionList,
-} from '../../../gen/gqlClient'
+} from '../../../gen/gqlSchema'
 import { SectionHeader } from '../../../components'
 import styles from '../QuestionResponse.module.scss'
 import { useAuth } from '../../../contexts/AuthContext'

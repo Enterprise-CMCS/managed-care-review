@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import { ActuaryContact, StateContact } from '../../../gen/gqlClient'
+import type { ActuaryContact, StateContact } from '../../../gen/gqlSchema'
 
 import { DataDetailContactField } from './DataDetailContactField'
 import { renderWithProviders } from '../../../testHelpers'

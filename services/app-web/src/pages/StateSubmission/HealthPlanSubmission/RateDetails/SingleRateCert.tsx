@@ -30,12 +30,12 @@ import {
 } from 'formik'
 import { ActuaryContactFields } from '../../SharedContactsPage'
 import { useFocus } from '../../../../hooks'
-import {
+import type {
     ActuaryCommunication,
     ActuaryContact,
     RateCapitationType,
     RateAmendmentType,
-} from '../../../../gen/gqlClient'
+} from '../../../../gen/gqlSchema'
 
 type SharedRateCertDisplay = {
     packageId?: string

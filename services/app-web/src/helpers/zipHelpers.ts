@@ -1,4 +1,4 @@
-import { DocumentZipPackage } from '../gen/gqlClient'
+import type { DocumentZipPackage } from '../gen/gqlSchema'
 
 /**
  * Get the download URL for a specific document type from an array of zip packages

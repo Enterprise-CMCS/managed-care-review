@@ -6,7 +6,7 @@ import {
     formatForForm,
     formatFormDateForGQL,
 } from '../../../../formHelpers/formatters'
-import {
+import type {
     ActuaryContact,
     HealthPlanPackageStatus,
     Rate,
@@ -14,7 +14,7 @@ import {
     RateFormDataInput,
     RateRevision,
     UpdateContractRateInput,
-} from '../../../../gen/gqlClient'
+} from '../../../../gen/gqlSchema'
 import { S3ClientT } from '../../../../s3'
 import { type FormikRateForm } from './RateDetails'
 
@@ -228,7 +228,7 @@ const convertGQLRateToRateForm = (
         ),
         effectiveDateEnd: formatForForm(rateForm?.amendmentEffectiveDateEnd),
         rateProgramIDs: rateForm?.rateProgramIDs ?? [],
-        rateMedicaidPopulations: rateForm?.rateMedicaidPopulations,
+        rateMedicaidPopulations: rateForm?.rateMedicaidPopulations ?? undefined,
         rateDocuments: formatDocumentsForForm({
             documents: rateForm?.rateDocuments,
             getKey: getKey,

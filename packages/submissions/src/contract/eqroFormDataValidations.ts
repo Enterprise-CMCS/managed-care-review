@@ -1,4 +1,4 @@
-import type { ContractFormData } from '../gen/gqlClient'
+import type { ContractFormData } from '../gen/gqlSchema'
 
 // Used on both the server domain model and the GraphQL response. The review
 // decision depends only on these fields, not on how either represents dates.

@@ -15,7 +15,7 @@ import { testLDService } from '../../testHelpers/launchDarklyHelpers'
 import { OverrideRateDataDocument } from '../../gen/gqlClient'
 import { assertAnErrorCode } from '../../testHelpers'
 import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
-import type { GenericDocument } from '../../gen/gqlServer'
+import type { GenericDocument } from '../../gen/gqlSchema'
 
 describe('overrideRateData resolver', () => {
     const ldService = testLDService({
@@ -284,7 +284,7 @@ describe('overrideRateData resolver', () => {
             rateID,
             description: 'Admin OAuth override initiallySubmittedAt',
             overrides: {
-                initiallySubmittedAt: overrideDate,
+                initiallySubmittedAt: new Date(overrideDate),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })

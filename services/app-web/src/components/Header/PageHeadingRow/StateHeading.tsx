@@ -8,9 +8,10 @@ import {
     RouteTWithUnknown,
     SUBMISSION_PAGE_HEADING_ROUTES,
 } from '@mc-review/constants'
-import { StateUser } from '../../../gen/gqlClient'
+import type { StateUser } from '../../../gen/gqlSchema'
 
-export type ContractSubmissionDisplayType = 'EQRO' | 'Health plan'| 'EB'| undefined
+export type ContractSubmissionDisplayType =
+    'EQRO' | 'Health plan' | 'EB' | undefined
 
 const getSubHeaderTitle = (route?: RouteTWithUnknown): string | undefined => {
     if (route) {

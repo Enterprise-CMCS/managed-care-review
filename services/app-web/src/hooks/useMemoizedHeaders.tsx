@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { StateHeading, NewSubmissionStateHeading } from '../components/Header'
 import type { ContractSubmissionDisplayType } from '../components/Header'
-import { ContractSubmissionType, StateUser } from '../gen/gqlClient'
+import type { ContractSubmissionType, StateUser } from '../gen/gqlSchema'
 import { useCurrentRoute } from './useCurrentRoute'
 import { useAuth } from '../contexts/AuthContext'
 import { ContractSubmissionTypeParams } from '@mc-review/constants'

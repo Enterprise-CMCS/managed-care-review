@@ -1,4 +1,4 @@
-import type { RateFormDataInput } from '../gen/gqlClient'
+import type { RateFormDataInput } from '../gen/gqlSchema'
 import type { UploadedDocument } from '../client/uploadClient'
 
 const toDocumentInput = (document: UploadedDocument) => ({

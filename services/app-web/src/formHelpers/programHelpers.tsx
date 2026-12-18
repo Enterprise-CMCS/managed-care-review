@@ -1,5 +1,5 @@
 import React from 'react'
-import { Program } from '../gen/gqlClient'
+import type { Program } from '../gen/gqlSchema'
 
 const getAvailableContractPrograms = (
     programs: Program[],

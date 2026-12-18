@@ -10,8 +10,8 @@ import { featureFlags } from '@mc-review/common-code'
 import {
     FetchContractRevisionDiffDocument,
     FetchContractWithQuestionsDocument,
-    UpdateInformation,
 } from '../../../gen/gqlClient'
+import type { UpdateInformation } from '../../../gen/gqlSchema'
 import { useQuery } from '@apollo/client/react'
 import {
     ButtonWithLogging,

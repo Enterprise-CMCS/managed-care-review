@@ -12,10 +12,10 @@ import { useNavigate } from 'react-router-dom'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 import styles from '../StateSubmissionForm.module.scss'
 import { recordJSException } from '@mc-review/otel'
-import {
+import type {
     StateContact,
     UpdateContractDraftRevisionInput,
-} from '../../../gen/gqlClient'
+} from '../../../gen/gqlSchema'
 
 import { useFocus } from '../../../hooks'
 import { type ContractFormPageProps } from '../submissionUtils'

@@ -104,4 +104,4 @@ export type {
     UpdateContractRateInput,
     UploadBucketName,
     UploadFileType,
-} from './gen/gqlClient'
+} from './gen/gqlSchema'

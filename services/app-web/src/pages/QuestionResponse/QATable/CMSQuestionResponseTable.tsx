@@ -1,10 +1,10 @@
-import {
+import type {
     ConsolidatedContractStatus,
     ContractQuestionList,
     Division,
     RateQuestionList,
     ConsolidatedRateStatus,
-} from '../../../gen/gqlClient'
+} from '../../../gen/gqlSchema'
 import type { QuestionRounds } from './QuestionResponseRound'
 import { QuestionResponseRound } from './QuestionResponseRound'
 import { NavLinkWithLogging, SectionHeader } from '../../../components'

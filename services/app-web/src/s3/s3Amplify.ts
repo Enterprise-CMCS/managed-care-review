@@ -1,10 +1,8 @@
 import { parseKey, parseErrorToError } from '@mc-review/helpers'
 import { Storage } from 'aws-amplify'
 import type { ApolloClient } from '@apollo/client'
-import {
-    GenerateUploadUrlDocument,
-    type UploadFileType,
-} from '../gen/gqlClient'
+import { GenerateUploadUrlDocument } from '../gen/gqlClient'
+import type { UploadFileType } from '../gen/gqlSchema'
 import type { S3ClientT } from './s3Client'
 import type { S3Error } from './s3Error'
 import {

@@ -1,5 +1,5 @@
 import React from 'react'
-import { OauthClient } from '../../../gen/gqlClient'
+import type { OauthClient } from '../../../gen/gqlSchema'
 import { AccessibleAlertBanner } from '../AccessibleAlertBanner/AccessibleAlertBanner'
 import { ExpandableText } from '../../ExpandableText'
 

@@ -23,7 +23,7 @@ import {
     FileItemT,
 } from '../../../components/FileUpload'
 import { useErrorSummary } from '../../../hooks/useErrorSummary'
-import { Division } from '../../../gen/gqlClient'
+import type { Division } from '../../../gen/gqlSchema'
 import { QAUploadFormSummary } from '../QAUploadFormSummary'
 
 type UploadResponseFormProps = {

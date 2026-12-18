@@ -3,13 +3,9 @@ import {
     FetchOauthClientsDocument,
     FetchOauthClientsQuery,
     CreateOauthClientDocument,
-    CreateOauthClientInput,
     CreateOauthClientMutation,
-    OAuthUser,
-    OauthClient,
-    FetchOauthClientsPayload,
-    CreateOauthClientPayload,
 } from '../gen/gqlClient'
+import type { CreateOauthClientInput, OAuthUser } from '../gen/gqlSchema'
 import { oauthUserResponse } from './userResponseFixtures'
 import { GraphQLError } from 'graphql'
 import { v4 as uuidv4 } from 'uuid'
@@ -24,14 +20,10 @@ const fetchOauthClientsMockSuccess =
             result: {
                 data: {
                     fetchOauthClients: {
-                        ...({
-                            __typename: 'FetchOauthClientsPayload',
-                        } satisfies Pick<
-                            FetchOauthClientsPayload,
-                            '__typename'
-                        >),
+                        __typename: 'FetchOauthClientsPayload',
                         oauthClients: [
                             {
+                                __typename: 'OauthClient',
                                 id: 'id-123',
                                 clientId: 'oauth-client-123',
                                 clientSecret: 'client-key-123', //pragma: allowlist secret
@@ -49,9 +41,6 @@ const fetchOauthClientsMockSuccess =
                                 },
                                 createdAt: '2025-06-25T22:56:09.407Z',
                                 updatedAt: '2025-06-25T22:56:09.407Z',
-                                ...({
-                                    __typename: 'OauthClient',
-                                } satisfies Pick<OauthClient, '__typename'>),
                             },
                         ],
                     },
@@ -97,14 +86,9 @@ const createOauthClientMockSuccess = ({
         result: {
             data: {
                 createOauthClient: {
-                    ...({
-                        __typename: 'CreateOauthClientPayload',
-                    } satisfies Pick<CreateOauthClientPayload, '__typename'>),
+                    __typename: 'CreateOauthClientPayload',
                     oauthClient: {
-                        ...({ __typename: 'OauthClient' } satisfies Pick<
-                            OauthClient,
-                            '__typename'
-                        >),
+                        __typename: 'OauthClient',
                         id: uuidv4(),
                         clientId: `oauth-client-${uuidv4()}`,
                         clientSecret: `shhhhsecret`, //pragma: allowlist secret

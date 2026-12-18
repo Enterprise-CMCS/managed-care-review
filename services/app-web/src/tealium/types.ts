@@ -1,4 +1,4 @@
-import { User } from '../gen/gqlClient'
+import type { User } from '../gen/gqlSchema'
 
 type TealiumEvent =
     | 'search'
@@ -29,12 +29,7 @@ type TealiumEvent =
 type TealiumEnv = 'prod' | 'qa' | 'dev'
 
 type ButtonEventStyle =
-    | 'default'
-    | 'primary'
-    | 'success'
-    | 'secondary'
-    | 'outline'
-    | 'unstyled'
+    'default' | 'primary' | 'success' | 'secondary' | 'outline' | 'unstyled'
 
 type ButtonEventType = 'submit' | 'link' | 'reset' | 'button'
 
@@ -97,11 +92,7 @@ type TealiumLinkEventObject = {
     text: string
     link_url: string
     link_type?:
-        | 'link_other'
-        | 'link_external'
-        | 'interaction'
-        | 'download'
-        | 'exit'
+        'link_other' | 'link_external' | 'interaction' | 'download' | 'exit'
     contact_method?: 'phone' | 'email' // only relevant for contact click
     parent_component_heading?: string
     parent_component_type?: LinkEventParentComponentType | string
@@ -177,8 +168,7 @@ type TealiumFormSubmitEventObject = {
 }
 
 type TealiumFilterEventObject =
-    | TealiumFilterAppliedType
-    | TealiumFilterRemovedType
+    TealiumFilterAppliedType | TealiumFilterRemovedType
 
 type TealiumInteractionEventDataObject = {
     tealium_event: TealiumEvent // event is required for user tracking links

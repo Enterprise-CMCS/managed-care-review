@@ -1,4 +1,4 @@
-import type { ConsolidatedContractStatus, User } from '../../../gen/gqlClient'
+import type { ConsolidatedContractStatus, User } from '../../../gen/gqlSchema'
 import styles from './QATable.module.scss'
 import { NavLinkWithLogging } from '../../../components'
 import classNames from 'classnames'

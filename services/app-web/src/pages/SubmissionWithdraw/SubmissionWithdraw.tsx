@@ -13,11 +13,11 @@ import {
 } from '@mc-review/constants'
 import { generatePath, useNavigate } from 'react-router-dom'
 import {
-    RateStripped,
     FetchContractDocument,
     IndexRatesStrippedWithRelatedContractsDocument,
     WithdrawContractDocument,
 } from '../../gen/gqlClient'
+import type { RateStripped } from '../../gen/gqlSchema'
 import { useMutation, useQuery } from '@apollo/client/react'
 import { Formik, FormikErrors } from 'formik'
 import { ButtonGroup, Form } from '@trussworks/react-uswds'

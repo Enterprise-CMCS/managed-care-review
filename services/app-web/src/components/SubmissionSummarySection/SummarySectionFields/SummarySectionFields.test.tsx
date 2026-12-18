@@ -3,30 +3,13 @@ import {
     EQROModifiedProvisionSummary,
     NewEQROContractorSummary,
 } from './SummarySectionFields'
-import { ContractFormData } from '../../../gen/gqlClient'
-import { screen, waitFor, within } from '@testing-library/react'
-import { fetchCurrentUserMock, mockContractFormData } from '@mc-review/mocks'
 
-const mockEQROFormData = (
-    overrides?: Partial<ContractFormData>
-): ContractFormData => {
-    return mockContractFormData({
-        populationCovered: 'MEDICAID_AND_CHIP',
-        contractType: 'BASE',
-        submissionType: 'CONTRACT_ONLY',
-        managedCareEntities: ['MCO'],
-        eqroNewContractor: true,
-        eqroProvisionMcoNewOptionalActivity: true,
-        eqroProvisionNewMcoEqrRelatedActivities: false,
-        eqroProvisionChipEqrRelatedActivities: null,
-        eqroProvisionMcoEqrOrRelatedActivities: null,
-        ...overrides,
-    })
-}
+import { screen, waitFor, within } from '@testing-library/react'
+import { fetchCurrentUserMock, mockEQRODraftFormData } from '@mc-review/mocks'
 
 describe('EQROModifiedProvisionSummary', () => {
     it('renders section correctly', async () => {
-        const mockTestData: ContractFormData = mockEQROFormData({
+        const mockTestData = mockEQRODraftFormData({
             contractType: 'AMENDMENT',
             populationCovered: 'MEDICAID_AND_CHIP',
             eqroProvisionMcoNewOptionalActivity: true,
@@ -86,7 +69,7 @@ describe('EQROModifiedProvisionSummary', () => {
         ).toBeInTheDocument()
     })
     it('does not render EQRO provisions questions', async () => {
-        const mockTestData: ContractFormData = mockEQROFormData({
+        const mockTestData = mockEQRODraftFormData({
             populationCovered: 'MEDICAID',
             managedCareEntities: ['PIHP'],
         })
@@ -116,7 +99,7 @@ describe('EQROModifiedProvisionSummary', () => {
         })
     })
     it('renders missing information inline errors', async () => {
-        const mockTestData: ContractFormData = mockEQROFormData({
+        const mockTestData = mockEQRODraftFormData({
             populationCovered: 'MEDICAID_AND_CHIP',
             managedCareEntities: ['MCO'],
             eqroNewContractor: null,
@@ -147,7 +130,7 @@ describe('EQROModifiedProvisionSummary', () => {
 
 describe('NewEQROContractorSummary', () => {
     it('renders section correctly', async () => {
-        const mockTestData = mockEQROFormData()
+        const mockTestData = mockEQRODraftFormData()
         renderWithProviders(
             <NewEQROContractorSummary contractFormData={mockTestData} />,
             {
@@ -176,7 +159,7 @@ describe('NewEQROContractorSummary', () => {
     })
     it('does not render field correctly', async () => {
         // Ony Base contract action type and MCO managed care entities will show this question.
-        const mockTestData = mockEQROFormData({
+        const mockTestData = mockEQRODraftFormData({
             contractType: 'AMENDMENT',
         })
 

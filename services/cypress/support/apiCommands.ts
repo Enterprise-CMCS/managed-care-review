@@ -1,25 +1,27 @@
 import {
     IndexUsersDocument,
     IndexUsersQuery,
-    UserEdge,
-    User,
     UpdateDivisionAssignmentDocument,
     FetchCurrentUserDocument,
     UpdateDraftContractRatesDocument,
-    UpdateDraftContractRatesInput,
-    Contract,
     SubmitContractDocument,
     CreateContractDocument,
     UpdateContractDraftRevisionDocument,
+    CreateOauthClientDocument,
+    GenerateUploadUrlDocument,
+} from '../gen/gqlClient'
+import type {
+    UserEdge,
+    User,
+    UpdateDraftContractRatesInput,
+    Contract,
     UpdateContractDraftRevisionInput,
     CmsUsersUnion,
     Division,
     OauthClient,
-    CreateOauthClientDocument,
-    GenerateUploadUrlDocument,
     UploadBucketName,
     UploadFileType,
-} from '../gen/gqlClient'
+} from '../gen/gqlSchema'
 import {
     apolloClientWrapper,
     adminUser,

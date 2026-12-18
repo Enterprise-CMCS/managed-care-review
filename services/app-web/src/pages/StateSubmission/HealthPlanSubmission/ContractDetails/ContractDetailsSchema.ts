@@ -13,7 +13,7 @@ import {
     isCHIPProvision,
 } from '@mc-review/submissions'
 import { type FeatureFlagSettings } from '@mc-review/common-code'
-import { UnlockedContract } from '../../../../gen/gqlClient'
+import type { UnlockedContract } from '../../../../gen/gqlSchema'
 import { validateFileItemsList } from '../../../../formHelpers'
 
 Yup.addMethod(Yup.date, 'validateDateFormat', validateDateFormat)

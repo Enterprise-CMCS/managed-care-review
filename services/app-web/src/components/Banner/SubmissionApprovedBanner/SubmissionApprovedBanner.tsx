@@ -2,7 +2,7 @@ import React from 'react'
 import styles from '../Banner.module.scss'
 import { getUpdatedByDisplayName } from '@mc-review/helpers'
 import { formatBannerDate, formatCalendarDate } from '@mc-review/dates'
-import { UpdatedBy } from '../../../gen/gqlClient'
+import type { UpdatedBy } from '../../../gen/gqlSchema'
 import { ExpandableText } from '../../ExpandableText'
 import { AccessibleAlertBanner } from '../AccessibleAlertBanner/AccessibleAlertBanner'
 

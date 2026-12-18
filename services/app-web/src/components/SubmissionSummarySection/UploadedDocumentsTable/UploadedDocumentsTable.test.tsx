@@ -6,7 +6,7 @@ import {
     mockValidCMSUser,
     mockValidStateUser,
 } from '@mc-review/mocks'
-import type { GenericDocument } from '../../../gen/gqlClient'
+import type { GenericDocument } from '../../../gen/gqlSchema'
 
 describe('UploadedDocumentsTable', () => {
     afterEach(() => {

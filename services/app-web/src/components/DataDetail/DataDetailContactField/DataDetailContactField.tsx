@@ -1,7 +1,7 @@
 import React from 'react'
 import { getActuaryFirm } from '@mc-review/submissions'
 import { DataDetailMissingField } from '../DataDetailMissingField'
-import { ActuaryContact, StateContact } from '../../../gen/gqlClient'
+import type { ActuaryContact, StateContact } from '../../../gen/gqlSchema'
 import { LinkWithLogging } from '../../TealiumLogging'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { featureFlags } from '@mc-review/common-code'

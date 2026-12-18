@@ -21,7 +21,7 @@ import {
     addNewRateToTestContract,
 } from '../../testHelpers/gqlRateHelpers'
 import { must } from '../../testHelpers'
-import type { RateFormDataInput } from '../../gen/gqlClient'
+import type { RateFormDataInput } from '../../gen/gqlSchema'
 import {
     UndoWithdrawnRateDocument,
     UpdateDraftContractRatesDocument,

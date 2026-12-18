@@ -1,25 +1,26 @@
 import type {
     CmsUserFragmentFragment,
-    CmsUsersUnion,
+    CmsApproverUserFragmentFragment,
     FetchCurrentUserQuery,
     OauthUserFragmentFragment,
+    StateUserFragmentFragment,
+} from '../gen/gqlClient'
+import type {
+    CmsUsersUnion,
     OAuthUser,
     StateUser,
-    StateUserFragmentFragment,
     User,
-} from '../gen/gqlClient'
+} from '../gen/gqlSchema'
 import { mockMNState, stateResponse } from './stateMock'
 
-function cmsUserResponse(user: CmsUsersUnion) {
-    const fields = {
+function cmsUserResponse(user: CmsUsersUnion): CmsUserFragmentFragment | CmsApproverUserFragmentFragment {
+    return {
         ...user,
+        __typename: user.__typename ??
+            (user.role === 'CMS_APPROVER_USER' ? 'CMSApproverUser' : 'CMSUser'),
         divisionAssignment: user.divisionAssignment ?? null,
         stateAssignments: user.stateAssignments.map(stateResponse),
-    } satisfies Omit<CmsUserFragmentFragment, '__typename'>
-    const typename =
-        user.__typename ??
-        (user.role === 'CMS_APPROVER_USER' ? 'CMSApproverUser' : 'CMSUser')
-    return { ...fields, __typename: typename }
+    }
 }
 
 function stateUserResponse(user: StateUser) {
@@ -27,7 +28,7 @@ function stateUserResponse(user: StateUser) {
         ...user,
         __typename: 'StateUser',
         state: stateResponse(user.state),
-    } satisfies StateUserFragmentFragment & Pick<StateUser, '__typename'>
+    } satisfies StateUserFragmentFragment
 }
 
 function oauthUserResponse(user: OAuthUser): OauthUserFragmentFragment {

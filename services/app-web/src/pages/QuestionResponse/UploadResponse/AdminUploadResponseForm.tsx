@@ -10,11 +10,8 @@ import {
 import { Formik, FormikErrors } from 'formik'
 import * as Yup from 'yup'
 import { ContractSubmissionTypeRecord } from '@mc-review/constants'
-import {
-    StateUser,
-    User,
-    FetchContractWithQuestionsQuery,
-} from '../../../gen/gqlClient'
+import { FetchContractWithQuestionsQuery } from '../../../gen/gqlClient'
+import type { StateUser, User } from '../../../gen/gqlSchema'
 import { formatUserInputDate } from '@mc-review/dates'
 import styles from '../QuestionResponse.module.scss'
 import selectStyles from '../../../components/Select/Select.module.scss'
