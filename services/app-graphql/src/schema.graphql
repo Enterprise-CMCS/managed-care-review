@@ -162,8 +162,9 @@ type Query {
     ): FetchSubmissionHistoryPayload!
 
     """
-    fetchDocument returns a single document
-    given a documentID
+    fetchDocument returns a single document by ID. Contract and rate revision
+    documents (including overrides) must belong to a submitted revision.
+    Soft-deleted Q&A attachments are not available.
     Optional parameters include:
     - expiresIn: represents in seconds the expiration date for the downloadURL
     Must be between 1-604,800 seconds. If not suppliede it defaults to expiring in 3600 seconds (1 hour)
@@ -181,7 +182,7 @@ type Query {
 
     Errors:
     - BadInputError: An expiredIn value that exceeds the limit of 604,800 seconds (1 week)
-    - NotFoundError: document for documentID not found in database
+    - NotFoundError: document for documentID does not exist or is not available
     - ForbiddenError: OAuth client must have read permissions granted
     """
     fetchDocument(input: FetchDocumentInput!): FetchDocumentPayload!
@@ -1263,7 +1264,7 @@ enum Division {
 
 input UpdateDivisionAssignmentInput {
     cmsUserID: ID!
-    "divisionAssignment is one of the CMS divisions to which a user is assigned: 'DMCO', 'DMCP', or 'OACT'"
+    "The CMS division to assign. Pass null to clear the division assignment."
     divisionAssignment: Division
 }
 

@@ -34,6 +34,7 @@ import {
     StateUserType,
 } from '../utils/apollo-test-utils'
 import { CMSUserLoginNames } from './loginCommands'
+import type { AssignDivisionToCMSUserOptions } from './userSettingCommands'
 import { FormButtonKey } from './navigateCommands'
 import {
     ApiCreateOAuthClientResponseType,
@@ -117,13 +118,9 @@ declare global {
             ): Chainable<FeatureFlagSettings>
 
             // User settings commands
-            assignDivisionToCMSUser({
-                cmsUser,
-                division,
-            }: {
-                cmsUser: CMSUserLoginNames
-                division: Division
-            }): void
+            assignDivisionToCMSUser(
+                options: AssignDivisionToCMSUserOptions
+            ): void
 
             // Direct API commands
             apiCreateAndSubmitContractOnlySubmission(

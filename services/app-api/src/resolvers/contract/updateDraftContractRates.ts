@@ -209,16 +209,32 @@ function updateDraftContractRates(
 
                 const parsedUpdates = parsedRatesResult.data
 
-                const statePrograms = getStatePrograms(
-                    contract.stateCode,
-                    store,
-                    context,
-                    {
-                        operation: 'updateDraftContractRates',
-                        errorMsg: (m) =>
-                            `Couldn't find programs for state ${contract.stateCode}. Message: ${m}`,
+                // AUTHORIZATION
+                // Only callable by a state user from this state
+                if (isStateUser(user)) {
+                    const stateFromCurrentUser = user.stateCode
+                    if (contract.stateCode !== stateFromCurrentUser) {
+                        const errMessage =
+                            'user not authorized to update a draft from a different state'
+                        logResolverError(
+                            'updateDraftContractRates',
+                            errMessage,
+                            context
+                        )
+                        throw createForbiddenError(errMessage)
                     }
-                )
+                    // this is a valid state user
+                } else {
+                    // any other user type is invalid
+                    const errMessage = 'user not authorized to update a draft'
+                    logResolverError(
+                        'updateDraftContractRates',
+                        errMessage,
+                        context
+                    )
+                    throw createForbiddenError(errMessage)
+                }
+                // state user is authorized
 
                 const editableStatuses = ['DRAFT', 'UNLOCKED']
 
@@ -251,9 +267,34 @@ function updateDraftContractRates(
                     throw createUserInputError(errMessage)
                 }
 
-                // The Request is Valid!
-                // Deal with new rates, matching to old rates
-                const draftRates = contract.draftRates || []
+                const statePrograms = getStatePrograms(
+                    contract.stateCode,
+                    store,
+                    context,
+                    {
+                        operation: 'updateDraftContractRates',
+                        errorMsg: (m) =>
+                            `Couldn't find programs for state ${contract.stateCode}. Message: ${m}`,
+                    }
+                )
+
+                const requireSameStateRate = (rate: { stateCode: string }) => {
+                    if (rate.stateCode !== contract.stateCode) {
+                        const errMessage =
+                            'user not authorized to include a rate from a different state'
+                        logResolverError(
+                            'updateDraftContractRates',
+                            errMessage,
+                            context
+                        )
+                        throw createForbiddenError(errMessage)
+                    }
+                }
+
+                // Existing links are not evidence of state ownership.
+                const draftRatesByID = new Map(
+                    contract.draftRates?.map((rate) => [rate.id, rate])
+                )
 
                 const rateUpdates: UpdateDraftContractRatesArgsType['rateUpdates'] =
                     {
@@ -266,7 +307,7 @@ function updateDraftContractRates(
 
                 // walk through the new rate list one by one
                 // any rates that aren't in this list are unlinked (or deleted?)
-                const knownRateIDs = draftRates.map((r) => r.id)
+                const knownRateIDs = [...draftRatesByID.keys()]
                 let thisPosition = 1
                 for (const rateUpdate of parsedUpdates) {
                     if (rateUpdate.type === 'CREATE') {
@@ -291,7 +332,10 @@ function updateDraftContractRates(
                         const knownRateIDX = knownRateIDs.indexOf(
                             rateUpdate.rateID
                         )
-                        if (knownRateIDX === -1) {
+                        const rateToUpdate = draftRatesByID.get(
+                            rateUpdate.rateID
+                        )
+                        if (!rateToUpdate || knownRateIDX === -1) {
                             const errmsg =
                                 'Attempted to update a rate not associated with this contract: ' +
                                 rateUpdate.rateID
@@ -304,22 +348,9 @@ function updateDraftContractRates(
                         }
                         knownRateIDs.splice(knownRateIDX, 1)
 
-                        // rate must be an editable child
-                        const rateToUpdate = draftRates.find(
-                            (r) => r.id === rateUpdate.rateID
-                        )
-                        if (!rateToUpdate) {
-                            const errmsg =
-                                'Programming Error: this rate should exist, we had its ID: ' +
-                                rateUpdate.rateID
-                            logResolverError(
-                                'updateDraftContractRates',
-                                errmsg,
-                                context
-                            )
-                            throw createUserInputError(errmsg)
-                        }
+                        requireSameStateRate(rateToUpdate)
 
+                        // rate must be an editable child
                         if (
                             !editableStatuses.includes(
                                 rateToUpdate.consolidatedStatus
@@ -370,15 +401,16 @@ function updateDraftContractRates(
                         const knownRateIDX = knownRateIDs.indexOf(
                             rateUpdate.rateID
                         )
+                        const existingRate = draftRatesByID.get(
+                            rateUpdate.rateID
+                        )
+                        if (existingRate) {
+                            requireSameStateRate(existingRate)
+                        }
                         if (knownRateIDX !== -1) {
                             knownRateIDs.splice(knownRateIDX, 1)
-                            // we still pass all links down to the db, position might have changed?
-                            rateUpdates.link.push({
-                                rateID: rateUpdate.rateID,
-                                ratePosition: thisPosition,
-                            })
                         } else {
-                            // linked rates must exist and not be DRAFT
+                            // New links must be authorized before checking eligibility.
                             const rateToLink = await store.findRateWithHistory(
                                 rateUpdate.rateID
                             )
@@ -403,6 +435,8 @@ function updateDraftContractRates(
                                 })
                             }
 
+                            requireSameStateRate(rateToLink)
+
                             if (
                                 ['DRAFT', 'WITHDRAWN'].includes(
                                     rateToLink.consolidatedStatus
@@ -416,13 +450,12 @@ function updateDraftContractRates(
                                 )
                                 throw createUserInputError(errmsg)
                             }
-
-                            // this is a new link, actually link them.
-                            rateUpdates.link.push({
-                                rateID: rateUpdate.rateID,
-                                ratePosition: thisPosition,
-                            })
                         }
+                        // Include existing links as well, since their positions can change.
+                        rateUpdates.link.push({
+                            rateID: rateUpdate.rateID,
+                            ratePosition: thisPosition,
+                        })
                     }
 
                     thisPosition++
@@ -430,9 +463,7 @@ function updateDraftContractRates(
 
                 // we've gone through the existing rates, anything we didn't see we should remove
                 for (const removedRateID of knownRateIDs) {
-                    const removedRate = draftRates.find(
-                        (r) => r.id === removedRateID
-                    )
+                    const removedRate = draftRatesByID.get(removedRateID)
 
                     if (!removedRate) {
                         const errMsg = `Rates to be removed not found in associated rates to contract. RateID: ${removedRateID}`
@@ -449,11 +480,14 @@ function updateDraftContractRates(
                         })
                     }
 
-                    // if removedRate is a draft, mark for deletion
-                    if (removedRate.status === 'DRAFT') {
+                    // A preexisting cross-state join can be detached, never used
+                    // to delete the other state's rate.
+                    if (
+                        removedRate.stateCode === contract.stateCode &&
+                        removedRate.status === 'DRAFT'
+                    ) {
                         rateUpdates.delete.push({ rateID: removedRateID })
                     } else {
-                        // unlink all other omitted rates
                         rateUpdates.unlink.push({ rateID: removedRateID })
                     }
                 }

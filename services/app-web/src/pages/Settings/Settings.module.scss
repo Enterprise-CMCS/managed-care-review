@@ -12,6 +12,11 @@
     padding: 2rem 0;
 }
 
+.divisionColumn {
+    min-width: 9rem;
+    white-space: nowrap;
+}
+
 .outletContainer {
     @include custom.default-page-container;
 }

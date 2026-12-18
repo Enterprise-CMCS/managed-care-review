@@ -15,6 +15,7 @@ import type {
 } from '../../domain-models/contractAndRates'
 import { v4 as uuidv4 } from 'uuid'
 import { insertDraftRate } from './insertRate'
+import * as contractReader from './findContractWithHistory'
 import { updateDraftContractRates } from './updateDraftContractRates'
 import { getDraftContractRateRevisions } from '../../domain-models'
 import type { UpdateDraftContractFormDataType } from '../../domain-models/contractAndRates/formDataTypes'
@@ -870,6 +871,74 @@ describe('updateDraftContractWithRates postgres', () => {
                 }),
             ])
         )
+    })
+
+    it('rolls back draft rate changes when the readback has an unexpected state', async () => {
+        const client = await sharedTestPrismaClient()
+        const contract = must(
+            await insertDraftContract(
+                client,
+                mockInsertContractArgs({ stateCode: 'MN' })
+            )
+        )
+        const originalFormData = mockInsertRateArgs({
+            stateCode: 'MN',
+            rateCertificationName: 'Original rate',
+        })
+        const rate = must(
+            await insertDraftRate(client, contract.id, originalFormData)
+        )
+
+        // Keep all writes same-state and inject the mismatch only in the readback.
+        const { findContractWithHistory } = contractReader
+        const readback = vi
+            .spyOn(contractReader, 'findContractWithHistory')
+            .mockImplementationOnce(async (tx, id) => {
+                const updated = must(await findContractWithHistory(tx, id))
+                return {
+                    ...updated,
+                    draftRates: updated.draftRates?.map((draftRate) => ({
+                        ...draftRate,
+                        stateCode: 'MA' as const,
+                    })),
+                }
+            })
+
+        const result = await updateDraftContractRates(client, {
+            contractID: contract.id,
+            rateUpdates: {
+                create: [{ formData: originalFormData, ratePosition: 1 }],
+                update: [
+                    {
+                        rateID: rate.id,
+                        formData: {
+                            ...originalFormData,
+                            rateCertificationName: 'Updated rate',
+                        },
+                        ratePosition: 2,
+                    },
+                ],
+                link: [],
+                unlink: [],
+                delete: [],
+            },
+        })
+        readback.mockRestore()
+
+        expect(result).toBeInstanceOf(Error)
+        expect(result).toHaveProperty(
+            'message',
+            'Draft contract contains a rate from a different state'
+        )
+        const saved = must(await findContractWithHistory(client, contract.id))
+        expect(saved.draftRates).toMatchObject([
+            {
+                id: rate.id,
+                draftRevision: {
+                    formData: { rateCertificationName: 'Original rate' },
+                },
+            },
+        ])
     })
 
     it('connects existing rates to contract', async () => {

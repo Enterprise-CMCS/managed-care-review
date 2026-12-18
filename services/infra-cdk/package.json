@@ -21,12 +21,12 @@
         "esbuild": "^0.28.2",
         "fs-extra": "^11.4.1",
         "lint-staged": "^17.7.0",
-        "prettier": "^3.10.2",
-        "tsx": "^4.23.15",
+        "prettier": "^3.10.3",
+        "tsx": "^4.23.16",
         "typescript": "7.0.2"
     },
     "dependencies": {
-        "@aws-sdk/client-secrets-manager": "^3.1189.0",
+        "@aws-sdk/client-secrets-manager": "^3.1190.0",
         "@aws-solutions-constructs/aws-apigateway-lambda": "2.107.1",
         "@aws-solutions-constructs/aws-cloudfront-s3": "2.107.1",
         "@aws-solutions-constructs/aws-cognito-apigateway-lambda": "2.107.1",
