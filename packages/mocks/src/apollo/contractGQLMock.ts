@@ -1,4 +1,9 @@
 import {
+    contractResponse,
+    strippedContractResponse,
+    unlockedContractResponse,
+} from './packageResponseFixtures'
+import {
     FetchContractQuery,
     Contract,
     UnlockedContract,
@@ -29,8 +34,6 @@ import {
     mockContractPackageUnlockedWithUnlockedType,
     mockUpdateContractDraftRevisionInput,
     mockContractStripped,
-    mockEQROContractStripped,
-    mockUnlockedContractStripped,
 } from './contractPackageDataMock'
 import {
     GRAPHQL_ERROR_CAUSE_MESSAGES,
@@ -44,23 +47,7 @@ const fetchContractMockSuccess = ({
 }: {
     contract?: Contract | UnlockedContract
 }): MockLink.MockedResponse<FetchContractQuery> => {
-    let newContract: Contract | undefined
-    // contract can be an unlockedContract type
-    // however this API returns a contract type
-    // check which type contract is and if it's UnlockedContract type
-    // to pass the correct mocked type from the API
-    if (contract && contract.__typename === 'UnlockedContract') {
-        newContract = {
-            ...contract,
-            __typename: 'Contract',
-        }
-    } else if (contract && contract.__typename === 'Contract') {
-        newContract = contract
-    } else {
-        newContract = undefined
-    }
-
-    const contractData = newContract ? newContract : mockContractPackageDraft()
+    const contractData = contract ?? mockContractPackageDraft()
 
     return {
         request: {
@@ -70,9 +57,7 @@ const fetchContractMockSuccess = ({
         result: {
             data: {
                 fetchContract: {
-                    contract: {
-                        ...contractData,
-                    },
+                    contract: contractResponse(contractData),
                 },
             },
         },
@@ -118,25 +103,7 @@ const fetchContractWithQuestionsMockSuccess = ({
 }: {
     contract?: Contract | UnlockedContract
 }): MockLink.MockedResponse<FetchContractWithQuestionsQuery> => {
-    let newContract: Contract | undefined
-    // contract can be an unlockedContract type
-    // however this API returns a contract type
-    // check which type contract is and if it's UnlockedContract type
-    // to pass the correct mocked type from the API
-    if (contract && contract.__typename === 'UnlockedContract') {
-        newContract = {
-            ...contract,
-            __typename: 'Contract',
-        }
-    } else if (contract && contract.__typename === 'Contract') {
-        newContract = contract
-    } else {
-        newContract = undefined
-    }
-
-    const contractData = newContract
-        ? newContract
-        : mockContractPackageSubmittedWithQuestions()
+    const contractData = contract ?? mockContractPackageSubmittedWithQuestions()
     return {
         request: {
             query: FetchContractWithQuestionsDocument,
@@ -145,9 +112,7 @@ const fetchContractWithQuestionsMockSuccess = ({
         result: {
             data: {
                 fetchContract: {
-                    contract: {
-                        ...contractData,
-                    },
+                    contract: contractResponse(contractData),
                 },
             },
         },
@@ -244,9 +209,7 @@ const createContractMockSuccess = ({
         result: {
             data: {
                 createContract: {
-                    contract: {
-                        ...contractData,
-                    },
+                    contract: contractResponse(contractData),
                 },
             },
         },
@@ -304,9 +267,7 @@ const updateDraftContractRatesMockSuccess = ({
         result: {
             data: {
                 updateDraftContractRates: {
-                    contract: {
-                        ...contractData,
-                    },
+                    contract: contractResponse(contractData),
                 },
             },
         },
@@ -334,9 +295,7 @@ const updateContractDraftRevisionMockSuccess = ({
         result: {
             data: {
                 updateContractDraftRevision: {
-                    contract: {
-                        ...contractData,
-                    },
+                    contract: contractResponse(contractData),
                 },
             },
         },
@@ -351,7 +310,9 @@ const updateContractDraftRevisionMockFail = ({
         code: GraphQLErrorCodeTypes
         cause: GraphQLErrorCauseTypes
     }
-}): MockLink.MockedResponse<UpdateContractDraftRevisionMutation | GraphQLError> => {
+}): MockLink.MockedResponse<
+    UpdateContractDraftRevisionMutation | GraphQLError
+> => {
     const contractData = mockContractPackageDraft(contract)
     const contractInput = {
         contractID: contractData.id,
@@ -396,7 +357,11 @@ const submitContractMockSuccess = ({
             query: SubmitContractDocument,
             variables: { input: { contractID: id, submittedReason } },
         },
-        result: { data: { submitContract: { contract: { ...contractData } } } },
+        result: {
+            data: {
+                submitContract: { contract: contractResponse(contractData) },
+            },
+        },
     }
 }
 
@@ -446,7 +411,7 @@ const indexContractsMockSuccess = (
 ): MockLink.MockedResponse<IndexContractsForDashboardQuery> => {
     const submissionEdges = submissions.map((sub) => {
         return {
-            node: sub,
+            node: contractResponse(sub),
         }
     })
     return {
@@ -470,7 +435,7 @@ const indexContractsStrippedMockSuccess = (
     ]
 ): MockLink.MockedResponse<IndexContractsStrippedQuery> => {
     const edges = contracts.map((contract) => ({
-        node: contract,
+        node: strippedContractResponse(contract),
     }))
     return {
         request: {
@@ -488,36 +453,28 @@ const indexContractsStrippedMockSuccess = (
 }
 
 type unlockContractMockSuccessProps = {
-    contract?: Contract
+    contract?: Contract | UnlockedContract
     id: string
     reason: string
 }
 
-const transformUnlockedContractToContract = (
-    contract: UnlockedContract
-): Contract => {
-    return {
-        ...contract,
-        __typename: 'Contract',
-    }
-}
 const unlockContractMockSuccess = ({
-    contract = transformUnlockedContractToContract(
-        mockContractPackageUnlockedWithUnlockedType()
-    ),
+    contract = mockContractPackageUnlockedWithUnlockedType(),
     id,
     reason,
 }: unlockContractMockSuccessProps): MockLink.MockedResponse<UnlockContractMutation> => {
-    // HACK, for some reason tests started failing with getting the types just right
-    // As we get those types everywhere we can revisit this.
-    const unlockedContract = contract as UnlockedContract
-
     return {
         request: {
             query: UnlockContractDocument,
             variables: { input: { contractID: id, unlockedReason: reason } },
         },
-        result: { data: { unlockContract: { contract: unlockedContract } } },
+        result: {
+            data: {
+                unlockContract: {
+                    contract: unlockedContractResponse(contract),
+                },
+            },
+        },
     }
 }
 

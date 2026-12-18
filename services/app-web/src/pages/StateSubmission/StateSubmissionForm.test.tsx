@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import {
     generatePath,
     Location,
@@ -478,77 +478,49 @@ describe('StateSubmissionForm', () => {
     })
 
     describe('errors', () => {
-        it('shows a generic error fetching submission fails at submission type', async () => {
-            const mockSubmission = mockContractPackageDraft()
-            renderWithProviders(
-                <Routes>
-                    <Route element={<SubmissionSideNav />}>
-                        <Route
-                            path={RoutesRecord.SUBMISSIONS_EDIT_TOP_LEVEL}
-                            element={<StateSubmissionForm />}
-                        />
-                    </Route>
-                </Routes>,
-                {
-                    apolloProvider: {
-                        mocks: [
-                            fetchCurrentUserMock({ statusCode: 200 }),
-                            fetchContractWithQuestionsMockSuccess({
-                                contract: {
-                                    ...mockSubmission,
-                                    id: '15',
-                                },
-                            }),
-                            fetchContractMockFail({
-                                id: '15',
-                            }),
-                        ],
-                    },
-                    routerProvider: {
-                        route: `/submissions/${ContractSubmissionTypeRecord[mockSubmission.contractSubmissionType]}/15/edit/type`,
-                    },
-                }
-            )
+        it.each([
+            ['submission type', 'type'],
+            ['contract details', 'contract-details'],
+        ])(
+            'shows a generic error when fetching the %s form fails',
+            async (_page, segment) => {
+                const contract = mockContractPackageDraft({ id: '15' })
+                renderWithProviders(
+                    <Routes>
+                        <Route element={<SubmissionSideNav />}>
+                            <Route
+                                path={RoutesRecord.SUBMISSIONS_EDIT_TOP_LEVEL}
+                                element={<StateSubmissionForm />}
+                            />
+                        </Route>
+                    </Routes>,
+                    {
+                        apolloProvider: {
+                            // Match the app's policy so the form fetches even after
+                            // the sidebar has cached a successful response.
+                            defaultOptions: {
+                                watchQuery: { fetchPolicy: 'network-only' },
+                            },
+                            mocks: [
+                                fetchCurrentUserMock({ statusCode: 200 }),
+                                fetchContractWithQuestionsMockSuccess({
+                                    contract,
+                                }),
+                                fetchContractMockFail({ id: contract.id }),
+                            ],
+                        },
+                        routerProvider: {
+                            route: `/submissions/${ContractSubmissionTypeRecord[contract.contractSubmissionType]}/${contract.id}/edit/${segment}`,
+                        },
+                    }
+                )
 
-            const loading = await screen.findByText('System error')
-            expect(loading).toBeInTheDocument()
-        })
-
-        it('shows a generic error fetching submission fails at contract details', async () => {
-            const mockSubmission = mockContractPackageDraft()
-            renderWithProviders(
-                <Routes>
-                    <Route element={<SubmissionSideNav />}>
-                        <Route
-                            path={RoutesRecord.SUBMISSIONS_EDIT_TOP_LEVEL}
-                            element={<StateSubmissionForm />}
-                        />
-                    </Route>
-                </Routes>,
-                {
-                    apolloProvider: {
-                        mocks: [
-                            fetchCurrentUserMock({ statusCode: 200 }),
-                            fetchContractMockFail({
-                                id: '15',
-                            }),
-                            fetchContractWithQuestionsMockSuccess({
-                                contract: {
-                                    ...mockSubmission,
-                                    id: '15',
-                                },
-                            }),
-                        ],
-                    },
-                    routerProvider: {
-                        route: `/submissions/${ContractSubmissionTypeRecord[mockSubmission.contractSubmissionType]}/15/edit/contract-details`,
-                    },
-                }
-            )
-
-            const loading = await screen.findByText('System error')
-            expect(loading).toBeInTheDocument()
-        })
+                const sidebar = await screen.findByTestId('submission-side-nav')
+                expect(
+                    await within(sidebar).findByText('System error')
+                ).toBeInTheDocument()
+            }
+        )
 
         it('shows a generic error when updating submission fails', async () => {
             const mockSubmission = mockContractPackageDraft()
@@ -928,6 +900,7 @@ describe('StateSubmissionForm', () => {
         it('continues from contacts to review and submit for base contract', async () => {
             const mockContract = mockContractPackageDraft()
             mockContract.draftRevision!.formData.contractType = 'BASE'
+            mockContract.draftRevision!.formData.procurementAttestation = null
             let testLocation: Location
 
             renderFormPage(

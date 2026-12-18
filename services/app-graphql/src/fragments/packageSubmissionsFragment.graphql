@@ -1,4 +1,5 @@
 fragment packageSubmissionsFragment on ContractPackageSubmission {
+    __typename
     cause
     submitInfo {
         ...updateInformationFields

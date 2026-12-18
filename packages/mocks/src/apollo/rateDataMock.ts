@@ -1,12 +1,10 @@
 import {
-    CmsUser,
     Contract,
     ContractPackageSubmission,
     ContractRevision,
     Rate,
     RatePackageSubmission,
     RateRevision,
-    StateUser,
     UpdateInformation,
     RateStripped,
 } from '../gen/gqlClient'
@@ -639,19 +637,19 @@ function mockRateSubmittedWithQuestions(
                             id: 'dmco-question-2-id',
                             rateID,
                             createdAt: '2022-12-18T00:00:00.000Z',
-                            addedBy: mockValidCMSUser() as CmsUser,
+                            addedBy: mockValidCMSUser(),
                             documents: [
                                 {
                                     id: 'dmco-question-2-document-1',
                                     s3URL: 's3://bucketname/key/dmco-question-2-document-1',
                                     name: 'dmco-question-2-document-1',
-                                    downloadURL: expect.any(String),
+                                    downloadURL: s3DlUrl,
                                 },
                                 {
                                     id: 'dmco-question-2-document-2',
                                     s3URL: 's3://bucketname/key/question-2-document-2',
                                     name: 'dmco-question-2-document-2',
-                                    downloadURL: expect.any(String),
+                                    downloadURL: s3DlUrl,
                                 },
                             ],
                             division: 'DMCO',
@@ -661,14 +659,14 @@ function mockRateSubmittedWithQuestions(
                                     __typename: 'QuestionResponse',
                                     id: 'response-to-dmco-2-id',
                                     questionID: 'dmco-question-2-id',
-                                    addedBy: mockValidUser() as StateUser,
+                                    addedBy: mockValidUser(),
                                     createdAt: '2022-12-20T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-dmco-2-document-1',
                                             s3URL: 's3://bucketname/key/response-to-dmco-2-document-1',
                                             name: 'response-to-dmco-2-document-1',
-                                            downloadURL: expect.any(String),
+                                            downloadURL: s3DlUrl,
                                         },
                                     ],
                                 },
@@ -682,13 +680,13 @@ function mockRateSubmittedWithQuestions(
                             id: 'dmco-question-1-id',
                             rateID,
                             createdAt: '2022-12-15T00:00:00.000Z',
-                            addedBy: mockValidCMSUser() as CmsUser,
+                            addedBy: mockValidCMSUser(),
                             documents: [
                                 {
                                     id: 'dmco-question-1-document-1',
                                     s3URL: 's3://bucketname/key/dmco-question-1-document-1',
                                     name: 'dmco-question-1-document-1',
-                                    downloadURL: expect.any(String),
+                                    downloadURL: s3DlUrl,
                                 },
                             ],
                             round: 1,
@@ -711,13 +709,13 @@ function mockRateSubmittedWithQuestions(
                             createdAt: '2022-12-15T00:00:00.000Z',
                             addedBy: mockValidCMSUser({
                                 divisionAssignment: 'DMCP',
-                            }) as CmsUser,
+                            }),
                             documents: [
                                 {
                                     id: 'dmcp-question-1-document-1',
                                     s3URL: 's3://bucketname/key/dmcp-question-1-document-1',
                                     name: 'dmcp-question-1-document-1',
-                                    downloadURL: expect.any(String),
+                                    downloadURL: s3DlUrl,
                                 },
                             ],
                             division: 'DMCP',
@@ -727,14 +725,14 @@ function mockRateSubmittedWithQuestions(
                                     __typename: 'QuestionResponse' as const,
                                     id: 'response-to-dmcp-1-id',
                                     questionID: 'dmcp-question-1-id',
-                                    addedBy: mockValidUser() as StateUser,
+                                    addedBy: mockValidUser(),
                                     createdAt: '2022-12-16T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-dmcp-1-document-1',
                                             s3URL: 's3://bucketname/key/response-to-dmcp-1-document-1',
                                             name: 'response-to-dmcp-1-document-1',
-                                            downloadURL: expect.any(String),
+                                            downloadURL: s3DlUrl,
                                         },
                                     ],
                                 },
@@ -756,13 +754,13 @@ function mockRateSubmittedWithQuestions(
                             createdAt: '2022-12-17T00:00:00.000Z',
                             addedBy: mockValidCMSUser({
                                 divisionAssignment: 'OACT',
-                            }) as CmsUser,
+                            }),
                             documents: [
                                 {
                                     id: 'oact-question-2-document-1',
                                     s3URL: 's3://bucketname/key/oact-question-1-document-1',
                                     name: 'oact-question-2-document-1',
-                                    downloadURL: expect.any(String),
+                                    downloadURL: s3DlUrl,
                                 },
                             ],
                             division: 'OACT',
@@ -772,14 +770,14 @@ function mockRateSubmittedWithQuestions(
                                     __typename: 'QuestionResponse' as const,
                                     id: 'response-to-oact-2-id',
                                     questionID: 'oact-question-2-id',
-                                    addedBy: mockValidUser() as StateUser,
+                                    addedBy: mockValidUser(),
                                     createdAt: '2022-12-16T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-oact-2-document-1',
                                             s3URL: 's3://bucketname/key/response-to-oact-1-document-1',
                                             name: 'response-to-oact-2-document-1',
-                                            downloadURL: expect.any(String),
+                                            downloadURL: s3DlUrl,
                                         },
                                     ],
                                 },
@@ -795,13 +793,13 @@ function mockRateSubmittedWithQuestions(
                             createdAt: '2022-12-16T00:00:00.000Z',
                             addedBy: mockValidCMSUser({
                                 divisionAssignment: 'OACT',
-                            }) as CmsUser,
+                            }),
                             documents: [
                                 {
                                     id: 'oact-question-1-document-1',
                                     s3URL: 's3://bucketname/key/oact-question-1-document-1',
                                     name: 'oact-question-1-document-1',
-                                    downloadURL: expect.any(String),
+                                    downloadURL: s3DlUrl,
                                 },
                             ],
                             division: 'OACT',
@@ -812,14 +810,14 @@ function mockRateSubmittedWithQuestions(
                                     __typename: 'QuestionResponse' as const,
                                     id: 'response-to-oact-1-id',
                                     questionID: 'oact-question-1-id',
-                                    addedBy: mockValidUser() as StateUser,
+                                    addedBy: mockValidUser(),
                                     createdAt: '2022-12-16T00:00:00.000Z',
                                     documents: [
                                         {
                                             id: 'response-to-oact-1-document-1',
                                             s3URL: 's3://bucketname/key/response-to-oact-1-document-1',
                                             name: 'response-to-oact-1-document-1',
-                                            downloadURL: expect.any(String),
+                                            downloadURL: s3DlUrl,
                                         },
                                     ],
                                 },

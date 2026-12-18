@@ -1,3 +1,7 @@
+import {
+    contractQuestionResponse,
+    rateQuestionResponse,
+} from './questionResponseFixtures'
 import { MockLink } from '@apollo/client/testing'
 import {
     CreateContractQuestionDocument,
@@ -22,11 +26,9 @@ import { mockValidAdminUser, mockValidCMSUser } from './userGQLMock'
 
 const createContractQuestionSuccess = (
     question?:
-        | CreateContractQuestionInput
-        | Partial<CreateContractQuestionInput>
+        CreateContractQuestionInput | Partial<CreateContractQuestionInput>
 ): MockLink.MockedResponse<CreateContractQuestionMutation> => {
     const defaultQuestionInput: CreateContractQuestionInput = {
-        // dueDate: '2100-11-11',
         contractID: '123-abc',
         documents: [
             {
@@ -46,7 +48,8 @@ const createContractQuestionSuccess = (
         result: {
             data: {
                 createContractQuestion: {
-                    question: {
+                    question: contractQuestionResponse({
+                        __typename: 'ContractQuestion',
                         id: 'test123',
                         contractID: testInput.contractID,
                         createdAt: new Date().toISOString(),
@@ -58,7 +61,7 @@ const createContractQuestionSuccess = (
                         })),
                         round: 1,
                         responses: [],
-                    },
+                    }),
                 },
             },
         },
@@ -81,7 +84,6 @@ const createRateQuestionSuccess = (
     question?: CreateRateQuestionInput | Partial<CreateRateQuestionInput>
 ): MockLink.MockedResponse<CreateRateQuestionMutation> => {
     const defaultQuestionInput: CreateRateQuestionInput = {
-        // dueDate: '2100-11-11',
         rateID: '123-abc',
         documents: [
             {
@@ -101,7 +103,8 @@ const createRateQuestionSuccess = (
         result: {
             data: {
                 createRateQuestion: {
-                    question: {
+                    question: rateQuestionResponse({
+                        __typename: 'RateQuestion',
                         id: 'test123',
                         createdAt: new Date().toISOString(),
                         rateID: testInput.rateID,
@@ -113,7 +116,7 @@ const createRateQuestionSuccess = (
                             id: doc.name,
                         })),
                         responses: [],
-                    },
+                    }),
                 },
             },
         },
@@ -171,7 +174,7 @@ const deleteContractQuestionMockSuccess = (
         result: {
             data: {
                 deleteContractQuestion: {
-                    question: {
+                    question: contractQuestionResponse({
                         __typename: 'ContractQuestion',
                         id: input.questionID,
                         contractID,
@@ -198,7 +201,7 @@ const deleteContractQuestionMockSuccess = (
                                 updatedBy: mockValidAdminUser(),
                             },
                         ],
-                    },
+                    }),
                 },
             },
         },
@@ -240,7 +243,7 @@ const deleteContractQuestionResponseMockSuccess = (
         result: {
             data: {
                 deleteContractQuestionResponse: {
-                    question: {
+                    question: contractQuestionResponse({
                         __typename: 'ContractQuestion',
                         id: questionID,
                         contractID,
@@ -259,7 +262,7 @@ const deleteContractQuestionResponseMockSuccess = (
                         // The deleted response is filtered out of subsequent reads.
                         responses: [],
                         actions: [],
-                    },
+                    }),
                 },
             },
         },

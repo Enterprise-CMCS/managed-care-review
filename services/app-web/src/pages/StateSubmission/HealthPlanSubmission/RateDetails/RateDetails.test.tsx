@@ -1000,6 +1000,17 @@ describe('RateDetails', () => {
     })
 
     describe('can link existing rate', () => {
+        // Apollo normalizes revisions by ID. These fixtures represent different rates.
+        const withDistinctRevisions = (rates: RateStripped[]): RateStripped[] =>
+            rates.map((rate) => ({
+                ...rate,
+                draftRevision: null,
+                latestSubmittedRevision: {
+                    ...rate.latestSubmittedRevision,
+                    id: `${rate.id}-latest-revision`,
+                },
+            }))
+
         it('does not display dropdown menu if no is selected', async () => {
             const { user } = renderWithProviders(
                 <Routes>
@@ -1233,7 +1244,10 @@ describe('RateDetails', () => {
                 {
                     apolloProvider: {
                         mocks: [
-                            indexRatesStrippedMockSuccess(undefined, rates),
+                            indexRatesStrippedMockSuccess(
+                                undefined,
+                                withDistinctRevisions(rates)
+                            ),
                             fetchCurrentUserMock({ statusCode: 200 }),
                             fetchContractMockSuccess({
                                 contract: mockContractWithLinkedRateDraft({
@@ -1379,7 +1393,10 @@ describe('RateDetails', () => {
                 {
                     apolloProvider: {
                         mocks: [
-                            indexRatesStrippedMockSuccess(undefined, rates),
+                            indexRatesStrippedMockSuccess(
+                                undefined,
+                                withDistinctRevisions(rates)
+                            ),
                             fetchCurrentUserMock({ statusCode: 200 }),
                             fetchContractMockSuccess({
                                 contract: mockContractWithLinkedRateDraft({

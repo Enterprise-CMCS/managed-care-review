@@ -6,6 +6,7 @@ import type { Mock } from 'vitest'
 import type { ApolloLink } from '@apollo/client'
 import { RoutesRecord } from '@mc-review/constants'
 import {
+    createContractMockSuccess,
     fetchContractMockSuccess,
     fetchCurrentUserMock,
     mockContractPackageDraft,
@@ -30,8 +31,11 @@ type CreateContractResultFn = Mock<
     ) => ApolloLink.Result<CreateContractMutation>
 >
 
-const createContractSuccess: ApolloLink.Result<CreateContractMutation> = {
-    data: { createContract: { contract: ebDraft } },
+const { result: createContractSuccess } = createContractMockSuccess({
+    contract: ebDraft,
+})
+if (!createContractSuccess || typeof createContractSuccess === 'function') {
+    throw new Error('Expected a static createContract result')
 }
 
 const createContractFailure: ApolloLink.Result<CreateContractMutation> = {

@@ -1,3 +1,4 @@
+import { rateResponse, strippedRateResponse } from './packageResponseFixtures'
 import {
     FetchRateDocument,
     FetchRateQuery,
@@ -36,9 +37,7 @@ const fetchRateMockSuccess = (
         result: {
             data: {
                 fetchRate: {
-                    rate: {
-                        ...rateData,
-                    },
+                    rate: rateResponse(rateData),
                 },
             },
         },
@@ -59,9 +58,7 @@ const fetchDraftRateMockSuccess = (
         result: {
             data: {
                 fetchRate: {
-                    rate: {
-                        ...rateData,
-                    },
+                    rate: rateResponse(rateData),
                 },
             },
         },
@@ -79,7 +76,7 @@ const indexRatesStrippedMockSuccess = (
     ]
     const ratesEdge = mockRates.map((rate) => {
         return {
-            node: rate,
+            node: strippedRateResponse(rate),
         }
     })
     return {
@@ -113,7 +110,7 @@ const indexRatesStrippedWithRelatedContractsMockSuccess = (
     ]
     const ratesEdge = mockRates.map((rate) => {
         return {
-            node: rate,
+            node: strippedRateResponse(rate),
         }
     })
 
@@ -149,7 +146,7 @@ const indexRatesMockSuccess = (
     ]
     const ratesEdge = mockRates.map((rate) => {
         return {
-            node: rate,
+            node: rateResponse(rate),
         }
     })
     return {
@@ -230,9 +227,7 @@ const fetchRateWithQuestionsMockSuccess = ({
         result: {
             data: {
                 fetchRate: {
-                    rate: {
-                        ...rateData,
-                    },
+                    rate: rateResponse(rateData),
                 },
             },
         },
