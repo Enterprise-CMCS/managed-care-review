@@ -2825,6 +2825,69 @@ describe('submitContract', () => {
     })
 
     describe('Enrollment Broker contract tests', () => {
+        it.each([
+            {
+                contractType: 'BASE' as const,
+                broker: 'new',
+                overrides: { ebNewContractor: true },
+                reviewAction: 'UNDER_REVIEW',
+            },
+            {
+                contractType: 'BASE' as const,
+                broker: 'existing',
+                overrides: { ebNewContractor: false },
+                reviewAction: 'UNDER_REVIEW',
+            },
+            {
+                contractType: 'AMENDMENT' as const,
+                broker: 'existing',
+                overrides: {},
+                reviewAction: 'NOT_SUBJECT_TO_REVIEW',
+            },
+        ])(
+            'submits a complete EB $contractType with $broker broker, records $reviewAction, and sends no emails',
+            async ({ contractType, overrides, reviewAction }) => {
+                const mockEmailer = testEmailer()
+                const server = await constructTestPostgresServer({
+                    s3Client: mockS3,
+                    emailer: mockEmailer,
+                })
+                const draft = await createAndUpdateTestEBContract(
+                    server,
+                    'FL',
+                    { contractType, ...overrides }
+                )
+
+                const submitted = await submitTestContract(server, draft.id)
+
+                expect(submitted.status).toBe('SUBMITTED')
+                expect(submitted.reviewStatusActions?.[0]?.actionType).toBe(
+                    reviewAction
+                )
+                expect(mockEmailer.sendEmail).not.toHaveBeenCalled()
+            }
+        )
+
+        it('rejects an EB amendment without an amendment number', async () => {
+            const server = await constructTestPostgresServer({
+                s3Client: mockS3,
+            })
+            const draft = await createAndUpdateTestEBContract(server, 'FL', {
+                ebAmendmentNumber: null,
+            })
+
+            const response = await executeGraphQLOperation(server, {
+                query: SubmitContractDocument,
+                variables: { input: { contractID: draft.id } },
+            })
+
+            expect(response.errors?.[0].message).toContain(
+                'ebAmendmentNumber is required for Enrollment Broker amendments'
+            )
+            const fetched = await fetchTestContract(server, draft.id)
+            expect(fetched.status).toBe('DRAFT')
+        })
+
         it('retains EB fields after submission', async () => {
             const server = await constructTestPostgresServer({
                 s3Client: mockS3,

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { GraphQLResolveInfo } from 'graphql'
-import type { UpdateContractRateInput } from '../../gen/gqlServer'
+import type {
+    ContractSubmissionType,
+    UpdateContractRateInput,
+} from '../../gen/gqlServer'
 import type { Store } from '../../postgres'
 import { defaultContext } from '../../testHelpers/gqlHelpers'
 import { mockRateFormDataInput as gqlRateFormDataInput } from '../../testHelpers/rateDataMocks'
@@ -32,7 +35,7 @@ function setupResolver({
     contractSubmissionType = 'HEALTH_PLAN',
     draftRates = [],
 }: {
-    contractSubmissionType?: 'HEALTH_PLAN' | 'ILOS'
+    contractSubmissionType?: ContractSubmissionType
     draftRates?: ReturnType<typeof mockLinkedRate>[]
 } = {}) {
     const updatedAt = new Date('2026-01-01T00:00:00.000Z')
@@ -157,6 +160,16 @@ describe('updateDraftContractRates input validation', () => {
         expect(store.updateDraftContractRates).not.toHaveBeenCalled()
     })
 
+    it('rejects an EQRO submission before validating malformed rate data', async () => {
+        const { run, store } = setupResolver({ contractSubmissionType: 'EQRO' })
+
+        await expect(run([{ type: 'CREATE' }])).rejects.toMatchObject({
+            message: 'Submission type EQRO does not support rate updates.',
+            extensions: { code: 'BAD_USER_INPUT' },
+        })
+        expect(store.updateDraftContractRates).not.toHaveBeenCalled()
+    })
+
     it.each<{ name: string; input: UpdateContractRateInput }>([
         {
             name: 'CREATE with rateID',
@@ -222,13 +235,15 @@ describe('updateDraftContractRates input validation', () => {
                 externalRate: { rateControlName: 'ext' },
             },
         },
-    ])('rejects $name before accessing the store', async ({ input }) => {
+    ])('rejects $name without writing rates', async ({ input }) => {
         const { run, store } = setupResolver()
 
         await expect(run([input])).rejects.toMatchObject({
+            message: expect.stringContaining(
+                'updatedRates not correctly formatted'
+            ),
             extensions: { code: 'BAD_USER_INPUT' },
         })
-        expect(store.findContractWithHistory).not.toHaveBeenCalled()
         expect(store.updateDraftContractRates).not.toHaveBeenCalled()
     })
 })

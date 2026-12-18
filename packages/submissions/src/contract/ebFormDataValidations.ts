@@ -9,7 +9,6 @@ import { ContractFormData } from '../gen/gqlClient'
  */
 const ebReviewDetermination = (
     formData: Pick<ContractFormData, 'contractType'>
-): boolean =>
-    formData.contractType === 'BASE'
+): boolean => formData.contractType === 'BASE'
 
 export { ebReviewDetermination }

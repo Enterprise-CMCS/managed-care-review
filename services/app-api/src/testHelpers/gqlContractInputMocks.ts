@@ -6,6 +6,7 @@ import type { ContractFormDataType } from '../domain-models'
 import { must } from './assertionHelpers'
 import { findStatePrograms } from '../postgres'
 import { defaultFloridaProgram } from './gqlHelpers'
+import { mockEBContractFormData } from './contractDataMocks'
 // This mock is used for Graphql Input types
 const mockGqlContractDraftRevisionFormDataInput = (
     stateCode?: string,
@@ -133,6 +134,46 @@ const mockGqlContractDraftRevisionFormDataInput = (
     return input
 }
 
+// Enrollment Broker draft input: a complete EB amendment with no health plan fields.
+const mockGqlEBContractDraftRevisionFormDataInput = (
+    stateCode?: string,
+    formDataInput?: Partial<
+        ContractDraftRevisionFormDataInput &
+            Pick<ContractFormData, 'ebContractor'>
+    >
+): ContractDraftRevisionFormDataInput => {
+    const { ebContractor, ...overrides } = formDataInput ?? {}
+    // Reuse the health plan mock to normalize documents, contacts, and dates.
+    const {
+        contractDocuments,
+        supportingDocuments,
+        stateContacts,
+        contractDateStart,
+        contractDateEnd,
+    } = mockGqlContractDraftRevisionFormDataInput(stateCode, overrides)
+
+    return {
+        programIDs: [],
+        managedCareEntities: [],
+        federalAuthorities: [],
+        submissionType: 'CONTRACT_ONLY',
+        submissionDescription: 'A complete Enrollment Broker submission',
+        contractType: 'AMENDMENT',
+        contractExecutionStatus: 'EXECUTED',
+        ...mockEBContractFormData(),
+        // Fetched form data carries the contractor as ebContractor, not ebContractorID.
+        ...(ebContractor !== undefined && {
+            ebContractorID: ebContractor?.id ?? null,
+        }),
+        ...overrides,
+        contractDateStart,
+        contractDateEnd,
+        contractDocuments,
+        supportingDocuments,
+        stateContacts,
+    }
+}
+
 // Draft form data input for an ILOS submission. Only the fields an ILOS
 // submission carries are set: ilosContractFormDataSchema rejects health plan
 // fields, so this mock is separate from the health plan one above.
@@ -178,4 +219,5 @@ const mockGqlILOSContractDraftRevisionFormDataInput = (
 export {
     mockGqlContractDraftRevisionFormDataInput,
     mockGqlILOSContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
 }

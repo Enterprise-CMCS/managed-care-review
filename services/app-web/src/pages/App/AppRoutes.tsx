@@ -42,7 +42,7 @@ import {
 import { SubmissionSummaryRoutes } from '../SubmissionSummary'
 import { RevisionSummaryRoutes } from '../SubmissionRevisionSummary'
 import { useScrollToPageTop } from '../../hooks'
-import { featureFlags } from '@mc-review/common-code'
+import { featureFlags, isGraphQLExplorerEnabled } from '@mc-review/common-code'
 import { useLocalStorage } from '../../hooks'
 import { recordJSException } from '@mc-review/otel'
 import { SubmissionSideNav } from '../SubmissionSideNav'
@@ -175,6 +175,13 @@ const StateUserRoutes = ({
         featureFlags.ILOS_SUBMISSIONS.flag,
         featureFlags.ILOS_SUBMISSIONS.defaultValue
     )
+    const showGraphQLExplorer = isGraphQLExplorerEnabled(
+        stageName,
+        ldClient?.variation(
+            featureFlags.GRAPHQL_EXPLORER_TOOL.flag,
+            featureFlags.GRAPHQL_EXPLORER_TOOL.defaultValue
+        )
+    )
 
     // The type-selection page is only needed when there's more than one type to choose from
     const showSubmissionTypeSelection =
@@ -288,7 +295,7 @@ const StateUserRoutes = ({
                     }
                 />
                 {renderUniversalRoutes(showResourcesNavPages)}
-                {isExplorerAllowed(stageName) && (
+                {showGraphQLExplorer && (
                     <Route
                         path={RoutesRecord.GRAPHQL_EXPLORER}
                         element={<GraphQLExplorer />}
@@ -336,6 +343,13 @@ const CMSUserRoutes = ({
     const showIlosSubmissions: boolean = ldClient?.variation(
         featureFlags.ILOS_SUBMISSIONS.flag,
         featureFlags.ILOS_SUBMISSIONS.defaultValue
+    )
+    const showGraphQLExplorer = isGraphQLExplorerEnabled(
+        stageName,
+        ldClient?.variation(
+            featureFlags.GRAPHQL_EXPLORER_TOOL.flag,
+            featureFlags.GRAPHQL_EXPLORER_TOOL.defaultValue
+        )
     )
 
     const isAdminUser = loggedInUser.__typename === 'AdminUser'
@@ -511,7 +525,7 @@ const CMSUserRoutes = ({
                         />
                     }
                 />
-                {isExplorerAllowed(stageName) && (
+                {showGraphQLExplorer && (
                     <Route
                         path={RoutesRecord.GRAPHQL_EXPLORER}
                         element={<GraphQLExplorer />}
@@ -711,12 +725,4 @@ export const AppRoutes = ({
             />
         )
     }
-}
-
-const isExplorerAllowed = (stage: string | undefined): boolean => {
-    const RESTRICTED_STAGES = ['val', 'prod']
-    if (stage === undefined) {
-        return false
-    }
-    return !RESTRICTED_STAGES.includes(stage)
 }

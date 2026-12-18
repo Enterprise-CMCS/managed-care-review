@@ -19,6 +19,7 @@ it('allows the synthetic state actor to update rates in its exact review stage',
     const contract = {
         id: 'synthetic-contract',
         stateCode: 'MN',
+        contractSubmissionType: 'HEALTH_PLAN',
         status: 'DRAFT',
         consolidatedStatus: 'DRAFT',
         draftRevision: { updatedAt, formData: { ilosExternalRates: [] } },

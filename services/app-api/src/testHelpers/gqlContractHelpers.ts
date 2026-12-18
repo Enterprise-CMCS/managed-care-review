@@ -33,9 +33,9 @@ import { addNewRateToTestContract } from './gqlRateHelpers'
 import type { ContractSubmissionType, ContractType } from '../domain-models'
 import {
     mockGqlContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
     mockGqlILOSContractDraftRevisionFormDataInput,
 } from './gqlContractInputMocks'
-import { mockEBContractFormData } from './contractDataMocks'
 import type { GraphQLFormattedError } from 'graphql/index'
 import { extractGraphQLResponse } from './apolloV4ResponseHelper'
 
@@ -396,13 +396,10 @@ const createAndUpdateTestEBContract = async (
         server,
         draftContract.id,
         draftContract.draftRevision?.updatedAt,
-        mockGqlContractDraftRevisionFormDataInput(stateCode, {
-            contractType: 'AMENDMENT',
-            submissionType: 'CONTRACT_ONLY',
-            submissionDescription: 'A complete Enrollment Broker submission',
-            ...mockEBContractFormData(),
-            ...contractFormDataOverrides,
-        })
+        mockGqlEBContractDraftRevisionFormDataInput(
+            stateCode,
+            contractFormDataOverrides
+        )
     )
 }
 
@@ -788,17 +785,18 @@ const updateTestContractDraftRevision = async (
         )
     }
 
-    // ILOS drafts reject health plan fields, so they get their own base mock.
-    const updatedFormData =
-        draftContract.contractSubmissionType === 'ILOS'
-            ? mockGqlILOSContractDraftRevisionFormDataInput(
-                  draftContract.stateCode as StateCodeType,
-                  formData
-              )
-            : mockGqlContractDraftRevisionFormDataInput(
-                  draftContract.stateCode as StateCodeType,
-                  formData
-              )
+    const formDataMocks = {
+        HEALTH_PLAN: mockGqlContractDraftRevisionFormDataInput,
+        //TODO: Add a mock function for ILOS
+        EQRO: mockGqlContractDraftRevisionFormDataInput,
+        ENROLLMENT_BROKER: mockGqlEBContractDraftRevisionFormDataInput,
+        ILOS: mockGqlILOSContractDraftRevisionFormDataInput,
+    }
+
+    const updatedFormData = formDataMocks[draftContract.contractSubmissionType](
+        draftContract.stateCode as StateCodeType,
+        formData
+    )
 
     const updateResult = await executeGraphQLOperation(server, {
         query: UpdateContractDraftRevisionDocument,

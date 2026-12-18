@@ -51,7 +51,7 @@ const mockInsertContractArgs = ({
 
 // Editable answers shared by Enrollment Broker API fixtures.
 const mockEBContractFormData = () => ({
-    ebNewContractor: true,
+    ebNewContractor: false,
     ebBaseContractInMCReview: false,
     ebPreviousAmendmentInMCReview: true,
     ebAmendmentNumber: 'Amendment 2',

@@ -58,5 +58,6 @@ export {
 
 export {
     mockGqlContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
     mockGqlILOSContractDraftRevisionFormDataInput,
 } from './gqlContractInputMocks'

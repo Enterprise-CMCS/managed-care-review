@@ -96,7 +96,7 @@ const featureFlags = {
      */
     ENROLLMENT_BROKER_SUBMISSIONS: {
         flag: 'enrollment-broker-submissions',
-        defaultValue: false
+        defaultValue: false,
     },
     /**
      * Feature flag toggles ILOS report submissions.
@@ -172,6 +172,14 @@ const featureFlags = {
     SITE_UNDER_MAINTENANCE_BANNER: {
         flag: 'site-under-maintenance-banner',
         defaultValue: 'OFF',
+    },
+    /**
+     * Enables the GraphQL explorer page in app-web and the Apollo landing page
+     * and introspection in app-api. Always off in prod regardless of this flag.
+     */
+    GRAPHQL_EXPLORER_TOOL: {
+        flag: 'graph-ql-explorer-tool',
+        defaultValue: false,
     },
 } as const
 
