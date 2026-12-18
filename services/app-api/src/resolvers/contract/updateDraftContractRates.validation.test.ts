@@ -33,6 +33,7 @@ function setupResolver(draftRates: ReturnType<typeof mockLinkedRate>[] = []) {
     const contract = {
         id: 'test-contract',
         stateCode: 'MN',
+        contractSubmissionType: 'HEALTH_PLAN',
         consolidatedStatus: 'DRAFT',
         draftRevision: { updatedAt },
         draftRates,
@@ -92,6 +93,17 @@ describe('updateDraftContractRates input validation', () => {
         })
     })
 
+    it('rejects an EQRO submission before validating malformed rate data', async () => {
+        const { run, store, contract } = setupResolver()
+        contract.contractSubmissionType = 'EQRO'
+
+        await expect(run([{ type: 'CREATE' }])).rejects.toMatchObject({
+            message: 'Submission type EQRO does not support rate updates.',
+            extensions: { code: 'BAD_USER_INPUT' },
+        })
+        expect(store.updateDraftContractRates).not.toHaveBeenCalled()
+    })
+
     it.each<{ name: string; input: UpdateContractRateInput }>([
         {
             name: 'CREATE with rateID',
@@ -137,13 +149,15 @@ describe('updateDraftContractRates input validation', () => {
             name: 'UPDATE without formData',
             input: { type: 'UPDATE', rateID: 'updated-rate' },
         },
-    ])('rejects $name before accessing the store', async ({ input }) => {
+    ])('rejects $name without writing rates', async ({ input }) => {
         const { run, store } = setupResolver()
 
         await expect(run([input])).rejects.toMatchObject({
+            message: expect.stringContaining(
+                'updatedRates not correctly formatted'
+            ),
             extensions: { code: 'BAD_USER_INPUT' },
         })
-        expect(store.findContractWithHistory).not.toHaveBeenCalled()
         expect(store.updateDraftContractRates).not.toHaveBeenCalled()
     })
 })

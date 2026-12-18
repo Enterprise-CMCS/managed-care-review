@@ -7,7 +7,8 @@ import { ContractFormData } from '../gen/gqlClient'
  * @returns {true} - BASE contracts are subject to review
  * @returns {false} - AMENDMENT contracts are not subject to review
  */
-const ebReviewDetermination = (formData: ContractFormData): boolean =>
-    formData.contractType === 'BASE'
+const ebReviewDetermination = (
+    formData: Pick<ContractFormData, 'contractType'>
+): boolean => formData.contractType === 'BASE'
 
 export { ebReviewDetermination }

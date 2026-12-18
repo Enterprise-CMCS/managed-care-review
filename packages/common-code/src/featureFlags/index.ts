@@ -6,3 +6,5 @@ export type {
 } from './flags'
 
 export { featureFlagKeys, featureFlags } from './flags'
+
+export { isGraphQLExplorerEnabled } from './graphQLExplorer'

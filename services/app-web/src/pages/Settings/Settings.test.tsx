@@ -20,6 +20,7 @@ import {
     CmsApproverUser,
     CmsUser,
     HelpdeskUser,
+    ReadOnlyUser,
 } from '../../gen/gqlClient'
 import { userEvent } from '@testing-library/user-event'
 import { RoutesRecord } from '@mc-review/constants'
@@ -49,6 +50,7 @@ const combinedAuthorizedUsers: {
         | HelpdeskUser
         | CmsUser
         | CmsApproverUser
+        | ReadOnlyUser
 }[] = [...iterableAdminUsersMockData, ...iterableCmsUsersMockData]
 
 const CommonSettingsRoute = () => (
@@ -597,9 +599,44 @@ describe('Settings page error tests', () => {
     })
 })
 
+it('shows division assignments or "No division" as plain text for a read-only user', async () => {
+    renderWithProviders(<CommonSettingsRoute />, {
+        apolloProvider: {
+            mocks: [
+                indexUsersQueryMock([
+                    mockValidCMSUser({
+                        id: 'assigned',
+                        divisionAssignment: 'OACT',
+                    }),
+                    mockValidCMSUser({
+                        id: 'unassigned',
+                        divisionAssignment: null,
+                    }),
+                ]),
+                fetchCurrentUserMock({
+                    user: { role: 'READONLY_USER' },
+                    statusCode: 200,
+                }),
+            ],
+        },
+        routerProvider: { route: RoutesRecord.DIVISION_ASSIGNMENTS },
+    })
+
+    const table = await screen.findByRole('table', {
+        name: 'Division assignments',
+    })
+    expect(
+        within(table).getByRole('cell', { name: 'OACT' })
+    ).toBeInTheDocument()
+    expect(
+        within(table).getByRole('cell', { name: 'No division' })
+    ).toBeInTheDocument()
+    expect(within(table).queryByRole('combobox')).not.toBeInTheDocument()
+})
+
 describe('Admin only settings page tests', () => {
-    it('renders division assignment combobox for admin user', async () => {
-        renderWithProviders(<CommonSettingsRoute />, {
+    it('No division is displayed when unassigned and is retrieved after a fresh load', async () => {
+        const { unmount } = renderWithProviders(<CommonSettingsRoute />, {
             apolloProvider: {
                 mocks: [
                     indexUsersQueryMock(),
@@ -607,10 +644,14 @@ describe('Admin only settings page tests', () => {
                         user: mockValidAdminUser(),
                         statusCode: 200,
                     }),
-                    fetchMcReviewSettingsMock(),
+                    { ...fetchMcReviewSettingsMock(), maxUsageCount: 3 },
                     updateDivisionMockSuccess({
                         cmsUserID: '1',
                         divisionAssignment: 'OACT',
+                    }),
+                    updateDivisionMockSuccess({
+                        cmsUserID: '1',
+                        divisionAssignment: null,
                     }),
                 ],
             },
@@ -643,6 +684,7 @@ describe('Admin only settings page tests', () => {
 
         const divisionChooser = within(zukRow).getByRole('combobox')
         expect(divisionChooser).toBeInTheDocument()
+        expect(within(zukRow).getByText('No division')).toBeInTheDocument()
 
         await userEvent.click(divisionChooser)
 
@@ -654,7 +696,37 @@ describe('Admin only settings page tests', () => {
 
         await userEvent.click(oact)
 
-        expect(within(zukRow).getByText('OACT')).toBeInTheDocument()
+        expect(await within(zukRow).findByText('OACT')).toBeInTheDocument()
+
+        await userEvent.click(divisionChooser)
+        await userEvent.click(
+            within(zukRow).getByRole('option', { name: 'No division' })
+        )
+        expect(
+            await within(zukRow).findByText('No division')
+        ).toBeInTheDocument()
+
+        unmount()
+        renderWithProviders(<CommonSettingsRoute />, {
+            apolloProvider: {
+                mocks: [
+                    indexUsersQueryMock(),
+                    fetchCurrentUserMock({
+                        user: mockValidAdminUser(),
+                        statusCode: 200,
+                    }),
+                    fetchMcReviewSettingsMock(),
+                ],
+            },
+            routerProvider: { route: RoutesRecord.DIVISION_ASSIGNMENTS },
+        })
+
+        const reloadedTable = await screen.findByRole('table', {
+            name: 'Division assignments',
+        })
+        expect(
+            within(reloadedTable).getByText('No division')
+        ).toBeInTheDocument()
     })
     it('renders Oauth clients combobox and page for admin user', async () => {
         const { user } = renderWithProviders(<CommonSettingsRoute />, {

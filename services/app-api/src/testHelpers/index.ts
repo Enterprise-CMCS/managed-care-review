@@ -48,4 +48,7 @@ export {
     clearMetadataFromRateFormData,
 } from './documentHelpers'
 
-export { mockGqlContractDraftRevisionFormDataInput } from './gqlContractInputMocks'
+export {
+    mockGqlContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
+} from './gqlContractInputMocks'
