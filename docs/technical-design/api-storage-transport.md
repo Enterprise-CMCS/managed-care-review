@@ -19,8 +19,12 @@ S3 operation, not an application session.
 
 `HEALTH_PLAN_DOCS` and `QUESTION_ANSWER_DOCS` select the stage's document and Q&A
 buckets. The API generates a key such as `<uuid>.pdf`; the deployed S3 adapter
-stores it at `allusers/<uuid>.pdf`. The shared scan/download APIs accept that flat
-key with or without the `allusers/` prefix.
+stores it at `allusers/<uuid>.pdf`. Local browser uploads also use this
+`allusers/` layout so their keys match API-signed download URLs. The shared
+scan/download APIs accept flat keys with or without the `allusers/` prefix.
+If an existing LocalStack volume has browser uploads at the bucket root, copy
+those objects to `allusers/` without replacing existing objects there, or
+re-upload disposable fixtures. This only affects old local objects.
 
 The stored `s3://<bucket>/<key>/<original filename>` reference is legacy document
 metadata, not the physical object path or a fetchable URL. Use the key parser or
@@ -51,10 +55,11 @@ That option defaults to false, so other callers can omit the attachment header.
 The URL signer must not add a checksum calculated from an empty body: the browser
 supplies the actual bytes later. Ordinary SDK uploads keep their default checksums.
 
-The React upload adapter uses this API and preserves attachment metadata; it no
-longer uses `Storage.put`. Its existing Amplify downloads and scan polling remain
-unchanged. No new browser AWS SDK dependency is required. This API uses a
-single PUT, not multipart uploads; files must fit S3's single-PUT limit (5 GB).
+The React storage adapter uses these GraphQL APIs for upload contracts, scan
+status and download URLs. Apollo requests use the application's Cognito/IAM API
+transport; file bytes travel directly between the browser and S3. Attachment
+metadata and the create-only precondition are preserved. This API uses a single
+PUT, not multipart uploads; files must fit S3's single-PUT limit (5 GB).
 
 Supported file types are PDF, DOC, DOCX, XLS, XLSX, XLSM, XLTM, XLAM and CSV.
 
@@ -70,15 +75,37 @@ saved. It reads the object's GuardDuty scan tag:
 | `THREATS_FOUND`                        | `INFECTED` |
 | Failed, unsupported or unknown verdict | `ERROR`    |
 
-Clients must limit polling and handle failures. An S3 lookup failure is a GraphQL
-error, not `PENDING`; a successful PUT does not mean scanning is complete.
-LocalStack does not run GuardDuty, so the local adapter simulates `CLEAN`.
+The browser waits three seconds before the first status query, then polls with
+exponential backoff capped at 15 seconds and a one-minute total deadline. Each
+query bypasses Apollo's cache. Only `CLEAN` completes the upload; other terminal
+results, missing results, lookup errors and timeouts produce a scan error.
+Document rows are saved after the upload and scan complete. Q&A saves and the
+shared contract/EQRO/rate formatter exclude incomplete uploads. Contract and
+EQRO Contract Details block Save as draft and Back while uploads or scans are
+pending. Rate Details blocks draft saves while uploads or scans are pending,
+and a failed replacement cannot silently remove a previously saved rate certificate.
+
+Removing or replacing a file, or leaving the upload component, cancels its work.
+The legacy GraphQL transport can finish an already-issued request, but its result
+is ignored after cancellation and no further polls start. LocalStack does not run
+GuardDuty; the local adapter simulates scan completion.
 
 ### Download
 
-`fetchS3DownloadURL(input: { key, bucketName })` returns a one-hour GET URL. It can be
+Summary documents (including linked rate certificates), Q&A attachments, and
+ZIP downloads use signed URLs supplied by their parent queries. In deployed
+storage, the configured URL lifetime is four hours for documents and Q&A
+attachments and one hour for ZIPs.
+
+If a document has no supplied URL, the document table requests a fallback during
+hydration through `fetchS3DownloadURL(input: { key, bucketName })`. It prefers
+the stored `s3Key` and parses the legacy `s3URL` only when that key is missing.
+The deployed fallback URL has a configured lifetime of one hour. It can be
 issued before scanning finishes, but **S3 denies the download unless the object
 is clean**. Possessing a signed URL does not bypass that policy.
+
+Downloads use native links without click-time renewal, and signed URLs are not
+sent to link analytics. If a link expires, reload the page to get a fresh URL.
 
 ## Access boundaries
 
@@ -138,7 +165,11 @@ responsibility of the GraphQL resolvers.
   uploads; `sharedS3Objects.ts` handles scan/download access and key validation.
 - `services/app-api/src/s3/`: `s3Deployed.ts` signs URLs and reads scan tags;
   `s3Local.ts` supplies the development adapter.
-- `services/app-web/src/s3/`: browser storage integration and direct file transfers.
+- `services/app-web/src/s3/s3Api.ts`: API-backed browser storage and bounded scan
+  polling. `s3Local.ts` retains the local storage implementation.
+- `services/app-web/src/hooks/useDocument.tsx`: document table URL fallback.
+- `services/app-web/src/components/FileUpload/`: per-file cancellation and scan
+  state. `hooks/useFileUpload.ts` filters incomplete/error documents before save.
 - `services/infra-cdk/lib/stacks/uploads.ts`: bucket policies, object prefixes,
   file-type restrictions and S3 CORS configuration.
 - `services/infra-cdk/lib/stacks/virus-scanning.ts`: GuardDuty plans, scanner role

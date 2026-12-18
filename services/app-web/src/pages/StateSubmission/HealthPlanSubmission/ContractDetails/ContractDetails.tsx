@@ -44,6 +44,8 @@ import {
     formatFormDateForGQL,
 } from '../../../../formHelpers/formatters'
 import { ACCEPTED_SUBMISSION_FILE_TYPES } from '../../../../components/FileUpload'
+import { hasNoLoadingFiles } from '../../../../components/FileUpload/helpers'
+import { AccessibleAlertBanner } from '../../../../components/Banner/AccessibleAlertBanner/AccessibleAlertBanner'
 import {
     federalAuthorityKeysForCHIP,
     federalAuthorityKeys,
@@ -121,6 +123,7 @@ export const ContractDetails = ({
 }: ContractFormPageProps): React.ReactElement => {
     const [shouldValidate, setShouldValidate] = useState(showValidations)
     const [draftSaved, setDraftSaved] = useState(false)
+    const [draftSaveBlocked, setDraftSaveBlocked] = useState(false)
     useFocusOnRender(draftSaved, '[data-testid="saveAsDraftSuccessBanner"]')
     const navigate = useNavigate()
     const ldClient = useLDClient()
@@ -354,10 +357,40 @@ export const ContractDetails = ({
             redirectPath?: RouteT
         }
     ) => {
-        if (options.type === 'SAVE_AS_DRAFT' && draftSaved) {
-            setDraftSaved(false)
+        setDraftSaved(false)
+        const filesStillLoading =
+            !hasNoLoadingFiles(values.contractDocuments) ||
+            !hasNoLoadingFiles(values.supportingDocuments)
+        setDraftSaveBlocked(filesStillLoading)
+        if (filesStillLoading) {
+            setSubmitting(false)
+            return
         }
 
+        if (options.type === 'BACK' && values.contractDocuments.length === 0) {
+            const initialSupportingDocuments =
+                contractDetailsInitialValues.supportingDocuments
+            const supportingDocumentsChanged =
+                hideSupportingDocs &&
+                (values.supportingDocuments.length !==
+                    initialSupportingDocuments.length ||
+                    values.supportingDocuments.some(
+                        ({ s3URL }, index) =>
+                            s3URL !== initialSupportingDocuments[index]?.s3URL
+                    ))
+
+            if (!supportingDocumentsChanged) {
+                navigate(
+                    generatePath(RoutesRecord.SUBMISSIONS_TYPE, {
+                        id,
+                        contractSubmissionType,
+                    })
+                )
+                return
+            }
+        }
+
+        setSubmitting(true)
         const dsnpTrigger = values.federalAuthorities.some((type) =>
             dsnpTriggers.includes(type)
         )
@@ -635,16 +668,18 @@ export const ContractDetails = ({
                                             initialItems={fileItemsFromDraftSubmission(
                                                 'contract'
                                             )}
-                                            uploadFile={(file) =>
+                                            uploadFile={(file, signal) =>
                                                 handleUploadFile(
                                                     file,
-                                                    'HEALTH_PLAN_DOCS'
+                                                    'HEALTH_PLAN_DOCS',
+                                                    signal
                                                 )
                                             }
-                                            scanFile={(key) =>
+                                            scanFile={(key, signal) =>
                                                 handleScanFile(
                                                     key,
-                                                    'HEALTH_PLAN_DOCS'
+                                                    'HEALTH_PLAN_DOCS',
+                                                    signal
                                                 )
                                             }
                                             onFileItemsUpdate={({
@@ -711,16 +746,18 @@ export const ContractDetails = ({
                                                 initialItems={fileItemsFromDraftSubmission(
                                                     'supporting'
                                                 )}
-                                                uploadFile={(file) =>
+                                                uploadFile={(file, signal) =>
                                                     handleUploadFile(
                                                         file,
-                                                        'HEALTH_PLAN_DOCS'
+                                                        'HEALTH_PLAN_DOCS',
+                                                        signal
                                                     )
                                                 }
-                                                scanFile={(key) =>
+                                                scanFile={(key, signal) =>
                                                     handleScanFile(
                                                         key,
-                                                        'HEALTH_PLAN_DOCS'
+                                                        'HEALTH_PLAN_DOCS',
+                                                        signal
                                                     )
                                                 }
                                                 onFileItemsUpdate={({
@@ -1277,6 +1314,17 @@ export const ContractDetails = ({
                                     )}
                                 </fieldset>
 
+                                {draftSaveBlocked && (
+                                    <AccessibleAlertBanner
+                                        role="alert"
+                                        type="warning"
+                                        heading="Draft not saved"
+                                        headingLevel="h4"
+                                    >
+                                        Wait for documents to finish uploading
+                                        and scanning, then try again.
+                                    </AccessibleAlertBanner>
+                                )}
                                 <PageActions
                                     saveAsDraftOnClick={async () => {
                                         await handleFormSubmit(
@@ -1288,23 +1336,15 @@ export const ContractDetails = ({
                                         )
                                     }}
                                     backOnClick={async () => {
-                                        // do not need to validate or resubmit if no documents are uploaded
-                                        if (
-                                            values.contractDocuments.length ===
-                                            0
-                                        ) {
-                                            navigate('../type')
-                                        } else {
-                                            await handleFormSubmit(
-                                                values,
-                                                setSubmitting,
-                                                {
-                                                    type: 'BACK',
-                                                    redirectPath:
-                                                        'SUBMISSIONS_TYPE',
-                                                }
-                                            )
-                                        }
+                                        await handleFormSubmit(
+                                            values,
+                                            setSubmitting,
+                                            {
+                                                type: 'BACK',
+                                                redirectPath:
+                                                    'SUBMISSIONS_TYPE',
+                                            }
+                                        )
                                     }}
                                     disableContinue={
                                         shouldValidate &&

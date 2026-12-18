@@ -1,6 +1,5 @@
 import React from 'react'
 import { InlineDocumentWarning } from '../DocumentWarning'
-import { LinkWithLogging } from '../../components'
 import { Icon } from '@trussworks/react-uswds'
 import {
     getContractZipDownloadUrl,
@@ -40,10 +39,11 @@ export const ZipDownloadLink = ({
     }
 
     return (
-        <LinkWithLogging
+        <a
             href={zippedFilesURL}
             target="_blank"
-            className={styles.downloadLink}
+            rel="noopener noreferrer"
+            className={`usa-link ${styles.downloadLink}`}
         >
             <span data-testid="zipDownloadLink">
                 <Icon.FileDownload className={styles.downloadIcon} />
@@ -51,6 +51,6 @@ export const ZipDownloadLink = ({
                 {documentCount &&
                     `(${documentCount} file${documentCount > 1 ? 's' : ''})`}
             </span>
-        </LinkWithLogging>
+        </a>
     )
 }

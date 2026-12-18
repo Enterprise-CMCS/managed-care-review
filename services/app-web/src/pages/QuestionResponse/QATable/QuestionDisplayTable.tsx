@@ -1,6 +1,6 @@
 import styles from './QATable.module.scss'
 import { User } from '../../../gen/gqlClient'
-import { LinkWithLogging, NavLinkWithLogging } from '../../../components'
+import { NavLinkWithLogging } from '../../../components'
 import { formatCalendarDate } from '@mc-review/dates'
 import { getAddedByName } from '../QuestionResponseHelpers'
 import { QuestionDisplayDocument } from '../QuestionResponseHelpers/questionResponseHelpers'
@@ -50,14 +50,15 @@ export const QuestionDisplayTable = ({
                     <tr key={doc.name + index}>
                         <th scope="row">
                             {doc.downloadURL ? (
-                                <LinkWithLogging
-                                    className={styles.inlineLink}
+                                <a
+                                    className={`usa-link ${styles.inlineLink}`}
                                     aria-label={`${doc.name} (opens in new window)`}
                                     href={doc.downloadURL}
                                     target="_blank"
+                                    rel="noopener noreferrer"
                                 >
                                     {doc.name}
-                                </LinkWithLogging>
+                                </a>
                             ) : (
                                 doc.name
                             )}

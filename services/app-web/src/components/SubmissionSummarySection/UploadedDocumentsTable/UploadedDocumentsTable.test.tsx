@@ -1,3 +1,4 @@
+import { testS3Client } from '../../../testHelpers/s3Helpers'
 import { screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../../testHelpers/jestHelpers'
 import { UploadedDocumentsTable } from './UploadedDocumentsTable'
@@ -12,6 +13,41 @@ describe('UploadedDocumentsTable', () => {
     afterEach(() => {
         vi.clearAllMocks()
     })
+
+    it('renders the supplied document URL as a secure link without fetching a fallback', async () => {
+        const downloadURL = 'https://example.com/doc.pdf?X-Amz-Signature=test'
+        const getURL = vi.fn()
+        renderWithProviders(
+            <UploadedDocumentsTable
+                documents={[
+                    {
+                        name: 'Contract document',
+                        s3URL: 's3://bucket/document-key/file.pdf',
+                        s3Key: 'allusers/canonical.pdf',
+                        sha256: 'hash',
+                        downloadURL,
+                    },
+                ]}
+                caption="Contract"
+                hideDynamicFeedback={true}
+            />,
+            {
+                s3Provider: { ...testS3Client(), getURL },
+                apolloProvider: {
+                    mocks: [fetchCurrentUserMock({ statusCode: 200 })],
+                },
+            }
+        )
+
+        const link = await screen.findByRole('link', {
+            name: 'Contract document (opens in new window)',
+        })
+        expect(link).toHaveAttribute('href', downloadURL)
+        expect(link).toHaveAttribute('target', '_blank')
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+        expect(getURL).not.toHaveBeenCalled()
+    })
+
     it('renders documents without errors', async () => {
         const testDocuments = [
             {

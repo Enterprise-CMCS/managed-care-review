@@ -1,28 +1,33 @@
 import { mockContractPackageSubmitted } from '@mc-review/mocks'
-import { renderWithProviders } from '../../testHelpers'
 import { ZipDownloadLink } from './ZipDownloadLink'
-import { screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 
 describe('zip download link', () => {
     const contract = mockContractPackageSubmitted()
 
-    it('renders without errors', () => {
-        renderWithProviders(
+    it('renders the supplied ZIP URL as a secure link without an Apollo provider', () => {
+        const downloadUrl =
+            'https://example.com/contract.zip?X-Amz-Signature=test'
+        const [zipPackage] =
+            contract.packageSubmissions[0].contractRevision.documentZipPackages!
+        render(
             <ZipDownloadLink
-                type={'CONTRACT'}
-                documentZipPackages={
-                    contract.packageSubmissions[0].contractRevision
-                        .documentZipPackages!
-                }
+                type="CONTRACT"
+                documentZipPackages={[{ ...zipPackage, downloadUrl }]}
                 documentCount={2}
             />
         )
 
-        expect(screen.getByTestId('zipDownloadLink')).toBeInTheDocument()
+        const link = screen.getByRole('link', {
+            name: 'Download contract documents (2 files)',
+        })
+        expect(link).toHaveAttribute('href', downloadUrl)
+        expect(link).toHaveAttribute('target', '_blank')
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     })
 
-    it('renders the correct text for contracts', () => {
-        renderWithProviders(
+    it('renders the correct text for rates', () => {
+        render(
             <ZipDownloadLink
                 type={'RATE'}
                 documentZipPackages={
@@ -38,25 +43,8 @@ describe('zip download link', () => {
         ).toBeInTheDocument()
     })
 
-    it('renders the correct text for rates', () => {
-        renderWithProviders(
-            <ZipDownloadLink
-                type={'CONTRACT'}
-                documentZipPackages={
-                    contract.packageSubmissions[0].contractRevision
-                        .documentZipPackages!
-                }
-                documentCount={2}
-            />
-        )
-
-        expect(
-            screen.getByText('Download contract documents (2 files)')
-        ).toBeInTheDocument()
-    })
-
     it('renders singular version of document', () => {
-        renderWithProviders(
+        render(
             <ZipDownloadLink
                 type={'CONTRACT'}
                 documentZipPackages={

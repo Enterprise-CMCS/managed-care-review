@@ -33,6 +33,8 @@ import {
     formatFormDateForGQL,
 } from '../../../../formHelpers/formatters'
 import { ACCEPTED_SUBMISSION_FILE_TYPES } from '../../../../components/FileUpload'
+import { hasNoLoadingFiles } from '../../../../components/FileUpload/helpers'
+import { AccessibleAlertBanner } from '../../../../components/Banner/AccessibleAlertBanner/AccessibleAlertBanner'
 import { isContractAmendment } from '@mc-review/submissions'
 import { useRouteParams, useCurrentRoute } from '../../../../hooks'
 import { EQRO_SUBMISSION_FORM_ROUTES, RouteT } from '@mc-review/constants'
@@ -77,6 +79,7 @@ export const EQROContractDetails = ({
 }: ContractFormPageProps): React.ReactElement => {
     const [shouldValidate, setShouldValidate] = useState(showValidations)
     const [draftSaved, setDraftSaved] = useState(false)
+    const [draftSaveBlocked, setDraftSaveBlocked] = useState(false)
     useFocusOnRender(draftSaved, '[data-testid="saveAsDraftSuccessBanner"]')
     const { id } = useRouteParams()
     const navigate = useNavigate()
@@ -273,10 +276,17 @@ export const EQROContractDetails = ({
             redirectPath?: RouteT
         }
     ) => {
-        if (options.type === 'SAVE_AS_DRAFT' && draftSaved) {
-            setDraftSaved(false)
+        setDraftSaved(false)
+        const filesStillLoading =
+            !hasNoLoadingFiles(values.contractDocuments) ||
+            !hasNoLoadingFiles(values.supportingDocuments)
+        setDraftSaveBlocked(filesStillLoading)
+        if (filesStillLoading) {
+            setSubmitting(false)
+            return
         }
 
+        setSubmitting(true)
         // oxlint-disable-next-line no-unused-vars
         const { __typename, ...formData } =
             draftSubmission.draftRevision.formData
@@ -496,16 +506,18 @@ export const EQROContractDetails = ({
                                                 initialItems={fileItemsFromDraftSubmission(
                                                     'contract'
                                                 )}
-                                                uploadFile={(file) =>
+                                                uploadFile={(file, signal) =>
                                                     handleUploadFile(
                                                         file,
-                                                        'HEALTH_PLAN_DOCS'
+                                                        'HEALTH_PLAN_DOCS',
+                                                        signal
                                                     )
                                                 }
-                                                scanFile={(key) =>
+                                                scanFile={(key, signal) =>
                                                     handleScanFile(
                                                         key,
-                                                        'HEALTH_PLAN_DOCS'
+                                                        'HEALTH_PLAN_DOCS',
+                                                        signal
                                                     )
                                                 }
                                                 onFileItemsUpdate={({
@@ -572,16 +584,18 @@ export const EQROContractDetails = ({
                                                 initialItems={fileItemsFromDraftSubmission(
                                                     'supporting'
                                                 )}
-                                                uploadFile={(file) =>
+                                                uploadFile={(file, signal) =>
                                                     handleUploadFile(
                                                         file,
-                                                        'HEALTH_PLAN_DOCS'
+                                                        'HEALTH_PLAN_DOCS',
+                                                        signal
                                                     )
                                                 }
-                                                scanFile={(key) =>
+                                                scanFile={(key, signal) =>
                                                     handleScanFile(
                                                         key,
-                                                        'HEALTH_PLAN_DOCS'
+                                                        'HEALTH_PLAN_DOCS',
+                                                        signal
                                                     )
                                                 }
                                                 onFileItemsUpdate={({
@@ -957,9 +971,20 @@ export const EQROContractDetails = ({
                                         )}
                                     </fieldset>
 
+                                    {draftSaveBlocked && (
+                                        <AccessibleAlertBanner
+                                            role="alert"
+                                            type="warning"
+                                            heading="Draft not saved"
+                                            headingLevel="h4"
+                                        >
+                                            Wait for documents to finish
+                                            uploading and scanning, then try
+                                            again.
+                                        </AccessibleAlertBanner>
+                                    )}
                                     <PageActions
                                         backOnClick={async () => {
-                                            setSubmitting(true)
                                             // Save data before going back
                                             await handleFormSubmit(
                                                 values,

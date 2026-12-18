@@ -6,7 +6,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 import { parseKey, parseErrorToError } from '@mc-review/helpers'
-import { BucketShortName, S3BucketConfigType } from './s3Amplify'
+import type { BucketShortName, S3BucketConfigType } from './s3Client'
 import { S3ClientT } from './s3Client'
 import type { S3Error } from './s3Error'
 import { isS3Error } from './s3Error'
@@ -38,7 +38,9 @@ export function newLocalS3Client(
 
             const command = new PutObjectCommand({
                 Bucket: bucketConfig[bucket],
-                Key: filename,
+                // Match the API's object layout; the returned key remains
+                // flat for the legacy s3://bucket/key/filename reference.
+                Key: `allusers/${filename}`,
                 Body: new Uint8Array(fileBuffer),
                 ContentType: file.type,
             })
@@ -106,19 +108,10 @@ export function newLocalS3Client(
         ): Promise<string> => {
             const command = new GetObjectCommand({
                 Bucket: bucketConfig[bucket],
-                Key: s3key,
-            })
-            // Create the presigned URL.
-            const signedUrl = await getSignedUrl(s3Client, command)
-            return signedUrl
-        },
-        getZipURL: async (
-            s3key: string,
-            bucket: BucketShortName
-        ): Promise<string> => {
-            const command = new GetObjectCommand({
-                Bucket: bucketConfig[bucket],
-                Key: s3key,
+                Key:
+                    s3key.startsWith('allusers/') || s3key.startsWith('zips/')
+                        ? s3key
+                        : `allusers/${s3key}`,
             })
             // Create the presigned URL.
             const signedUrl = await getSignedUrl(s3Client, command)

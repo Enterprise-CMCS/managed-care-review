@@ -1,3 +1,5 @@
+import type { UploadFileType } from './gen/gqlClient'
+
 export const UPLOAD_FILE_TYPE_TO_MIME = {
     PDF: 'application/pdf',
     DOC: 'application/msword',
@@ -8,4 +10,4 @@ export const UPLOAD_FILE_TYPE_TO_MIME = {
     XLTM: 'application/vnd.ms-excel.template.macroEnabled.12',
     XLAM: 'application/vnd.ms-excel.addin.macroEnabled.12',
     CSV: 'text/csv',
-} as const
+} as const satisfies Record<UploadFileType, string>

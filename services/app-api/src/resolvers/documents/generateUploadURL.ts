@@ -10,7 +10,7 @@ import type { Store } from '../../postgres'
 import type { S3ClientT } from '../../s3'
 import { v4 as uuidv4 } from 'uuid'
 import type { Context } from '../../handlers/apollo_gql'
-import { UPLOAD_FILE_TYPE_TO_MIME } from './uploadFileTypeMap'
+import { UPLOAD_FILE_TYPE_TO_MIME } from '@mc-review/constants'
 import type { LDService } from '../../launchDarkly/launchDarkly'
 
 export function generateUploadURLResolver(
@@ -62,10 +62,7 @@ export function generateUploadURLResolver(
                 }
 
                 // fileType is guaranteed to be a valid UploadFileType enum by GraphQL, no additional validations needed here
-                const contentType =
-                    UPLOAD_FILE_TYPE_TO_MIME[
-                        fileType as keyof typeof UPLOAD_FILE_TYPE_TO_MIME
-                    ]
+                const contentType = UPLOAD_FILE_TYPE_TO_MIME[fileType]
 
                 const extension = fileName.split('.').pop()?.toLowerCase()
 

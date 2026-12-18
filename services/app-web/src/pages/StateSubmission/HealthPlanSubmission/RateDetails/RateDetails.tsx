@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Fieldset, Form as UswdsForm } from '@trussworks/react-uswds'
 import { FieldArray, FieldArrayRenderProps, Formik, FormikErrors } from 'formik'
 import { generatePath, useNavigate } from 'react-router-dom'
@@ -17,6 +17,8 @@ import { RateDetailsFormSchema } from './RateDetailsSchema'
 import { useS3 } from '../../../../contexts/S3Context'
 import {
     FileItemT,
+    hasNoFileErrors,
+    hasNoLoadingFiles,
     isLoadingOrHasFileErrors,
 } from '../../../../components/FileUpload'
 import { RouteT, RoutesRecord } from '@mc-review/constants'
@@ -54,8 +56,10 @@ import { InfoTag } from '../../../../components'
 import { useFocusOnRender } from '../../../../hooks/useFocusOnRender'
 import type { ErrorLike } from '@apollo/client'
 import { useMutation, useQuery } from '@apollo/client/react'
+import { AccessibleAlertBanner } from '../../../../components/Banner/AccessibleAlertBanner/AccessibleAlertBanner'
 
 export type FormikRateForm = {
+    formKey: string // stable within the form, even before a rate has a server ID
     id?: string // no id if its a new rate
     status?: HealthPlanPackageStatus // need to track status to know if this is a direct child or linked rate
     rateCertificationName?: string // need to know rate name if this rate is a linked rate
@@ -68,6 +72,7 @@ export type FormikRateForm = {
     effectiveDateEnd: string
     rateProgramIDs: RateRevision['formData']['rateProgramIDs']
     rateDocuments: FileItemT[]
+    linkedRateDocuments: RateRevision['formData']['rateDocuments']
     supportingDocuments: FileItemT[]
     rateMedicaidPopulations?: RateRevision['formData']['rateMedicaidPopulations']
     actuaryContacts: RateRevision['formData']['certifyingActuaryContacts']
@@ -128,6 +133,8 @@ const RateDetails = ({
         boolean | string
     >(false) // string is a custom error message, defaults to generic message when true
     const [draftSaved, setDraftSaved] = useState(false)
+    const [draftSaveWarning, setDraftSaveWarning] = useState<string>()
+    const savedCertificateRows = useRef(new Set<string>())
     useFocusOnRender(draftSaved, '[data-testid="saveAsDraftSuccessBanner"]')
 
     // Form validation
@@ -278,8 +285,42 @@ const RateDetails = ({
         const dsnpPopulated =
             contract?.draftRevision?.formData?.dsnpContract != null &&
             contract?.draftRevision?.formData?.dsnpContract
-        if (options.type === 'SAVE_AS_DRAFT' && draftSaved) {
+        setDraftSaveWarning(undefined)
+        if (options.type === 'SAVE_AS_DRAFT') {
             setDraftSaved(false)
+            const filesStillLoading = rateForms.some(
+                ({ rateDocuments, supportingDocuments }) =>
+                    !hasNoLoadingFiles(rateDocuments) ||
+                    !hasNoLoadingFiles(supportingDocuments)
+            )
+            if (filesStillLoading) {
+                setDraftSaveWarning(
+                    'Wait for rate documents to finish uploading and scanning, then save again.'
+                )
+                return
+            }
+
+            // A single-file upload replaces the saved certificate in the form.
+            // Do not send an empty document list when that replacement failed.
+            const hasFailedReplacement = rateForms.some(
+                ({ formKey, id, rateDocuments }) =>
+                    !hasNoFileErrors(
+                        rateDocuments.filter(({ file }) => file)
+                    ) &&
+                    (savedCertificateRows.current.has(formKey) ||
+                        initialRates.some(
+                            (rate) =>
+                                rate.id === id &&
+                                !!rate.draftRevision?.formData.rateDocuments
+                                    .length
+                        ))
+            )
+            if (hasFailedReplacement) {
+                setDraftSaveWarning(
+                    'Retry or replace the failed rate certificate upload. To save without a certificate, remove the failed file first.'
+                )
+                return
+            }
         }
         if (options.type === 'CONTINUE') {
             const fileErrorsNeedAttention = rateForms.some((rateForm) =>
@@ -332,6 +373,7 @@ const RateDetails = ({
             !displayAsStandaloneRate &&
             (options.type === 'CONTINUE' || options.type === 'SAVE_AS_DRAFT')
         ) {
+            setSubmitting(true)
             try {
                 if (!contractDraftRevision) {
                     throw new Error('Missing draft revision when saving rates')
@@ -357,6 +399,16 @@ const RateDetails = ({
                     },
                     fetchPolicy: 'network-only',
                 })
+                // Formik keeps the form open after saving, so new rows may not
+                // have a server ID in the form yet. Track what this save wrote
+                // using the same row keys that keep uploads mounted.
+                savedCertificateRows.current = new Set(
+                    formattedRateForms.flatMap(({ formKey }, index) =>
+                        updatedRates[index].formData?.rateDocuments.length
+                            ? [formKey]
+                            : []
+                    )
+                )
                 if (options.type !== 'SAVE_AS_DRAFT' && options.redirectPath) {
                     navigate(
                         generatePath(RoutesRecord[options.redirectPath], {
@@ -567,7 +619,9 @@ const RateDetails = ({
                                                 {rateForms.map(
                                                     (rateForm, index = 0) => (
                                                         <SectionCard
-                                                            key={index}
+                                                            key={
+                                                                rateForm.formKey
+                                                            }
                                                         >
                                                             <h3
                                                                 className={
@@ -590,7 +644,7 @@ const RateDetails = ({
                                                                             index
                                                                         }
                                                                         autofill={(
-                                                                            rateForm: FormikRateForm,
+                                                                            filledRate: FormikRateForm,
                                                                             autoFillLoading?:
                                                                                 | boolean
                                                                                 | undefined,
@@ -613,7 +667,11 @@ const RateDetails = ({
 
                                                                             return replace(
                                                                                 index,
-                                                                                rateForm
+                                                                                {
+                                                                                    ...filledRate,
+                                                                                    formKey:
+                                                                                        rateForm.formKey,
+                                                                                }
                                                                             )
                                                                         }}
                                                                         shouldValidate={
@@ -750,6 +808,16 @@ const RateDetails = ({
                                         )}
                                     </FieldArray>
                                 </fieldset>
+                                {draftSaveWarning && (
+                                    <AccessibleAlertBanner
+                                        role="alert"
+                                        type="warning"
+                                        heading="Draft not saved"
+                                        headingLevel="h4"
+                                    >
+                                        {draftSaveWarning}
+                                    </AccessibleAlertBanner>
+                                )}
                                 <PageActions
                                     pageVariant={
                                         displayAsStandaloneRate

@@ -6,7 +6,7 @@ import { useDocument } from '../../../hooks'
 import { useAuth } from '../../../contexts/AuthContext'
 import { DataDetailMissingField } from '../../DataDetail'
 import { GenericDocument } from '../../../gen/gqlClient'
-import { LinkWithLogging, NavLinkWithLogging } from '../../TealiumLogging'
+import { NavLinkWithLogging } from '../../TealiumLogging'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { featureFlags } from '@mc-review/common-code'
@@ -49,7 +49,7 @@ export const UploadedDocumentsTable = ({
     const initialDocState = documents.map((doc) => ({
         ...doc,
         url: null,
-        s3Key: null,
+        s3Key: doc.s3Key || null,
     }))
     const { loggedInUser } = useAuth()
     const isStateUser = loggedInUser?.__typename === 'StateUser'
@@ -214,14 +214,15 @@ export const UploadedDocumentsTable = ({
                                         }
                                         isShared={showLegacySharedRatesAcross}
                                     />
-                                    <LinkWithLogging
-                                        className={styles.inlineLink}
+                                    <a
+                                        className={`usa-link ${styles.inlineLink}`}
                                         aria-label={`${doc.name} (opens in new window)`}
                                         href={doc.url}
                                         target="_blank"
+                                        rel="noopener noreferrer"
                                     >
                                         {doc.name}
-                                    </LinkWithLogging>
+                                    </a>
                                 </th>
                             ) : (
                                 <th scope="row">
