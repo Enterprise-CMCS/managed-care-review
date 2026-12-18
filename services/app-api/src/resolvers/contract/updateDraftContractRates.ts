@@ -13,6 +13,7 @@ import { generateRateCertificationName } from '../rate/generateRateCertification
 import { canSyntheticDataWrite, canWrite } from '../../oauth/oauthAuthorization'
 import { parseAndValidateDocuments } from '../documentHelpers'
 import { getStatePrograms } from '../helpers'
+import type { ContractSubmissionType } from '../../domain-models'
 
 // Zod schemas to parse the updatedRates param since the types are not fully defined in GQL
 // CREATE / UPDATE / LINK
@@ -42,6 +43,8 @@ const updatedRateUnion = z.discriminatedUnion('type', [
     rateUpdateSchema,
     rateLinkSchema,
 ])
+
+const submissionTypesThatAllowRates: ContractSubmissionType[] = ['HEALTH_PLAN']
 
 const updatedRatesSchema = z.array(updatedRateUnion)
 
@@ -78,6 +81,67 @@ function updateDraftContractRates(
                 }
 
                 const { contractID, updatedRates, lastSeenUpdatedAt } = input
+
+                // fetch contract with rates
+                const contract = await store.findContractWithHistory(contractID)
+                if (contract instanceof Error) {
+                    if (contract instanceof NotFoundError) {
+                        throw handleNotFoundError(contract)
+                    }
+                    const errMessage = `Issue finding a contract with history with id ${contractID}. Message: ${contract.message}`
+                    logResolverError(
+                        'updateDraftContractRates',
+                        errMessage,
+                        context
+                    )
+                    throw new GraphQLError(errMessage, {
+                        extensions: {
+                            code: 'INTERNAL_SERVER_ERROR',
+                            cause: 'DB_ERROR',
+                        },
+                    })
+                }
+
+                // AUTHORIZATION
+                // Only callable by a state user from this state
+                if (isStateUser(user)) {
+                    const stateFromCurrentUser = user.stateCode
+                    if (contract.stateCode !== stateFromCurrentUser) {
+                        const errMessage =
+                            'user not authorized to update a draft from a different state'
+                        logResolverError(
+                            'updateDraftContractRates',
+                            errMessage,
+                            context
+                        )
+                        throw createForbiddenError(errMessage)
+                    }
+                    // this is a valid state user
+                } else {
+                    // any other user type is invalid
+                    const errMessage = 'user not authorized to update a draft'
+                    logResolverError(
+                        'updateDraftContractRates',
+                        errMessage,
+                        context
+                    )
+                    throw createForbiddenError(errMessage)
+                }
+
+                // Report unsupported submissions before validating rate data.
+                if (
+                    !submissionTypesThatAllowRates.includes(
+                        contract.contractSubmissionType
+                    )
+                ) {
+                    const errMsg = `Submission type ${contract.contractSubmissionType} does not support rate updates.`
+                    logResolverError(
+                        'updateDraftContractRates',
+                        errMsg,
+                        context
+                    )
+                    throw createUserInputError(errMsg)
+                }
 
                 // Parse and validate documents for each rate that has formData
                 const updatedRatesWithValidatedDocs = updatedRates.map(
@@ -144,25 +208,6 @@ function updateDraftContractRates(
                 }
 
                 const parsedUpdates = parsedRatesResult.data
-                // fetch contract with rates
-                const contract = await store.findContractWithHistory(contractID)
-                if (contract instanceof Error) {
-                    if (contract instanceof NotFoundError) {
-                        throw handleNotFoundError(contract)
-                    }
-                    const errMessage = `Issue finding a contract with history with id ${contractID}. Message: ${contract.message}`
-                    logResolverError(
-                        'updateDraftContractRates',
-                        errMessage,
-                        context
-                    )
-                    throw new GraphQLError(errMessage, {
-                        extensions: {
-                            code: 'INTERNAL_SERVER_ERROR',
-                            cause: 'DB_ERROR',
-                        },
-                    })
-                }
 
                 // AUTHORIZATION
                 // Only callable by a state user from this state

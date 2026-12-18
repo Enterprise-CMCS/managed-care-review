@@ -25,6 +25,7 @@ import type { MutationResolvers, State } from '../../gen/gqlServer'
 import {
     parseContract,
     parseEQROContract,
+    parseEnrollmentBrokerContract,
 } from '../../domain-models/contractAndRates/dataValidatorHelpers'
 import type { UpdateInfoType, PackageStatusType } from '../../domain-models'
 import type { UpdateDraftContractRatesArgsType } from '../../postgres/contractAndRates/updateDraftContractRates'
@@ -147,8 +148,8 @@ export function submitContract(
                     })
                 }
 
-                const isEQRO =
-                    contractWithHistory.contractSubmissionType === 'EQRO'
+                const contractSubmissionType =
+                    contractWithHistory.contractSubmissionType
 
                 // Validate user authorized to fetch state
                 if (contractWithHistory.stateCode !== stateFromCurrentUser) {
@@ -240,19 +241,17 @@ export function submitContract(
                 // MCR-5970 if user changes DSNP, ensure rate medicaidPopulations is cleared out
                 const isDsnp = initialFormData.dsnpContract
 
-                const parsedContract = isEQRO
-                    ? parseEQROContract(
-                          contractToParse,
-                          contractWithHistory.stateCode,
-                          store,
-                          featureFlags
-                      )
-                    : parseContract(
-                          contractToParse,
-                          contractWithHistory.stateCode,
-                          store,
-                          featureFlags
-                      )
+                const contractParsers = {
+                    HEALTH_PLAN: parseContract,
+                    EQRO: parseEQROContract,
+                    ENROLLMENT_BROKER: parseEnrollmentBrokerContract,
+                }
+                const parsedContract = contractParsers[contractSubmissionType](
+                    contractToParse,
+                    contractWithHistory.stateCode,
+                    store,
+                    featureFlags
+                )
 
                 if (parsedContract instanceof Error) {
                     const errMessage = parsedContract.message
@@ -537,6 +536,18 @@ export function submitContract(
                     })
                 }
 
+                // EB emails are not built yet (MCR-6586 to MCR-6590).
+                if (contractSubmissionType === 'ENROLLMENT_BROKER') {
+                    console.info({
+                        message:
+                            'submitContract - skipped emails for ENROLLMENT_BROKER submission',
+                        operation: 'submitContract',
+                        contractID: submitContractResult.id,
+                    })
+                    logResolverSuccess('submitContract', context)
+                    return { contract: submitContractResult }
+                }
+
                 // Send emails!
                 const status = submitContractResult.status
 
@@ -561,9 +572,10 @@ export function submitContract(
                 if (status === 'RESUBMITTED') {
                     let revisionChanges
 
+                    // Revision history diffs are only enabled for Health plan submissions
                     if (
                         featureFlags['revision-history-enhancements'] &&
-                        !isEQRO
+                        contractSubmissionType === 'HEALTH_PLAN'
                     ) {
                         const revisionDiff =
                             await store.findRevisionDiffByContractID({
@@ -586,54 +598,58 @@ export function submitContract(
                         }
                     }
 
-                    cmsContractEmailResult = isEQRO
-                        ? await emailer.sendResubmittedEQROCMSEmail(
-                              submitContractResult,
-                              updateInfo,
-                              statePrograms
-                          )
-                        : await emailer.sendResubmittedCMSEmail(
-                              submitContractResult,
-                              updateInfo,
-                              stateAnalystsEmails,
-                              statePrograms,
-                              revisionChanges
-                          )
-                    stateContractEmailResult = isEQRO
-                        ? await emailer.sendResubmittedEQROStateEmail(
-                              submitContractResult,
-                              updateInfo,
-                              submitterEmails,
-                              statePrograms
-                          )
-                        : await emailer.sendResubmittedStateEmail(
-                              submitContractResult,
-                              updateInfo,
-                              submitterEmails,
-                              statePrograms
-                          )
+                    cmsContractEmailResult =
+                        contractSubmissionType === 'EQRO'
+                            ? await emailer.sendResubmittedEQROCMSEmail(
+                                  submitContractResult,
+                                  updateInfo,
+                                  statePrograms
+                              )
+                            : await emailer.sendResubmittedCMSEmail(
+                                  submitContractResult,
+                                  updateInfo,
+                                  stateAnalystsEmails,
+                                  statePrograms,
+                                  revisionChanges
+                              )
+                    stateContractEmailResult =
+                        contractSubmissionType === 'EQRO'
+                            ? await emailer.sendResubmittedEQROStateEmail(
+                                  submitContractResult,
+                                  updateInfo,
+                                  submitterEmails,
+                                  statePrograms
+                              )
+                            : await emailer.sendResubmittedStateEmail(
+                                  submitContractResult,
+                                  updateInfo,
+                                  submitterEmails,
+                                  statePrograms
+                              )
                 } else if (status === 'SUBMITTED') {
-                    cmsContractEmailResult = isEQRO
-                        ? await emailer.sendCMSNewEQROContract(
-                              submitContractResult,
-                              statePrograms
-                          )
-                        : await emailer.sendCMSNewContract(
-                              submitContractResult,
-                              stateAnalystsEmails,
-                              statePrograms
-                          )
-                    stateContractEmailResult = isEQRO
-                        ? await emailer.sendStateNewEQROContract(
-                              submitContractResult,
-                              submitterEmails,
-                              statePrograms
-                          )
-                        : await emailer.sendStateNewContract(
-                              submitContractResult,
-                              submitterEmails,
-                              statePrograms
-                          )
+                    cmsContractEmailResult =
+                        contractSubmissionType === 'EQRO'
+                            ? await emailer.sendCMSNewEQROContract(
+                                  submitContractResult,
+                                  statePrograms
+                              )
+                            : await emailer.sendCMSNewContract(
+                                  submitContractResult,
+                                  stateAnalystsEmails,
+                                  statePrograms
+                              )
+                    stateContractEmailResult =
+                        contractSubmissionType === 'EQRO'
+                            ? await emailer.sendStateNewEQROContract(
+                                  submitContractResult,
+                                  submitterEmails,
+                                  statePrograms
+                              )
+                            : await emailer.sendStateNewContract(
+                                  submitContractResult,
+                                  submitterEmails,
+                                  statePrograms
+                              )
                 }
 
                 if (

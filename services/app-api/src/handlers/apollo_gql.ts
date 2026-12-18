@@ -21,7 +21,11 @@ import {
 import type { APIGatewayProxyEvent, Handler } from 'aws-lambda'
 
 import typeDefs from '../../../app-graphql/src/schema.graphql'
-import { assertIsAuthMode } from '@mc-review/common-code'
+import {
+    assertIsAuthMode,
+    featureFlags,
+    isGraphQLExplorerEnabled,
+} from '@mc-review/common-code'
 import type { UserType } from '../domain-models'
 import type { userFromAuthProvider } from '../authn'
 import {
@@ -128,7 +132,7 @@ function contextForRequestForFetcher(
     event: APIGatewayProxyEvent
     context: any
 }) => Promise<Context> {
-    return async ({ event, context }) => {
+    return async ({ event }) => {
         // Get the already-initialized tracer (initialized during cold start)
         const stageName = process.env.stage
         const tracer = trace.getTracer('app-api-' + stageName)
@@ -508,15 +512,20 @@ async function initializeGQLHandler(): Promise<Handler> {
         }
     }
 
-    // Configure Apollo sandbox plugin
-    let plugins = []
-    let introspectionAllowed = false // sets if we allow introspection queries
-    if (stageName === 'prod' || stageName === 'val') {
-        plugins = [ApolloServerPluginLandingPageDisabled()]
-    } else {
-        plugins = [ApolloServerPluginLandingPageLocalDefault({ embed: true })]
-        introspectionAllowed = true
-    }
+    // Configure Apollo sandbox plugin. Read once at cold start, so a flag change
+    // only applies to new Lambda instances. Prod is always off.
+    const explorerFlag = await launchDarkly.getFeatureFlag({
+        key: 'throwaway-key-graphql-explorer', // no user in context at cold start
+        flag: featureFlags.GRAPHQL_EXPLORER_TOOL.flag,
+        anonymous: true,
+    })
+    const introspectionAllowed = isGraphQLExplorerEnabled(
+        stageName,
+        explorerFlag
+    ) // sets if we allow introspection queries
+    const plugins = introspectionAllowed
+        ? [ApolloServerPluginLandingPageLocalDefault({ embed: true })]
+        : [ApolloServerPluginLandingPageDisabled()]
 
     // Add OpenTelemetry plugin to manage request span lifecycle
     const otelPlugin = {
