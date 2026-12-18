@@ -92,24 +92,20 @@ GuardDuty; the local adapter simulates scan completion.
 
 ### Download
 
-`fetchS3DownloadURL(input: { key, bucketName })` returns a one-hour GET URL. It can be
+Summary documents (including linked rate certificates), Q&A attachments, and
+ZIP downloads use signed URLs supplied by their parent queries. In deployed
+storage, the configured URL lifetime is four hours for documents and Q&A
+attachments and one hour for ZIPs.
+
+If a document has no supplied URL, the document table requests a fallback during
+hydration through `fetchS3DownloadURL(input: { key, bucketName })`. It prefers
+the stored `s3Key` and parses the legacy `s3URL` only when that key is missing.
+The deployed fallback URL has a configured lifetime of one hour. It can be
 issued before scanning finishes, but **S3 denies the download unless the object
 is clean**. Possessing a signed URL does not bypass that policy.
 
-The browser requests fresh URLs without caching them. Saved-document links use
-the URL supplied by their parent query when available. Activating an expired or
-nearly expired document or Q&A link requests a replacement from the shared-object
-API by key and bucket, without refetching that parent or calling `fetchDocument`.
-The stored `s3Key` is preferred, including for linked rate certificates. Parsing
-the legacy `s3URL` is only a fallback for records without a canonical key.
-Q&A links use the Q&A bucket. Only ZIP links renew by refetching the active
-authorized parent query containing the same ZIP package ID.
-
-Valid links retain normal navigation. Renewal opens an isolated blank tab during
-the click and navigates it after a fresh URL arrives; failure or a 30-second
-renewal timeout closes the tab and displays an accessible error. Signed URLs are
-not sent to link analytics. Keyboard and middle-click activation use the same
-renewal path; context-menu actions use the link's current URL.
+Downloads use native links without click-time renewal, and signed URLs are not
+sent to link analytics. If a link expires, reload the page to get a fresh URL.
 
 ## Access boundaries
 
@@ -171,8 +167,7 @@ responsibility of the GraphQL resolvers.
   `s3Local.ts` supplies the development adapter.
 - `services/app-web/src/s3/s3Api.ts`: API-backed browser storage and bounded scan
   polling. `s3Local.ts` retains the local storage implementation.
-- `services/app-web/src/components/DownloadLink/` and
-  `services/app-web/src/helpers/renewZipDownload.ts`: activation-time renewal.
+- `services/app-web/src/hooks/useDocument.tsx`: document table URL fallback.
 - `services/app-web/src/components/FileUpload/`: per-file cancellation and scan
   state. `hooks/useFileUpload.ts` filters incomplete/error documents before save.
 - `services/infra-cdk/lib/stacks/uploads.ts`: bucket policies, object prefixes,

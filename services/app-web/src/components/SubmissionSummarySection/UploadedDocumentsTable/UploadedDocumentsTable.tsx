@@ -1,4 +1,3 @@
-import { DocumentDownloadLink } from '../../DownloadLink/DownloadLink'
 import React, { useEffect, useState } from 'react'
 import { dayjs } from '@mc-review/dates'
 import styles from './UploadedDocumentsTable.module.scss'
@@ -215,17 +214,15 @@ export const UploadedDocumentsTable = ({
                                         }
                                         isShared={showLegacySharedRatesAcross}
                                     />
-                                    <DocumentDownloadLink
-                                        className={styles.inlineLink}
+                                    <a
+                                        className={`usa-link ${styles.inlineLink}`}
                                         aria-label={`${doc.name} (opens in new window)`}
                                         href={doc.url}
-                                        s3URL={doc.s3URL}
-                                        s3Key={doc.s3Key}
-                                        bucket="HEALTH_PLAN_DOCS"
                                         target="_blank"
+                                        rel="noopener noreferrer"
                                     >
                                         {doc.name}
-                                    </DocumentDownloadLink>
+                                    </a>
                                 </th>
                             ) : (
                                 <th scope="row">

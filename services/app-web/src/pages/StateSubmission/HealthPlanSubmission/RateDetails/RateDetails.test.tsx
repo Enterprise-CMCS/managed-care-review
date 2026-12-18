@@ -374,14 +374,13 @@ describe('RateDetails', () => {
         })
 
         it.each(['already linked', 'newly selected'])(
-            'preserves the signed link and canonical key for a rate that is %s',
+            'uses the supplied signed link without a fallback lookup for a rate that is %s',
             async (mode) => {
                 const rateID = 'linked-rate-id'
                 const rateName = 'Linked rate certification'
                 const documentName = 'linked-certificate.pdf'
-                const s3Key = 'allusers/canonical.pdf'
-                const expired =
-                    'https://example.com/doc?X-Amz-Date=20200101T000000Z&X-Amz-Expires=900&X-Amz-Signature=test'
+                const downloadURL =
+                    'https://example.com/doc.pdf?X-Amz-Signature=test'
                 const revision = rateRevisionDataMock()
                 const linkedRevision = {
                     ...revision,
@@ -394,18 +393,16 @@ describe('RateDetails', () => {
                                 id: 'linked-document',
                                 name: documentName,
                                 s3URL: `s3://bucket/stale-key/${documentName}`,
-                                s3Key,
+                                s3Key: 'allusers/canonical.pdf',
                                 s3BucketName: 'test-bucket',
                                 sha256: 'hash',
                                 dateAdded: '2026-01-01T00:00:00.000Z',
-                                downloadURL: expired,
+                                downloadURL,
                             },
                         ],
                     },
                 }
-                const getURL = vi
-                    .fn()
-                    .mockResolvedValue('https://example.com/fresh')
+                const getURL = vi.fn()
                 const { user } = renderWithProviders(
                     <Routes>
                         <Route
@@ -465,30 +462,8 @@ describe('RateDetails', () => {
                 const link = await screen.findByRole('link', {
                     name: `${documentName} (opens in new window)`,
                 })
-                expect(link).toHaveAttribute('href', expired)
+                expect(link).toHaveAttribute('href', downloadURL)
                 expect(getURL).not.toHaveBeenCalled()
-
-                const replace = vi.fn()
-                const open = vi.spyOn(window, 'open').mockReturnValue({
-                    opener: null,
-                    location: { replace },
-                    close: vi.fn(),
-                } as unknown as Window)
-                try {
-                    await user.click(link)
-                    await waitFor(() =>
-                        expect(replace).toHaveBeenCalledWith(
-                            'https://example.com/fresh'
-                        )
-                    )
-                    expect(getURL).toHaveBeenCalledTimes(1)
-                    expect(getURL).toHaveBeenCalledWith(
-                        s3Key,
-                        'HEALTH_PLAN_DOCS'
-                    )
-                } finally {
-                    open.mockRestore()
-                }
             }
         )
 

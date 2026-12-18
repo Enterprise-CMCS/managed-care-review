@@ -1,4 +1,3 @@
-import { DocumentDownloadLink } from '../../../components/DownloadLink/DownloadLink'
 import styles from './QATable.module.scss'
 import { User } from '../../../gen/gqlClient'
 import { NavLinkWithLogging } from '../../../components'
@@ -51,17 +50,15 @@ export const QuestionDisplayTable = ({
                     <tr key={doc.name + index}>
                         <th scope="row">
                             {doc.downloadURL ? (
-                                <DocumentDownloadLink
-                                    className={styles.inlineLink}
+                                <a
+                                    className={`usa-link ${styles.inlineLink}`}
                                     aria-label={`${doc.name} (opens in new window)`}
                                     href={doc.downloadURL}
-                                    s3URL={doc.s3URL}
-                                    s3Key={doc.s3Key}
-                                    bucket="QUESTION_ANSWER_DOCS"
                                     target="_blank"
+                                    rel="noopener noreferrer"
                                 >
                                     {doc.name}
-                                </DocumentDownloadLink>
+                                </a>
                             ) : (
                                 doc.name
                             )}

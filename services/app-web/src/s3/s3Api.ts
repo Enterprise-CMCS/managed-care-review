@@ -1,3 +1,4 @@
+import { UPLOAD_FILE_TYPE_TO_MIME } from '@mc-review/constants'
 import { parseKey } from '@mc-review/helpers'
 import type { ApolloClient } from '@apollo/client'
 import {
@@ -8,6 +9,10 @@ import {
 } from '../gen/gqlClient'
 import type { BucketShortName, S3BucketConfigType, S3ClientT } from './s3Client'
 import { recordJSException } from '@mc-review/otel'
+
+function isUploadFileType(extension: string): extension is UploadFileType {
+    return Object.hasOwn(UPLOAD_FILE_TYPE_TO_MIME, extension)
+}
 
 // Covers both polling delays and time spent waiting for a status response.
 export const SCAN_TIMEOUT_MS = 60_000
@@ -84,8 +89,20 @@ export function newApiS3Client(
 ): S3ClientT {
     return {
         uploadFile: async (file, bucket, signal) => {
-            // Get a server-generated key and exact signing contract before sending bytes.
             throwIfAborted(signal)
+            const dot = file.name.lastIndexOf('.')
+            const extension =
+                dot === -1 ? '' : file.name.slice(dot + 1).toLowerCase()
+            const fileType = extension.toUpperCase()
+            // Use the same lowercase comparison as generateUploadURL.
+            if (
+                !isUploadFileType(fileType) ||
+                fileType.toLowerCase() !== extension
+            ) {
+                throw new Error('Unsupported upload file extension')
+            }
+
+            // Get a server-generated key and exact signing contract before sending bytes.
             let upload
             try {
                 const { data } = await abortable(
@@ -94,10 +111,7 @@ export function newApiS3Client(
                         variables: {
                             input: {
                                 fileName: file.name,
-                                fileType: (file.name
-                                    .split('.')
-                                    .pop()
-                                    ?.toUpperCase() || '') as UploadFileType,
+                                fileType,
                                 bucketName: bucket,
                                 includeContentDisposition: true,
                             },
@@ -115,8 +129,8 @@ export function newApiS3Client(
             }
             throwIfAborted(signal)
 
-            // These headers must match the signed contract. The precondition
-            // makes the key create-only, so retries cannot replace a scanned file.
+            // The presigned URL doesn't tell us the required header values.
+            // Match the backend signing contract, including its create-only precondition.
             let response: Response
             try {
                 response = await fetch(upload.uploadURL, {

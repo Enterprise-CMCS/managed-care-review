@@ -35,7 +35,7 @@ afterEach(() => vi.unstubAllGlobals())
 for (const bucket of ['HEALTH_PLAN_DOCS', 'QUESTION_ANSWER_DOCS'] as const) {
     it(`uploads to ${bucket} with the backend's exact signed headers`, async () => {
         const client = newApiS3Client(buckets, apollo)
-        const file = new File(['file bytes'], 'My Report.PDF', {
+        const file = new File(['file bytes'], 'My Report.final.PdF', {
             type: 'application/pdf',
         })
         expect(await client.uploadFile(file, bucket)).toBe(
@@ -45,7 +45,7 @@ for (const bucket of ['HEALTH_PLAN_DOCS', 'QUESTION_ANSWER_DOCS'] as const) {
             mutation: GenerateUploadUrlDocument,
             variables: {
                 input: {
-                    fileName: 'My Report.PDF',
+                    fileName: 'My Report.final.PdF',
                     fileType: 'PDF',
                     bucketName: bucket,
                     includeContentDisposition: true,
@@ -58,7 +58,8 @@ for (const bucket of ['HEALTH_PLAN_DOCS', 'QUESTION_ANSWER_DOCS'] as const) {
             credentials: 'omit',
             headers: {
                 'Content-Type': 'application/pdf',
-                'Content-Disposition': 'attachment; filename=My%20Report.PDF',
+                'Content-Disposition':
+                    'attachment; filename=My%20Report.final.PdF',
                 'If-None-Match': '*',
             },
         })
@@ -89,6 +90,20 @@ it.each([
         expect(uploadFetch.mock.calls[0][1]?.headers).toEqual(
             expect.objectContaining({ 'Content-Type': contentType })
         )
+    }
+)
+
+it.each(['PDF', 'report.', 'report.txt', 'report.pdf.txt', 'report.cſv'])(
+    'rejects %s before requesting an upload URL',
+    async (fileName) => {
+        const client = newApiS3Client(buckets, apollo)
+        const file = new File(['bytes'], fileName, { type: 'application/pdf' })
+
+        await expect(
+            client.uploadFile(file, 'HEALTH_PLAN_DOCS')
+        ).rejects.toThrow('Unsupported upload file extension')
+        expect(mutate).not.toHaveBeenCalled()
+        expect(uploadFetch).not.toHaveBeenCalled()
     }
 )
 
@@ -150,13 +165,13 @@ it('normalizes fetch network errors for the existing auth recheck path', async (
     )
 })
 
-it('does not start an upload that was already cancelled', async () => {
+it('checks cancellation before validating the file extension', async () => {
     const controller = new AbortController()
     controller.abort()
     const client = newApiS3Client(buckets, apollo)
     await expect(
         client.uploadFile(
-            new File(['bytes'], 'report.pdf'),
+            new File(['bytes'], 'report.txt'),
             'HEALTH_PLAN_DOCS',
             controller.signal
         )
