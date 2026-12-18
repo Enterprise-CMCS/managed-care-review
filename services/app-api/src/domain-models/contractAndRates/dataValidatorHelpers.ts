@@ -254,12 +254,15 @@ const parseContractDraftRevisionInput = (
             if (!contract.draftRevision) {
                 return new Error('EQRO draft update requires a draft revision')
             }
+
             const parsed = validateEQROContractDraftRevisionInput(
                 formData,
                 stateCode,
                 store
             )
+
             if (parsed instanceof Error) return parsed
+
             return parseAndUpdateEqroFields(
                 contract.draftRevision.formData,
                 parsed
@@ -271,6 +274,19 @@ const parseContractDraftRevisionInput = (
                 formData,
                 stateCode,
                 store
+            )
+        case 'ENROLLMENT_BROKER':
+            if (!contract.draftRevision) {
+                return new Error('EQRO draft update requires a draft revision')
+            }
+
+            const parsed = validateEBContractDraftRevisionInput(formData)
+
+            if (parsed instanceof Error) return parsed
+
+            return parseAndUpdateEbFields(
+                contract.draftRevision.formData,
+                parsed
             )
         default: {
             // Health plan draft schema.

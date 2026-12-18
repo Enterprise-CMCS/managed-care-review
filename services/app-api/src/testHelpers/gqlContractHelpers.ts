@@ -34,6 +34,7 @@ import type { ContractSubmissionType, ContractType } from '../domain-models'
 import {
     mockGqlContractDraftRevisionFormDataInput,
     mockGqlEBContractDraftRevisionFormDataInput,
+    mockGqlEQROContractDraftRevisionFormDataInput,
     mockGqlILOSContractDraftRevisionFormDataInput,
 } from './gqlContractInputMocks'
 import type { GraphQLFormattedError } from 'graphql/index'
@@ -396,10 +397,7 @@ const createAndUpdateTestEBContract = async (
         server,
         draftContract.id,
         draftContract.draftRevision?.updatedAt,
-        mockGqlEBContractDraftRevisionFormDataInput(
-            stateCode,
-            contractFormDataOverrides
-        )
+        contractFormDataOverrides
     )
 }
 
@@ -539,61 +537,12 @@ const createAndUpdateTestEQROContract = async (
         },
         'EQRO'
     )
-    const draftRevision = draftContract.draftRevision
-    const formData = draftRevision?.formData
-
-    if (!formData) {
-        throw new Error(
-            'Unexpected error: draft contract does not contain a draft revision.'
-        )
-    }
-
-    await updateTestContractDraftRevision(
+    return await updateTestContractDraftRevision(
         server,
         draftContract.id,
-        draftRevision?.updatedAt,
-        {
-            // Keep EQRO conditional question trigger fields the same, complete all other fields.
-            // Update conditional EQRO conditional fields these combination
-            // of booleans for EQRO fields does not reflect real world only for testing.
-            ...mockGqlContractDraftRevisionFormDataInput(),
-            submissionType: 'CONTRACT_ONLY',
-            submissionDescription: 'A complete EQRO submission',
-            contractType: 'BASE',
-            managedCareEntities: ['MCO'],
-            populationCovered: 'MEDICAID_AND_CHIP',
-            eqroNewContractor: true,
-            eqroProvisionChipEqrRelatedActivities: true,
-            eqroProvisionMcoEqrOrRelatedActivities: true,
-            eqroProvisionNewMcoEqrRelatedActivities: true,
-            eqroProvisionMcoNewOptionalActivity: true,
-            riskBasedContract: undefined,
-            dsnpContract: undefined,
-            contractExecutionStatus: 'EXECUTED',
-            inLieuServicesAndSettings: undefined,
-            modifiedBenefitsProvided: undefined,
-            modifiedGeoAreaServed: undefined,
-            modifiedMedicaidBeneficiaries: undefined,
-            modifiedRiskSharingStrategy: undefined,
-            modifiedIncentiveArrangements: undefined,
-            modifiedWitholdAgreements: undefined,
-            modifiedStateDirectedPayments: undefined,
-            modifiedPassThroughPayments: undefined,
-            modifiedPaymentsForMentalDiseaseInstitutions: undefined,
-            modifiedMedicalLossRatioStandards: undefined,
-            modifiedOtherFinancialPaymentIncentive: undefined,
-            modifiedEnrollmentProcess: undefined,
-            modifiedGrevienceAndAppeal: undefined,
-            modifiedNetworkAdequacyStandards: undefined,
-            modifiedLengthOfContract: undefined,
-            modifiedNonRiskPaymentArrangements: undefined,
-            statutoryRegulatoryAttestation: undefined,
-            statutoryRegulatoryAttestationDescription: undefined,
-            ...contractFormDataOverrides,
-        }
+        draftContract.draftRevision?.updatedAt,
+        contractFormDataOverrides
     )
-
-    return await fetchTestContract(server, draftContract.id)
 }
 
 async function createAndUpdateTestContractWithRate(
@@ -787,8 +736,7 @@ const updateTestContractDraftRevision = async (
 
     const formDataMocks = {
         HEALTH_PLAN: mockGqlContractDraftRevisionFormDataInput,
-        //TODO: Add a mock function for ILOS
-        EQRO: mockGqlContractDraftRevisionFormDataInput,
+        EQRO: mockGqlEQROContractDraftRevisionFormDataInput,
         ENROLLMENT_BROKER: mockGqlEBContractDraftRevisionFormDataInput,
         ILOS: mockGqlILOSContractDraftRevisionFormDataInput,
     }

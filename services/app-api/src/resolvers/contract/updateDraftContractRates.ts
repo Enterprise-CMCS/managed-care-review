@@ -61,7 +61,10 @@ const updatedRateUnion = z.discriminatedUnion('type', [
     rateExternalSchema,
 ])
 
-const submissionTypesThatAllowRates: ContractSubmissionType[] = ['HEALTH_PLAN']
+const submissionTypesThatAllowRates: ContractSubmissionType[] = [
+    'HEALTH_PLAN',
+    'ILOS',
+]
 
 const updatedRatesSchema = z.array(updatedRateUnion)
 
