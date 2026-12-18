@@ -12,7 +12,6 @@ import {
     clearMetadataFromContractFormData,
     createAndUpdateTestEQROContract,
     createAndUpdateTestILOSContract,
-    mockGqlContractDraftRevisionFormDataInput,
     must,
     testS3Client,
 } from '../../testHelpers'
@@ -3070,17 +3069,14 @@ describe('submitContract', () => {
                 stateServer,
                 unlockedContract.id,
                 unlockedContract.draftRevision?.updatedAt,
-                mockGqlContractDraftRevisionFormDataInput(
-                    unlockedContract.stateCode,
-                    {
-                        ...unlockedContract.draftRevision.formData,
-                        eqroNewContractor: true,
-                        eqroProvisionMcoNewOptionalActivity: true,
-                        eqroProvisionNewMcoEqrRelatedActivities: true,
-                        eqroProvisionChipEqrRelatedActivities: true,
-                        eqroProvisionMcoEqrOrRelatedActivities: true,
-                    }
-                )
+                {
+                    ...unlockedContract.draftRevision.formData,
+                    eqroNewContractor: true,
+                    eqroProvisionMcoNewOptionalActivity: true,
+                    eqroProvisionNewMcoEqrRelatedActivities: true,
+                    eqroProvisionChipEqrRelatedActivities: true,
+                    eqroProvisionMcoEqrOrRelatedActivities: true,
+                }
             )
 
             const resubmittedContract = await submitTestContract(

@@ -30,6 +30,7 @@ import {
 import {
     mockGqlContractDraftRevisionFormDataInput,
     mockGqlEBContractDraftRevisionFormDataInput,
+    mockGqlEQROContractDraftRevisionFormDataInput,
 } from '../../testHelpers'
 
 describe(`Tests UpdateContractDraftRevision`, () => {
@@ -691,10 +692,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     server,
                     draft.id,
                     fetched.draftRevision?.updatedAt,
-                    mockGqlEBContractDraftRevisionFormDataInput(
-                        fetched.stateCode,
-                        fetched.draftRevision?.formData
-                    )
+                    fetched.draftRevision?.formData
                 )
                 expect(saved.draftRevision?.formData.ebContractor).toEqual(
                     expected
@@ -802,10 +800,10 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 server,
                 draft.id,
                 draft.draftRevision?.updatedAt,
-                mockGqlEBContractDraftRevisionFormDataInput(draft.stateCode, {
+                {
                     contractType: 'AMENDMENT',
                     ...ebFields,
-                })
+                }
             )
 
             const { ebContractorID, ...expectedAnswers } = ebFields
@@ -886,18 +884,15 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     server,
                     draft.id,
                     draft.draftRevision?.updatedAt,
-                    mockGqlEBContractDraftRevisionFormDataInput(
-                        draft.stateCode,
-                        {
-                            contractType: 'AMENDMENT',
-                            ebNewContractor: emptyValue,
-                            ebBaseContractInMCReview: emptyValue,
-                            ebPreviousAmendmentInMCReview: emptyValue,
-                            ebAmendmentNumber: emptyValue,
-                            ebStateContractIdentifier: emptyValue,
-                            ebContractorID: emptyValue,
-                        }
-                    )
+                    {
+                        contractType: 'AMENDMENT',
+                        ebNewContractor: emptyValue,
+                        ebBaseContractInMCReview: emptyValue,
+                        ebPreviousAmendmentInMCReview: emptyValue,
+                        ebAmendmentNumber: emptyValue,
+                        ebStateContractIdentifier: emptyValue,
+                        ebContractorID: emptyValue,
+                    }
                 )
 
                 expect(updated.draftRevision?.formData).toEqual(
@@ -1078,10 +1073,10 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 server,
                 contract.id,
                 contract.draftRevision?.updatedAt,
-                mockGqlContractDraftRevisionFormDataInput(contract.stateCode, {
+                {
                     ...formData,
                     contractType: 'AMENDMENT',
-                })
+                }
             )
 
             const updatedFormData = updatedContract.draftRevision?.formData
@@ -1102,11 +1097,11 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 server,
                 contract.id,
                 updatedContract.draftRevision?.updatedAt,
-                mockGqlContractDraftRevisionFormDataInput(contract.stateCode, {
+                {
                     ...updatedFormData,
                     eqroNewContractor: true,
                     eqroProvisionMcoNewOptionalActivity: false,
-                })
+                }
             )
 
             const updatedEQROFormData = updateEQROFields.draftRevision?.formData
@@ -1138,7 +1133,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     input: {
                         contractID: contract.id,
                         lastSeenUpdatedAt: contract.draftRevision?.updatedAt,
-                        formData: mockGqlContractDraftRevisionFormDataInput(
+                        formData: mockGqlEQROContractDraftRevisionFormDataInput(
                             contract.stateCode,
                             {
                                 ...formData,
@@ -1176,7 +1171,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     input: {
                         contractID: contract.id,
                         lastSeenUpdatedAt: contract.draftRevision?.updatedAt,
-                        formData: mockGqlContractDraftRevisionFormDataInput(
+                        formData: mockGqlEQROContractDraftRevisionFormDataInput(
                             contract.stateCode,
                             {
                                 ...formData,
