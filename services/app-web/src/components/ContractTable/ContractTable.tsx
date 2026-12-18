@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react'
 import {
+    Cell,
+    Row,
     ColumnFiltersState,
     createColumnHelper,
     flexRender,
@@ -69,7 +71,7 @@ export type ContractTableProps = {
     filterCountClassName?: string
 }
 
-function submissionURL(
+export function submissionURL(
     id: ContractInDashboardType['id'],
     status: ContractInDashboardType['status'],
     contractSubmissionType: ContractInDashboardType['contractSubmissionType'],
@@ -315,6 +317,25 @@ export const stateFilterFn = (
     return filterValue.includes(cellValue)
 }
 
+// Program names shown as pill tags in a dashboard table cell
+export const ProgramTags = ({
+    programs,
+}: {
+    programs: Pick<Program, 'id' | 'name'>[]
+}): React.ReactElement => (
+    <>
+        {programs.map((program) => (
+            <Tag
+                data-testid="program-tag"
+                key={program.id}
+                className={`radius-pill ${styles.programTag}`}
+            >
+                {program.name}
+            </Tag>
+        ))}
+    </>
+)
+
 export const programsFilterFn = (
     row: any,
     columnId: string,
@@ -323,6 +344,35 @@ export const programsFilterFn = (
     const cellValue = row.getValue(columnId) as Program[]
     return cellValue.some((program) => filterValue.includes(program.name))
 }
+
+type ContractTableRowProps = {
+    row: Row<ContractInDashboardType>
+    visibleCells: Cell<ContractInDashboardType, unknown>[]
+}
+
+/**
+ * One row of the table. Memoized so a state update in ContractTable, like the caption
+ * or the filter analytics, does not render every row again.
+ */
+const ContractTableRow = React.memo(function ContractTableRow({
+    row,
+    visibleCells,
+}: ContractTableRowProps): React.ReactElement {
+    return (
+        <tr data-testid={`row-${row.original.id}`}>
+            {visibleCells.map((cell) => (
+                <RowCellElement
+                    key={cell.id}
+                    data-testid={cell.column.columnDef.meta?.dataTestID}
+                    className={getColumnClassName(cell.column.id)}
+                    element={cell.column.id === 'ID' ? 'th' : 'td'}
+                >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </RowCellElement>
+            ))}
+        </tr>
+    )
+})
 
 export const ContractTable = ({
     caption,
@@ -456,18 +506,7 @@ export const ContractTable = ({
             columnHelper.accessor('programs', {
                 id: 'programs',
                 header: 'Programs',
-                cell: (info) =>
-                    info.getValue().map((program) => {
-                        return (
-                            <Tag
-                                data-testid="program-tag"
-                                key={program.id}
-                                className={`radius-pill ${styles.programTag}`}
-                            >
-                                {program.name}
-                            </Tag>
-                        )
-                    }),
+                cell: (info) => <ProgramTags programs={info.getValue()} />,
                 meta: {
                     dataTestID: `${tableConfig.rowIDName}-programs`,
                 },
@@ -517,6 +556,16 @@ export const ContractTable = ({
         [eqroSubmissions, isNotStateUser, tableConfig.rowIDName]
     )
 
+    // Memoized so the visible cells of a row keep their identity between renders.
+    const columnVisibility = React.useMemo(
+        () => ({
+            stateName: isNotStateUser,
+            submissionType: isNotStateUser,
+            contractSubmissionType: eqroSubmissions,
+        }),
+        [isNotStateUser, eqroSubmissions]
+    )
+
     const setColumnFilters = React.useCallback(
         (updater: Updater<ColumnFiltersState>) => {
             const nextFilters =
@@ -543,11 +592,7 @@ export const ContractTable = ({
         getCoreRowModel: getCoreRowModel(),
         state: {
             columnFilters,
-            columnVisibility: {
-                stateName: isNotStateUser,
-                submissionType: isNotStateUser,
-                contractSubmissionType: eqroSubmissions,
-            },
+            columnVisibility,
         },
         onColumnFiltersChange: setColumnFilters,
         getFacetedUniqueValues: getFacetedUniqueValues(),
@@ -916,33 +961,11 @@ export const ContractTable = ({
                         </thead>
                         <tbody>
                             {filteredRows.map((row) => (
-                                <tr
+                                <ContractTableRow
                                     key={row.id}
-                                    data-testid={`row-${row.original.id}`}
-                                >
-                                    {row.getVisibleCells().map((cell) => (
-                                        <RowCellElement
-                                            key={cell.id}
-                                            data-testid={
-                                                cell.column.columnDef.meta
-                                                    ?.dataTestID
-                                            }
-                                            className={getColumnClassName(
-                                                cell.column.id
-                                            )}
-                                            element={
-                                                cell.column.id === 'ID'
-                                                    ? 'th'
-                                                    : 'td'
-                                            }
-                                        >
-                                            {flexRender(
-                                                cell.column.columnDef.cell,
-                                                cell.getContext()
-                                            )}
-                                        </RowCellElement>
-                                    ))}
-                                </tr>
+                                    row={row}
+                                    visibleCells={row.getVisibleCells()}
+                                />
                             ))}
                         </tbody>
                         {tableCaption}

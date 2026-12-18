@@ -161,10 +161,10 @@ const commonSettingPageTest = async () => {
 
     // Check the table cells
     expect(
-        within(tableAutomated).getByText('testRate@example.com')
+        within(tableAutomated).getByText('testOact@example.com')
     ).toBeInTheDocument()
     expect(
-        within(tableAutomated).getByText('testPolicy@example.com')
+        within(tableAutomated).getByText('testDmcpReview@example.com')
     ).toBeInTheDocument()
     expect(
         within(tableAutomated).getByText('testDmco@example.com')
@@ -270,7 +270,7 @@ afterEach(() => {
 
 describe.each(combinedAuthorizedUsers)(
     'Settings tests for $userRole',
-    ({ userRole, mockUser }) => {
+    ({ mockUser }) => {
         it('renders settings pages', async () => {
             renderWithProviders(<CommonSettingsRoute />, {
                 apolloProvider: {

@@ -5,6 +5,8 @@ import {
     newContractCMSEmail,
     newContractStateEmail,
     newEqroContractStateEmail,
+    newILOSSubmissionCMSEmail,
+    newILOSSubmissionStateEmail,
     unlockContractCMSEmail,
     undoUnlockContractCMSEmail,
     undoUnlockContractStateEmail,
@@ -107,6 +109,16 @@ type Emailer = {
         statePrograms: ProgramType[]
     ) => Promise<void | Error>
     sendStateNewEQROContract: (
+        contract: ContractType,
+        submitterEmails: string[],
+        statePrograms: ProgramType[]
+    ) => Promise<void | Error>
+    sendCMSNewILOSSubmission: (
+        contract: ContractType,
+        stateAnalystsEmails: StateAnalystsEmails,
+        statePrograms: ProgramType[]
+    ) => Promise<void | Error>
+    sendStateNewILOSSubmission: (
         contract: ContractType,
         submitterEmails: string[],
         statePrograms: ProgramType[]
@@ -335,6 +347,40 @@ function emailer(
             statePrograms
         ) {
             const emailData = await newEqroContractStateEmail(
+                contract,
+                submitterEmails,
+                config,
+                statePrograms
+            )
+            if (emailData instanceof Error) {
+                return emailData
+            } else {
+                return await this.sendEmail(emailData)
+            }
+        },
+        sendCMSNewILOSSubmission: async function (
+            contract,
+            stateAnalystsEmails,
+            statePrograms
+        ) {
+            const emailData = await newILOSSubmissionCMSEmail(
+                contract,
+                config,
+                stateAnalystsEmails,
+                statePrograms
+            )
+            if (emailData instanceof Error) {
+                return emailData
+            } else {
+                return await this.sendEmail(emailData)
+            }
+        },
+        sendStateNewILOSSubmission: async function (
+            contract,
+            submitterEmails,
+            statePrograms
+        ) {
+            const emailData = await newILOSSubmissionStateEmail(
                 contract,
                 submitterEmails,
                 config,

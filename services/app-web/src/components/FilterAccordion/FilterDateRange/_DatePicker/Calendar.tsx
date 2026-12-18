@@ -109,6 +109,7 @@ export const Calendar = ({
     const forwardOneYear = i18n.forwardOneYear
 
     useEffect(() => {
+        // oxlint-disable-next-line react/exhaustive-deps
         calendarWasHidden = false
         // oxlint-disable-next-line react/exhaustive-deps
     }, [])

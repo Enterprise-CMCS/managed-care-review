@@ -105,4 +105,4 @@ async function lockTableRowForUpdate(
     }
 }
 
-export { runTransactionWithRowLock }
+export { runTransactionWithRowLock, lockTableRowForUpdate }

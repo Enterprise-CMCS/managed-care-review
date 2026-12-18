@@ -4,8 +4,10 @@ import {
     ratePackageSubmissionSchema,
     eqroContractPackageSubmissionSchema,
     ebContractPackageSubmissionSchema,
+    ilosContractPackageSubmissionSchema,
     contractUndoUnlockPackageSchema,
     eqroContractUndoUnlockPackageSchema,
+    ilosContractUndoUnlockPackageSchema,
     rateUndoUnlockPackageSchema,
 } from './packageSubmissions'
 import { contractRevisionSchema, rateRevisionSchema } from './revisionTypes'
@@ -26,6 +28,7 @@ import { contractSubmissionTypeSchema } from './contractSubmissionType'
 import {
     eqroContractRevisionSchema,
     ebContractRevisionSchema,
+    ilosContractRevisionSchema,
 } from './revisionTypes'
 import {
     contractDataOverrideSchema,
@@ -39,6 +42,8 @@ const contractWithoutDraftRatesSchema = z.object({
     id: z.uuid(),
     createdAt: z.date(),
     updatedAt: z.date(),
+    // Date of the first submission, honoring admin overrides. Undefined for unsubmitted drafts.
+    initiallySubmittedAt: z.date().optional(),
     // Last persisted contract action that should affect display freshness.
     lastActionDate: z.date().nullish(),
     status: statusSchema,
@@ -64,6 +69,8 @@ const eqroContractDraftSchema = z.object({
     id: z.uuid(),
     createdAt: z.date(),
     updatedAt: z.date(),
+    // Date of the first submission, honoring admin overrides. Undefined for unsubmitted drafts.
+    initiallySubmittedAt: z.date().optional(),
     status: statusSchema,
     reviewStatus: contractReviewStatusSchema,
     consolidatedStatus: consolidatedContractStatusSchema,
@@ -86,6 +93,8 @@ const ebContractDraftSchema = z.object({
     id: z.uuid(),
     createdAt: z.date(),
     updatedAt: z.date(),
+    // Date of the first submission, honoring admin overrides. Undefined for unsubmitted drafts.
+    initiallySubmittedAt: z.date().optional(),
     status: statusSchema,
     reviewStatus: contractReviewStatusSchema,
     consolidatedStatus: consolidatedContractStatusSchema,
@@ -99,6 +108,33 @@ const ebContractDraftSchema = z.object({
     // All revisions are submitted and in reverse chronological order
     revisions: z.array(ebContractRevisionSchema),
     packageSubmissions: z.array(ebContractPackageSubmissionSchema),
+    questions: indexContractQuestionsPayload.optional(),
+})
+
+// ILOS submissions are stored in the contract tables but are not contracts. This mirrors
+// contractWithoutDraftRatesSchema with the ILOS revision and package schemas; draftRates
+// and withdrawnRates are added in ilosContractSchema because ILOS links rates like a health plan.
+const ilosContractDraftSchema = z.object({
+    id: z.uuid(),
+    createdAt: z.date(),
+    updatedAt: z.date(),
+    // Date of the first submission, honoring admin overrides. Undefined for unsubmitted drafts.
+    initiallySubmittedAt: z.date().optional(),
+    lastActionDate: z.date().nullish(),
+    status: statusSchema,
+    reviewStatus: contractReviewStatusSchema,
+    consolidatedStatus: consolidatedContractStatusSchema,
+    stateCode: z.string(),
+    mccrsID: z.string().optional(),
+    stateNumber: z.number().min(1),
+    contractSubmissionType: z.literal('ILOS'),
+    // If this submission is in a DRAFT or UNLOCKED status, there will be a draftRevision
+    draftRevision: ilosContractRevisionSchema.optional(),
+    reviewStatusActions: z.array(contractReviewActionSchema).optional(),
+    // All revisions are submitted and in reverse chronological order
+    revisions: z.array(ilosContractRevisionSchema),
+    packageSubmissions: z.array(ilosContractPackageSubmissionSchema),
+    undoUnlockPackages: z.array(ilosContractUndoUnlockPackageSchema).optional(),
     questions: indexContractQuestionsPayload.optional(),
 })
 
@@ -150,6 +186,7 @@ export {
     contractSubmissionTypeSchema,
     eqroContractDraftSchema,
     ebContractDraftSchema,
+    ilosContractDraftSchema,
 }
 
 export type {

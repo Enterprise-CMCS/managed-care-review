@@ -19,7 +19,9 @@ const parseContractType = (
     if (contractType === 'EQRO' || contractType === 'eqro') return 'EQRO'
     if (contractType === 'HEALTH_PLAN' || contractType === 'health-plan')
         return 'Health plan'
-    if (contractType === 'ENROLLMENT_BROKER') return 'EB'
+    if (contractType === 'ENROLLMENT_BROKER' || contractType === 'eb')
+        return 'EB'
+    if (contractType === 'ilos' || contractType === 'ILOS') return 'ILOS'
 
     return undefined
 }
