@@ -572,9 +572,10 @@ export function submitContract(
                 if (status === 'RESUBMITTED') {
                     let revisionChanges
 
+                    // Revision history diffs are only enabled for Health plan submissions
                     if (
                         featureFlags['revision-history-enhancements'] &&
-                        contractSubmissionType !== 'EQRO'
+                        contractSubmissionType === 'HEALTH_PLAN'
                     ) {
                         const revisionDiff =
                             await store.findRevisionDiffByContractID({
