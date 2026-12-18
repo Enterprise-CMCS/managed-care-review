@@ -33,7 +33,7 @@
         "@types/papaparse": "^5.5.3",
         "@types/uuid": "^11.0.0",
         "octokit": "^5.0.7",
-        "papaparse": "^5.7.1"
+        "papaparse": "^5.7.2"
     },
     "devDependencies": {
         "@octokit/action": "^8.0.4",
