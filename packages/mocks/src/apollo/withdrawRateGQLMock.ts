@@ -1,3 +1,4 @@
+import { rateResponse } from './packageResponseFixtures'
 import {
     Rate,
     WithdrawRateDocument,
@@ -58,7 +59,7 @@ const withdrawRateMockSuccess = (
         result: {
             data: {
                 withdrawRate: {
-                    rate,
+                    rate: rateResponse(rate),
                 },
             },
         },
@@ -128,7 +129,7 @@ const undoWithdrawRateMockSuccess = (
         result: {
             data: {
                 undoWithdrawRate: {
-                    rate,
+                    rate: rateResponse(rate),
                 },
             },
         },
@@ -164,30 +165,31 @@ const undoWithdrawRateMockFailure =
         }
     }
 
-const withdrawRateMockFailure = (): MockLink.MockedResponse<WithdrawRateMutation> => {
-    const graphQLError = new GraphQLError('Issue withdrawing rate', {
-        extensions: {
-            code: 'NOT_FOUND',
-            cause: 'DB_ERROR',
-        },
-    })
+const withdrawRateMockFailure =
+    (): MockLink.MockedResponse<WithdrawRateMutation> => {
+        const graphQLError = new GraphQLError('Issue withdrawing rate', {
+            extensions: {
+                code: 'NOT_FOUND',
+                cause: 'DB_ERROR',
+            },
+        })
 
-    return {
-        request: {
-            query: WithdrawRateDocument,
-            variables: {
-                input: {
-                    rateID: 'test-abc-123',
-                    updatedReason: 'withdraw rate',
+        return {
+            request: {
+                query: WithdrawRateDocument,
+                variables: {
+                    input: {
+                        rateID: 'test-abc-123',
+                        updatedReason: 'withdraw rate',
+                    },
                 },
             },
-        },
-        result: {
-            data: null,
-            errors: [graphQLError],
-        },
+            result: {
+                data: null,
+                errors: [graphQLError],
+            },
+        }
     }
-}
 
 export {
     withdrawRateMockFailure,

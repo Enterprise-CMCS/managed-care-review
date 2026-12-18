@@ -5,7 +5,7 @@ hooks:
     # Forgive me. This hook passes the edited files in as argv, so we && echo to make them harmless
     - cp src/schema.graphql ../app-web/src/gen/ && echo "HI"
     - cp src/schema.graphql ../cypress/gen/ && echo "HI"
-    - cp ../app-web/src/gen/gqlClient.tsx ../app-api/src/gen/ && echo "HI"
+    - cp ../app-web/src/gen/gqlClient.tsx ../app-web/src/gen/gqlSchema.ts ../app-api/src/gen/ && echo "HI"
 generates:
   ../app-api/src/gen/gqlServer.d.ts:
     plugins:
@@ -31,103 +31,80 @@ generates:
         ContractRevision: ../domain-models#ContractRevisionType
         ContractPackageSubmission: ../domain-models#ContractPackageSubmissionWithCauseType
         RatePackageSubmission: ../domain-models#RatePackageSubmissionWithCauseType
-  ../app-web/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
+  # The operations plugin generates only types selected by documents. Keep the full
+  # schema types in a separate module, and re-export them for existing consumers.
+  ../app-web/src/gen/gqlSchema.ts: &clientSchema
     plugins:
       - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
     config:
       enumsAsTypes: true
-      # Client inputs and results use the serialized GraphQL date formats.
-      scalars: &clientDateScalars
+      scalars: &wireScalars
         Date: string
         DateTime: string
+        JSON: unknown
+  ../app-web/src/gen/gqlClient.tsx:
+    documents: &appDocuments
+      - src/fragments/*.graphql
+      - src/queries/*.graphql
+      - src/mutations/*.graphql
+    plugins: &clientPlugins
+      - 'typescript-operations'
+      - 'typed-document-node'
+      - add:
+          content: "export type * from './gqlSchema'"
+    config:
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../app-web/src/gen/gqlSchema.ts
+  ../../packages/common-code/src/gen/gqlSchema.ts: *clientSchema
   ../../packages/common-code/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+    documents: *appDocuments
+    plugins: *clientPlugins
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../../packages/common-code/src/gen/gqlSchema.ts
+  ../../packages/helpers/src/gen/gqlSchema.ts: *clientSchema
   ../../packages/helpers/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+    documents: *appDocuments
+    plugins: *clientPlugins
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../../packages/helpers/src/gen/gqlSchema.ts
+  ../../packages/constants/src/gen/gqlSchema.ts: *clientSchema
   ../../packages/constants/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+    documents: *appDocuments
+    plugins: *clientPlugins
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../../packages/constants/src/gen/gqlSchema.ts
+  ../../packages/submissions/src/gen/gqlSchema.ts: *clientSchema
   ../../packages/submissions/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+    documents: *appDocuments
+    plugins: *clientPlugins
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../../packages/submissions/src/gen/gqlSchema.ts
+  ../cypress/gen/gqlSchema.ts: *clientSchema
   ../cypress/gen/gqlClient.ts:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+    documents: *appDocuments
+    plugins: *clientPlugins
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../cypress/gen/gqlSchema.ts
+  ../synthetic-data/src/gen/gqlSchema.ts: *clientSchema
   ../synthetic-data/src/gen/gqlClient.ts:
     documents:
       - ../synthetic-data/src/graphql/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+    plugins: *clientPlugins
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../synthetic-data/src/gen/gqlSchema.ts
+  ../../packages/mocks/src/gen/gqlSchema.ts: *clientSchema
   ../../packages/mocks/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+    documents: *appDocuments
+    plugins: *clientPlugins
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      scalars: *wireScalars
+      importSchemaTypesFrom: ../../packages/mocks/src/gen/gqlSchema.ts
   # ./src/common-code/graphql/generated/graphql.schema.json:
   #   plugins:
   #     - 'introspection'

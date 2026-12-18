@@ -1,3 +1,4 @@
+import { contractResponse } from './packageResponseFixtures'
 import { MockLink } from '@apollo/client/testing'
 import {
     Contract,
@@ -45,7 +46,7 @@ const undoApproveContractMockSuccess = (
         result: {
             data: {
                 undoApproveContract: {
-                    contract,
+                    contract: contractResponse(contract),
                 },
             },
         },

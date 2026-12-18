@@ -74,6 +74,7 @@ it('displays save as draft button for editing a existing submission', async () =
     mockData.id = 'test-123'
     mockData.contractSubmissionType = 'EQRO'
     mockData.draftRevision.formData.submissionType = 'CONTRACT_ONLY'
+    mockData.draftRevision.formData.procurementAttestation = null
     mockData.draftRates = []
 
     renderWithProviders(

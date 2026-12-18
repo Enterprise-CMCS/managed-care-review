@@ -228,7 +228,7 @@ const convertGQLRateToRateForm = (
         ),
         effectiveDateEnd: formatForForm(rateForm?.amendmentEffectiveDateEnd),
         rateProgramIDs: rateForm?.rateProgramIDs ?? [],
-        rateMedicaidPopulations: rateForm?.rateMedicaidPopulations,
+        rateMedicaidPopulations: rateForm?.rateMedicaidPopulations ?? undefined,
         rateDocuments: formatDocumentsForForm({
             documents: rateForm?.rateDocuments,
             getKey: getKey,

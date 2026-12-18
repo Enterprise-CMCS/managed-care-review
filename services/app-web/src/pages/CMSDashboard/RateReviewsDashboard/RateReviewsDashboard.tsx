@@ -71,7 +71,7 @@ const RateReviewsDashboard = (): React.ReactElement => {
                 // Errors - data handling
                 const draftRevision = rate.draftRevision
 
-                if (draftRevision === undefined) {
+                if (!draftRevision) {
                     console.error(
                         'Programming Error: an unlocked rate came back with no draft',
                         rate

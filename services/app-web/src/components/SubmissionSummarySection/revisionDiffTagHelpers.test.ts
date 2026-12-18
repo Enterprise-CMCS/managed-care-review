@@ -8,13 +8,11 @@ const change = (
     oldValue: unknown,
     newValue: unknown
 ): FieldChanges[number] => ({
-    __typename: 'RevisionDiffFieldChange',
     fieldPath,
     oldValue:
         oldValue === undefined
             ? null
             : {
-                  __typename: 'RevisionDiffFieldValue',
                   valueType: 'STRING',
                   value: oldValue,
               },
@@ -22,7 +20,6 @@ const change = (
         newValue === undefined
             ? null
             : {
-                  __typename: 'RevisionDiffFieldValue',
                   valueType: 'STRING',
                   value: newValue,
               },

@@ -5,8 +5,6 @@ import {
     ContractStripped,
     RateRevision,
     UnlockedContract,
-    CmsUser,
-    StateUser,
     Rate,
     IndexContractQuestionsPayload,
     ContractDraftRevisionFormDataInput,
@@ -51,7 +49,7 @@ function mockContractQuestions(
                         createdAt: '2022-12-16T00:00:00.000Z',
                         addedBy: mockValidCMSUser({
                             divisionAssignment: null,
-                        }) as CmsUser,
+                        }),
                         round: 1,
                         documents: [
                             {
@@ -67,7 +65,7 @@ function mockContractQuestions(
                                 __typename: 'QuestionResponse' as const,
                                 id: 'response-to-dmco-1-id',
                                 questionID: 'dmco-question-1-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
                                     {
@@ -88,7 +86,7 @@ function mockContractQuestions(
                         id: 'dmco-question-2-id',
                         contractID,
                         createdAt: '2022-12-18T00:00:00.000Z',
-                        addedBy: mockValidCMSUser() as CmsUser,
+                        addedBy: mockValidCMSUser(),
                         round: 2,
                         documents: [
                             {
@@ -123,7 +121,7 @@ function mockContractQuestions(
                         round: 1,
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'DMCP',
-                        }) as CmsUser,
+                        }),
                         documents: [
                             {
                                 id: 'dmcp-question-1-document-1',
@@ -138,7 +136,7 @@ function mockContractQuestions(
                                 __typename: 'QuestionResponse' as const,
                                 id: 'response-to-dmcp-1-id',
                                 questionID: 'dmcp-question-1-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
                                     {
@@ -166,7 +164,7 @@ function mockContractQuestions(
                         createdAt: '2022-12-14T00:00:00.000Z',
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'OACT',
-                        }) as CmsUser,
+                        }),
                         round: 1,
                         documents: [
                             {
@@ -182,7 +180,7 @@ function mockContractQuestions(
                                 __typename: 'QuestionResponse' as const,
                                 id: 'response-to-oact-1-id',
                                 questionID: 'oact-question-1-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-17T00:00:00.000Z',
                                 documents: [
                                     {
@@ -206,7 +204,7 @@ function mockContractQuestions(
                         round: 2,
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'OACT',
-                        }) as CmsUser,
+                        }),
                         documents: [
                             {
                                 id: 'oact-question-2-document-1',
@@ -221,7 +219,7 @@ function mockContractQuestions(
                                 __typename: 'QuestionResponse' as const,
                                 id: 'response-to-oact-2-id',
                                 questionID: 'oact-question-2-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
                                     {
@@ -3270,7 +3268,7 @@ const mockWithdrawnRates = (parentContractID?: string): Rate[] => {
                     },
                     contractRevisions: [],
                     rateRevision: {
-                        id: 'test-rate-revision-id',
+                        id: 'test-withdrawn-rate-revision-1234',
                         rateID: '1234',
                         createdAt: '2021-01-01T00:00:00.000Z',
                         updatedAt: '2021-01-01T00:00:00.000Z',
@@ -3311,7 +3309,7 @@ const mockWithdrawnRates = (parentContractID?: string): Rate[] => {
                     },
                     contractRevisions: [],
                     rateRevision: {
-                        id: 'test-rate-revision-id',
+                        id: 'test-withdrawn-rate-revision-5678',
                         rateID: '5678',
                         createdAt: '2021-01-01T00:00:00.000Z',
                         updatedAt: '2021-01-01T00:00:00.000Z',
