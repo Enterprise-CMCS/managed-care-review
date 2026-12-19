@@ -4,8 +4,10 @@ import type { State, StateUserFragmentFragment } from '../gen/gqlClient'
 function stateResponse(state: State) {
     return {
         ...state,
+        __typename: 'State',
         programs: state.programs.map((program) => ({
             ...program,
+            __typename: 'Program' as const,
             deprecatedByProgramId: program.deprecatedByProgramId ?? null,
         })),
     } satisfies StateUserFragmentFragment['state']

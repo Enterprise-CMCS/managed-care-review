@@ -211,7 +211,6 @@ describe('StateDashboard', () => {
             reviewStatusActions: [
                 {
                     __typename: 'ContractReviewStatusActions',
-                    contractID: 'test-abc-approved',
                     updatedAt: '2100-01-01T00:00:00.000Z',
                     actionType: 'MARK_AS_APPROVED',
                 },

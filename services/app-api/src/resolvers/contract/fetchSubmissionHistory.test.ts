@@ -4,7 +4,7 @@ import {
     type FetchSubmissionHistoryQuery,
 } from '../../gen/gqlClient'
 import type { ApolloServer } from '@apollo/server'
-import type { Contract } from '../../gen/gqlServer'
+import type { Contract } from '../../gen/gqlClient'
 import {
     constructTestPostgresServer,
     createTestQuestion,
@@ -199,7 +199,7 @@ describe('fetchSubmissionHistory', () => {
             rateID: linkedRateID,
             description: 'Pre-link rate override excluded from target history',
             overrides: {
-                initiallySubmittedAt: '2020-01-01T00:00:00.000Z',
+                initiallySubmittedAt: new Date('2020-01-01T00:00:00.000Z'),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })
@@ -241,7 +241,7 @@ describe('fetchSubmissionHistory', () => {
             rateID: linkedRateID,
             description: 'First attached window rate override',
             overrides: {
-                initiallySubmittedAt: '2020-02-01T00:00:00.000Z',
+                initiallySubmittedAt: new Date('2020-02-01T00:00:00.000Z'),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })
@@ -331,7 +331,7 @@ describe('fetchSubmissionHistory', () => {
             rateID: linkedRateID,
             description: 'Gap rate override excluded from target history',
             overrides: {
-                initiallySubmittedAt: '2020-03-01T00:00:00.000Z',
+                initiallySubmittedAt: new Date('2020-03-01T00:00:00.000Z'),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })
@@ -384,7 +384,7 @@ describe('fetchSubmissionHistory', () => {
             rateID: linkedRateID,
             description: 'Second attached window rate override',
             overrides: {
-                initiallySubmittedAt: '2020-04-01T00:00:00.000Z',
+                initiallySubmittedAt: new Date('2020-04-01T00:00:00.000Z'),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })
@@ -483,7 +483,7 @@ describe('fetchSubmissionHistory', () => {
             description:
                 'Post-delink rate override excluded from target history',
             overrides: {
-                initiallySubmittedAt: '2020-05-01T00:00:00.000Z',
+                initiallySubmittedAt: new Date('2020-05-01T00:00:00.000Z'),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })

@@ -1,5 +1,9 @@
+import type { RateRevisionFragmentFragment as RateRevision } from '../../../gen/gqlClient'
 //@eslint-gignore  jest/no-disabled-tests
 import {
+    mockRateQuestions,
+    mockEmptyRateQuestions,
+    fetchRateWithQuestionsMockSuccess,
     fetchContractWithQuestionsMockSuccess,
     fetchCurrentUserMock,
     fetchRateMockSuccess,
@@ -8,8 +12,9 @@ import {
     mockValidCMSUser,
     mockValidStateUser,
     rateDataMock,
+    mockRateSubmittedWithQuestions,
 } from '@mc-review/mocks'
-import { IndexRateQuestionsPayload, RateRevision } from '../../../gen/gqlClient'
+
 import { renderWithProviders } from '../../../testHelpers'
 import { Route, Routes } from 'react-router-dom'
 import { SubmissionSideNav } from '../../SubmissionSideNav'
@@ -18,7 +23,6 @@ import { ContractQuestionResponse } from './ContractQuestionResponse'
 import { RateSummary, SubmissionSummary } from '../../SubmissionSummary'
 import { RateQuestionResponse } from './RateQuestionResponse'
 import { screen, waitFor, within } from '@testing-library/react'
-import { fetchRateWithQuestionsMockSuccess } from '@mc-review/mocks'
 import { RateSummarySideNav } from '../../SubmissionSideNav/RateSummarySideNav'
 
 describe('RateQuestionResponse', () => {
@@ -311,81 +315,8 @@ describe('RateQuestionResponse', () => {
             </Routes>
         )
 
-        const rateWithAnsweredQuestions = () => {
-            const mockedResponse = fetchRateWithQuestionsMockSuccess({
-                rate: { id: 'test-rate-id' },
-            })
-            const rate = (
-                mockedResponse.result as {
-                    data: {
-                        fetchRate: { rate: ReturnType<typeof rateDataMock> }
-                    }
-                }
-            ).data.fetchRate.rate
-
-            return {
-                ...rate,
-                questions: {
-                    ...rate.questions!,
-                    DMCOQuestions: {
-                        ...rate.questions!.DMCOQuestions,
-                        edges: rate.questions!.DMCOQuestions.edges.map(
-                            (edge) =>
-                                edge.node.id === 'dmco-question-1-id'
-                                    ? {
-                                          ...edge,
-                                          node: {
-                                              ...edge.node,
-                                              responses: [
-                                                  {
-                                                      __typename:
-                                                          'QuestionResponse' as const,
-                                                      id: 'response-to-dmco-1-id',
-                                                      questionID:
-                                                          'dmco-question-1-id',
-                                                      addedBy:
-                                                          mockValidStateUser(),
-                                                      createdAt:
-                                                          '2022-12-16T00:00:00.000Z',
-                                                      documents: [
-                                                          {
-                                                              id: 'response-to-dmco-1-document-1',
-                                                              s3URL: 's3://bucketname/key/response-to-dmco-1-document-1',
-                                                              name: 'response-to-dmco-1-document-1',
-                                                              downloadURL:
-                                                                  'https://example.com/response-to-dmco-1-document-1',
-                                                          },
-                                                      ],
-                                                  },
-                                              ],
-                                          },
-                                      }
-                                    : edge
-                        ),
-                    },
-                },
-            }
-        }
-
         it('renders no questions text', async () => {
-            const indexRateQuestions: IndexRateQuestionsPayload = {
-                __typename: 'IndexRateQuestionsPayload',
-                DMCOQuestions: {
-                    __typename: 'RateQuestionList',
-                    totalCount: 0,
-                    edges: [],
-                },
-                DMCPQuestions: {
-                    __typename: 'RateQuestionList',
-                    totalCount: 0,
-                    edges: [],
-                },
-                OACTQuestions: {
-                    __typename: 'RateQuestionList',
-                    totalCount: 0,
-                    edges: [],
-                },
-            }
+            const indexRateQuestions = mockEmptyRateQuestions()
             renderWithProviders(<CommonCMSRoutes />, {
                 apolloProvider: {
                     mocks: [
@@ -537,7 +468,12 @@ describe('RateQuestionResponse', () => {
         })
 
         it('renders Add questions button when all existing rate questions have responses', async () => {
-            const rate = rateWithAnsweredQuestions()
+            const rate = mockRateSubmittedWithQuestions({
+                id: 'test-rate-id',
+                questions: mockRateQuestions('test-rate-id', {
+                    allAnswered: true,
+                }),
+            })
 
             renderWithProviders(<CommonCMSRoutes />, {
                 apolloProvider: {
@@ -642,8 +578,8 @@ describe('RateQuestionResponse', () => {
                 expect(screen.getByText('System error')).toBeInTheDocument()
             })
         })
-        it('renders waring banner if CMS user has no assigned division', async () => {
-            const rate = rateDataMock()
+        it('renders warning banner if CMS user has no assigned division', async () => {
+            const rate = mockRateSubmittedWithQuestions({ id: 'test-rate-id' })
             renderWithProviders(<CommonCMSRoutes />, {
                 apolloProvider: {
                     mocks: [
@@ -677,7 +613,7 @@ describe('RateQuestionResponse', () => {
         })
 
         it('does not render an Add questions button for a DMCP user', async () => {
-            const rate = rateDataMock()
+            const rate = mockRateSubmittedWithQuestions({ id: 'test-rate-id' })
             renderWithProviders(<CommonCMSRoutes />, {
                 apolloProvider: {
                     mocks: [
@@ -707,7 +643,7 @@ describe('RateQuestionResponse', () => {
         })
 
         it('does not render an Add questions button for an OACT user', async () => {
-            const rate = rateDataMock()
+            const rate = mockRateSubmittedWithQuestions({ id: 'test-rate-id' })
             renderWithProviders(<CommonCMSRoutes />, {
                 apolloProvider: {
                     mocks: [

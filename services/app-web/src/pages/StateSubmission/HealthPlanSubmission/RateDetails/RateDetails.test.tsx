@@ -8,6 +8,11 @@ import {
     renderWithProviders,
 } from '../../../../testHelpers'
 import {
+    type Rate,
+    mockRateForm,
+    updateInfoMock,
+    mockUpdatedBy,
+    mockDocument,
     fetchCurrentUserMock,
     fetchContractMockSuccess,
     updateDraftContractRatesMockSuccess,
@@ -32,7 +37,6 @@ import {
     clickRemoveIndexRate,
     fillOutIndexRate,
 } from '../../../../testHelpers/jestRateHelpers'
-import { RateStripped } from '../../../../gen/gqlClient'
 
 describe('RateDetails', () => {
     // BRING THESE TESTS BACK WHEN WE RE-p IMPLEMENT SINGLE RATE EDIT
@@ -246,27 +250,27 @@ describe('RateDetails', () => {
                                         formData: {
                                             ...rateRevisionDataMock().formData,
                                             rateDocuments: [
-                                                {
+                                                mockDocument({
                                                     s3URL: 's3://bucketname/one-one/one-one.png',
                                                     name: 'one one',
                                                     sha256: 'fakeSha1',
                                                     dateAdded:
                                                         new Date().toISOString(),
-                                                },
-                                                {
+                                                }),
+                                                mockDocument({
                                                     s3URL: 's3://bucketname/one-two/one-two.png',
                                                     name: 'one two',
                                                     sha256: 'fakeSha2',
                                                     dateAdded:
                                                         new Date().toISOString(),
-                                                },
-                                                {
+                                                }),
+                                                mockDocument({
                                                     s3URL: 's3://bucketname/one-three/one-three.png',
                                                     name: 'one three',
                                                     sha256: 'fakeSha3',
                                                     dateAdded:
                                                         new Date().toISOString(),
-                                                },
+                                                }),
                                             ],
                                         },
                                     },
@@ -931,8 +935,8 @@ describe('RateDetails', () => {
                                                         ...rateRevisionDataMock()
                                                             .formData,
                                                         rateCapitationType:
-                                                            undefined,
-                                                        rateType: undefined,
+                                                            null,
+                                                        rateType: null,
                                                     },
                                                 },
                                                 { id: 'test-abc-123' }
@@ -952,8 +956,8 @@ describe('RateDetails', () => {
                                                         ...rateRevisionDataMock()
                                                             .formData,
                                                         rateCapitationType:
-                                                            undefined,
-                                                        rateType: undefined,
+                                                            null,
+                                                        rateType: null,
                                                     },
                                                 },
                                                 { id: 'test-abc-123' }
@@ -1061,21 +1065,21 @@ describe('RateDetails', () => {
                                 formData: {
                                     ...rateRevisionDataMock().formData,
                                     rateDocuments: [
-                                        {
+                                        mockDocument({
                                             s3URL: 's3://bucketname/one-one/one-one.png',
                                             name: 'one one',
                                             sha256: 'fakeSha1',
-                                        },
-                                        {
+                                        }),
+                                        mockDocument({
                                             s3URL: 's3://bucketname/one-two/one-two.png',
                                             name: 'one two',
                                             sha256: 'fakeSha2',
-                                        },
-                                        {
+                                        }),
+                                        mockDocument({
                                             s3URL: 's3://bucketname/one-three/one-three.png',
                                             name: 'one three',
                                             sha256: 'fakeSha3',
-                                        },
+                                        }),
                                     ],
                                 },
                             }
@@ -1147,81 +1151,63 @@ describe('RateDetails', () => {
             expect(dropdownOptions).toHaveLength(3)
         })
 
-        it('lists dropdown options in desc order by latest submission date', async () => {
-            const rates: RateStripped[] = [
-                {
-                    ...strippedRateDataMock(),
-                    id: 'test-id-123',
-                    stateNumber: 1,
-                    latestSubmittedRevision: {
-                        ...strippedRateDataMock().latestSubmittedRevision,
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
+        function ratesForDropdown(firstRate?: Partial<Rate>) {
+            const stateUser = mockUpdatedBy({
+                email: 'aang@example.com',
+                givenName: 'Aang',
+                familyName: 'Airman',
+            })
+            const admin = mockUpdatedBy({
+                email: 'aang@example.com',
+                givenName: 'Iroh',
+                familyName: 'Hotman',
+                role: 'ADMIN_USER',
+            })
+            return [
+                strippedRateDataMock(
+                    {
+                        submitInfo: updateInfoMock({
                             updatedAt: '2022-04-10T00:00:00.000Z',
-                            updatedBy: {
-                                email: 'aang@example.com',
-                                role: 'ADMIN_USER',
-                                familyName: 'Hotman',
-                                givenName: 'Iroh',
-                            },
+                            updatedBy: admin,
                             updatedReason: 'Resubmit',
-                        },
-                        formData: {
-                            ...strippedRateDataMock().latestSubmittedRevision
-                                .formData,
+                        }),
+                        formData: mockRateForm({
                             rateCertificationName: 'Third-Position-Rate',
-                        },
+                        }),
                     },
-                },
-                {
-                    ...strippedRateDataMock(),
-                    id: 'test-id-124',
-                    stateNumber: 2,
-                    latestSubmittedRevision: {
-                        ...strippedRateDataMock().latestSubmittedRevision,
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
+                    { id: 'test-id-123', stateNumber: 1, ...firstRate }
+                ),
+                strippedRateDataMock(
+                    {
+                        submitInfo: updateInfoMock({
                             updatedAt: '2024-04-10T00:00:00.000Z',
-                            updatedBy: {
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Airman',
-                                givenName: 'Aang',
-                            },
+                            updatedBy: stateUser,
                             updatedReason: 'Resubmit',
-                        },
-                        formData: {
-                            ...strippedRateDataMock().latestSubmittedRevision
-                                .formData,
+                        }),
+                        formData: mockRateForm({
                             rateCertificationName: 'First-Position-Rate',
-                        },
+                        }),
                     },
-                },
-                {
-                    ...strippedRateDataMock(),
-                    id: 'test-id-125',
-                    stateNumber: 3,
-                    latestSubmittedRevision: {
-                        ...strippedRateDataMock().latestSubmittedRevision,
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
+                    { id: 'test-id-124', stateNumber: 2 }
+                ),
+                strippedRateDataMock(
+                    {
+                        submitInfo: updateInfoMock({
                             updatedAt: '2024-04-08T00:00:00.000Z',
-                            updatedBy: {
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Airman',
-                                givenName: 'Aang',
-                            },
+                            updatedBy: stateUser,
                             updatedReason: 'Resubmit',
-                        },
-                        formData: {
-                            ...strippedRateDataMock().latestSubmittedRevision
-                                .formData,
+                        }),
+                        formData: mockRateForm({
                             rateCertificationName: 'Second-Position-Rate',
-                        },
+                        }),
                     },
-                },
+                    { id: 'test-id-125', stateNumber: 3 }
+                ),
             ]
+        }
+
+        it('lists dropdown options in desc order by latest submission date', async () => {
+            const rates = ratesForDropdown()
 
             const { user } = renderWithProviders(
                 <Routes>
@@ -1292,82 +1278,10 @@ describe('RateDetails', () => {
         })
 
         it('omits withdrawn rates from the dropdown options', async () => {
-            const rates: RateStripped[] = [
-                {
-                    ...strippedRateDataMock(),
-                    id: 'test-id-123',
-                    stateNumber: 1,
-                    consolidatedStatus: 'WITHDRAWN',
-                    reviewStatus: 'WITHDRAWN',
-                    latestSubmittedRevision: {
-                        ...strippedRateDataMock().latestSubmittedRevision,
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2022-04-10T00:00:00.000Z',
-                            updatedBy: {
-                                email: 'aang@example.com',
-                                role: 'ADMIN_USER',
-                                familyName: 'Hotman',
-                                givenName: 'Iroh',
-                            },
-                            updatedReason: 'Resubmit',
-                        },
-                        formData: {
-                            ...strippedRateDataMock().latestSubmittedRevision
-                                .formData,
-                            rateCertificationName: 'Third-Position-Rate',
-                        },
-                    },
-                },
-                {
-                    ...strippedRateDataMock(),
-                    id: 'test-id-124',
-                    stateNumber: 2,
-                    latestSubmittedRevision: {
-                        ...strippedRateDataMock().latestSubmittedRevision,
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2024-04-10T00:00:00.000Z',
-                            updatedBy: {
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Airman',
-                                givenName: 'Aang',
-                            },
-                            updatedReason: 'Resubmit',
-                        },
-                        formData: {
-                            ...strippedRateDataMock().latestSubmittedRevision
-                                .formData,
-                            rateCertificationName: 'First-Position-Rate',
-                        },
-                    },
-                },
-                {
-                    ...strippedRateDataMock(),
-                    id: 'test-id-125',
-                    stateNumber: 3,
-                    latestSubmittedRevision: {
-                        ...strippedRateDataMock().latestSubmittedRevision,
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2024-04-08T00:00:00.000Z',
-                            updatedBy: {
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Airman',
-                                givenName: 'Aang',
-                            },
-                            updatedReason: 'Resubmit',
-                        },
-                        formData: {
-                            ...strippedRateDataMock().latestSubmittedRevision
-                                .formData,
-                            rateCertificationName: 'Second-Position-Rate',
-                        },
-                    },
-                },
-            ]
+            const rates = ratesForDropdown({
+                consolidatedStatus: 'WITHDRAWN',
+                reviewStatus: 'WITHDRAWN',
+            })
 
             const { user } = renderWithProviders(
                 <Routes>
@@ -1462,21 +1376,21 @@ describe('RateDetails', () => {
                                     formData: {
                                         ...rateRevisionDataMock().formData,
                                         rateDocuments: [
-                                            {
+                                            mockDocument({
                                                 s3URL: 's3://bucketname/one-one/one-one.png',
                                                 name: 'one one',
                                                 sha256: 'fakeSha1',
-                                            },
-                                            {
+                                            }),
+                                            mockDocument({
                                                 s3URL: 's3://bucketname/one-two/one-two.png',
                                                 name: 'one two',
                                                 sha256: 'fakeSha2',
-                                            },
-                                            {
+                                            }),
+                                            mockDocument({
                                                 s3URL: 's3://bucketname/one-three/one-three.png',
                                                 name: 'one three',
                                                 sha256: 'fakeSha3',
-                                            },
+                                            }),
                                         ],
                                     },
                                 },
@@ -1551,21 +1465,21 @@ describe('RateDetails', () => {
                                     formData: {
                                         ...rateRevisionDataMock().formData,
                                         rateDocuments: [
-                                            {
+                                            mockDocument({
                                                 s3URL: 's3://bucketname/one-one/one-one.png',
                                                 name: 'one one',
                                                 sha256: 'fakeSha1',
-                                            },
-                                            {
+                                            }),
+                                            mockDocument({
                                                 s3URL: 's3://bucketname/one-two/one-two.png',
                                                 name: 'one two',
                                                 sha256: 'fakeSha2',
-                                            },
-                                            {
+                                            }),
+                                            mockDocument({
                                                 s3URL: 's3://bucketname/one-three/one-three.png',
                                                 name: 'one three',
                                                 sha256: 'fakeSha3',
-                                            },
+                                            }),
                                         ],
                                     },
                                 },
@@ -1842,9 +1756,9 @@ describe('RateDetails', () => {
         })
 
         it('when rate previously submitted question is answered with NO', async () => {
-            const contract = mockContractPackageDraft()
-            contract.id = 'test-abc-123'
-            contract.draftRevision!.formData.dsnpContract = true
+            const contract = mockContractPackageDraft({
+                formData: { dsnpContract: true },
+            })
             const { user } = renderWithProviders(
                 <Routes>
                     <Route
@@ -2065,8 +1979,9 @@ describe('RateDetails', () => {
 
     describe('handles medicaid populations for D-SNP associated rates', () => {
         it('renders rate Medicaid populations question', async () => {
-            const contract = mockContractPackageDraft()
-            contract.draftRevision!.formData.dsnpContract = true
+            const contract = mockContractPackageDraft({
+                formData: { dsnpContract: true },
+            })
             renderWithProviders(
                 <Routes>
                     <Route
@@ -2107,8 +2022,9 @@ describe('RateDetails', () => {
         })
 
         it('does not render rate Medicaid populations question without dsnp', async () => {
-            const contract = mockContractPackageDraft()
-            contract.draftRevision!.formData.dsnpContract = false
+            const contract = mockContractPackageDraft({
+                formData: { dsnpContract: false },
+            })
             renderWithProviders(
                 <Routes>
                     <Route

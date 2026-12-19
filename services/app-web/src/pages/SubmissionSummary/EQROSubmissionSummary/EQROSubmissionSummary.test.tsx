@@ -1487,10 +1487,13 @@ describe('EQROSubmissionSummary - Unlock submission button tests', () => {
                 consolidatedStatus: 'APPROVED',
                 reviewStatusActions: [
                     {
+                        __typename: 'ContractReviewStatusActions',
+                        dateApprovalReleasedToState: null,
                         actionType: 'MARK_AS_APPROVED',
                         contractID: 'test-abc-123',
                         updatedAt: new Date().toISOString(),
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'cmsapprover@example.com',
                             familyName: 'Smith',
                             givenName: 'John',

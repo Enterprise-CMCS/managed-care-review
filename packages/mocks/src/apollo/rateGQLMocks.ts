@@ -1,4 +1,5 @@
 import {
+    type RateRevisionFragmentFragment as RateRevision,
     FetchRateDocument,
     FetchRateQuery,
     FetchRateWithQuestionsDocument,
@@ -7,14 +8,15 @@ import {
     IndexRatesStrippedDocument,
     IndexRatesStrippedQuery,
     IndexRatesQuery,
-    Rate,
-    RateRevision,
-    RateStripped,
     IndexRatesStrippedWithRelatedContractsQuery,
     IndexRatesStrippedWithRelatedContractsDocument,
 } from '../gen/gqlClient'
+
 import { MockLink } from '@apollo/client/testing'
 import {
+    type Rate,
+    type RateWithQuestions,
+    type RateStripped,
     draftRateDataMock,
     rateDataMock,
     mockRateSubmittedWithQuestions,
@@ -36,9 +38,8 @@ const fetchRateMockSuccess = (
         result: {
             data: {
                 fetchRate: {
-                    rate: {
-                        ...rateData,
-                    },
+                    __typename: 'FetchRatePayload',
+                    rate: rateData,
                 },
             },
         },
@@ -59,9 +60,8 @@ const fetchDraftRateMockSuccess = (
         result: {
             data: {
                 fetchRate: {
-                    rate: {
-                        ...rateData,
-                    },
+                    __typename: 'FetchRatePayload',
+                    rate: rateData,
                 },
             },
         },
@@ -79,6 +79,7 @@ const indexRatesStrippedMockSuccess = (
     ]
     const ratesEdge = mockRates.map((rate) => {
         return {
+            __typename: 'RateStrippedEdge' as const,
             node: rate,
         }
     })
@@ -94,6 +95,7 @@ const indexRatesStrippedMockSuccess = (
         result: {
             data: {
                 indexRatesStripped: {
+                    __typename: 'IndexRatesStrippedPayload',
                     totalCount: ratesEdge.length,
                     edges: ratesEdge,
                 },
@@ -113,6 +115,7 @@ const indexRatesStrippedWithRelatedContractsMockSuccess = (
     ]
     const ratesEdge = mockRates.map((rate) => {
         return {
+            __typename: 'RateStrippedEdge' as const,
             node: rate,
         }
     })
@@ -130,6 +133,7 @@ const indexRatesStrippedWithRelatedContractsMockSuccess = (
         result: {
             data: {
                 indexRatesStripped: {
+                    __typename: 'IndexRatesStrippedPayload',
                     totalCount: ratesEdge.length,
                     edges: ratesEdge,
                 },
@@ -149,6 +153,7 @@ const indexRatesMockSuccess = (
     ]
     const ratesEdge = mockRates.map((rate) => {
         return {
+            __typename: 'RateEdge' as const,
             node: rate,
         }
     })
@@ -164,6 +169,7 @@ const indexRatesMockSuccess = (
         result: {
             data: {
                 indexRates: {
+                    __typename: 'IndexRatesPayload',
                     totalCount: ratesEdge.length,
                     edges: ratesEdge,
                 },
@@ -213,7 +219,7 @@ const fetchRateWithQuestionsMockSuccess = ({
     rate,
     rateRev,
 }: {
-    rate?: Partial<Rate>
+    rate?: Partial<RateWithQuestions>
     rateRev?: Partial<RateRevision>
 }): MockLink.MockedResponse<FetchRateWithQuestionsQuery> => {
     const rateID = rate?.id ?? rateRev?.rateID ?? 'rate-123'
@@ -230,9 +236,8 @@ const fetchRateWithQuestionsMockSuccess = ({
         result: {
             data: {
                 fetchRate: {
-                    rate: {
-                        ...rateData,
-                    },
+                    __typename: 'FetchRatePayload',
+                    rate: rateData,
                 },
             },
         },

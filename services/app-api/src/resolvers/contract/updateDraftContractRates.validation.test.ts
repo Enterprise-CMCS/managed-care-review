@@ -11,6 +11,7 @@ import { updateDraftContractRates } from './updateDraftContractRates'
 function mockRateFormDataInput() {
     return {
         ...gqlRateFormDataInput(),
+        rateDateCertified: undefined,
         rateDateStart: new Date('2024-01-01'),
         rateDateEnd: new Date('2025-01-01'),
         amendmentEffectiveDateStart: new Date('2024-02-01'),

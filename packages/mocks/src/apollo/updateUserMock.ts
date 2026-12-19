@@ -17,6 +17,7 @@ const updateDivisionMockSuccess = (
         result: {
             data: {
                 updateDivisionAssignment: {
+                    __typename: 'UpdateCMSUserPayload',
                     user: {
                         __typename: 'CMSUser',
                         id: updateInput.cmsUserID,

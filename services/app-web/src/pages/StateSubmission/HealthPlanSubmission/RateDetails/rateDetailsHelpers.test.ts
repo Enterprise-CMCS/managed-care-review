@@ -1,3 +1,4 @@
+import { mockRateForm, rateDataMock } from '@mc-review/mocks'
 import { FormikRateForm } from './index'
 import {
     convertGQLRateToRateForm,
@@ -5,6 +6,18 @@ import {
     isRatePartiallyFilled,
 } from './rateDetailsHelpers'
 import { RateFormData } from '../../../../gen/gqlClient'
+
+describe('convertGQLRateToRateForm', () => {
+    it('leaves the Medicaid population selection unset when the API returns null', () => {
+        const rate = rateDataMock({
+            formData: mockRateForm({ rateMedicaidPopulations: null }),
+        })
+
+        const form = convertGQLRateToRateForm(vi.fn(), rate)
+
+        expect(form.rateMedicaidPopulations).toBeUndefined()
+    })
+})
 
 describe('generateUpdatedRates', () => {
     const emptyRateForm = () => convertGQLRateToRateForm(vi.fn())

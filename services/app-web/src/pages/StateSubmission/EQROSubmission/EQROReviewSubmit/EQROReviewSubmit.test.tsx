@@ -1,8 +1,7 @@
-import { Contract, ContractFormData } from '../../../../gen/gqlClient'
 import {
     fetchContractMockSuccess,
     fetchCurrentUserMock,
-    mockContractFormData,
+    mockEQROContractPackageDraft,
     mockContractPackageDraft,
 } from '@mc-review/mocks'
 import { renderWithProviders } from '../../../../testHelpers'
@@ -12,41 +11,9 @@ import { RoutesRecord } from '@mc-review/constants'
 import { waitFor, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-const mockEQROFormData = (
-    overrides?: Partial<ContractFormData>
-): ContractFormData => {
-    return mockContractFormData({
-        populationCovered: 'MEDICAID_AND_CHIP',
-        contractType: 'BASE',
-        submissionType: 'CONTRACT_ONLY',
-        managedCareEntities: ['MCO'],
-        eqroNewContractor: true,
-        eqroProvisionMcoNewOptionalActivity: true,
-        eqroProvisionNewMcoEqrRelatedActivities: false,
-        eqroProvisionChipEqrRelatedActivities: true,
-        eqroProvisionMcoEqrOrRelatedActivities: null,
-        ...overrides,
-    })
-}
-const testEQROContract = (
-    contractOverrides?: Partial<Contract>,
-    formDataOverrides?: Partial<ContractFormData>
-): Contract => {
-    const contract = mockContractPackageDraft({
-        contractSubmissionType: 'EQRO',
-        ...contractOverrides,
-    })
-
-    contract.draftRevision!.formData = mockEQROFormData(formDataOverrides)
-
-    return contract
-}
-
 it('renders EQRO fields', async () => {
-    const testData = testEQROContract({
+    const testData = mockEQROContractPackageDraft({
         id: 'test-id',
-        stateCode: 'MN',
-        stateNumber: 5,
     })
 
     renderWithProviders(
@@ -127,16 +94,13 @@ it('renders EQRO fields', async () => {
 })
 
 it('does not render EQRO fields when conditions are unmet', async () => {
-    const testData = testEQROContract(
-        {
-            id: 'test-id',
-        },
-        mockEQROFormData({
-            contractType: 'BASE',
+    const testData = mockEQROContractPackageDraft({
+        id: 'test-id',
+        formData: {
             populationCovered: 'MEDICAID',
             managedCareEntities: ['PCCM'],
-        })
-    )
+        },
+    })
 
     renderWithProviders(
         <Routes>
@@ -180,17 +144,7 @@ it('does not render EQRO fields when conditions are unmet', async () => {
 })
 
 it('renders 404 error page on health plan submission', async () => {
-    const testData = testEQROContract(
-        {
-            id: 'test-id',
-            contractSubmissionType: 'HEALTH_PLAN',
-        },
-        mockEQROFormData({
-            contractType: 'BASE',
-            populationCovered: 'MEDICAID',
-            managedCareEntities: ['PCCM'],
-        })
-    )
+    const testData = mockContractPackageDraft({ id: 'test-id' })
 
     renderWithProviders(
         <Routes>
@@ -225,7 +179,7 @@ it('renders 404 error page on health plan submission', async () => {
 })
 
 it('opens submit modal', async () => {
-    const testData = testEQROContract({
+    const testData = mockEQROContractPackageDraft({
         id: 'test-id',
     })
 

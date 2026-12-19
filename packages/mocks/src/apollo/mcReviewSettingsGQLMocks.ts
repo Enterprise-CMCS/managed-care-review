@@ -1,9 +1,7 @@
 import { MockLink } from '@apollo/client/testing'
 import {
+    type EmailConfigurationFragmentFragment,
     FetchMcReviewSettingsDocument,
-    FetchMcReviewSettingsPayload,
-    EmailConfiguration,
-    StateAssignment,
     FetchMcReviewSettingsQuery,
 } from '../gen/gqlClient'
 import { mockMNState } from './stateMock'
@@ -12,6 +10,19 @@ import { GraphQLError } from 'graphql/index'
 
 const fetchMcReviewSettingsMock =
     (): MockLink.MockedResponse<FetchMcReviewSettingsQuery> => {
+        const emailConfiguration: EmailConfigurationFragmentFragment = {
+            __typename: 'EmailConfiguration',
+            emailSource: 'local@example.com',
+            devReviewTeamEmails: ['test@example.com'],
+            cmsReviewHelpEmailAddress: 'mcog@example.com',
+            cmsRateHelpEmailAddress: 'rates@example.com',
+            helpDeskEmail: 'helpdesk@example.com',
+            oactEmails: ['testRate@example.com'],
+            dmcpReviewEmails: ['testPolicy@example.com'],
+            dmcpSubmissionEmails: ['testPolicySubmission@example.com'],
+            dmcoEmails: ['testDmco@example.com'],
+        }
+
         return {
             request: {
                 query: FetchMcReviewSettingsDocument,
@@ -20,36 +31,11 @@ const fetchMcReviewSettingsMock =
             result: {
                 data: {
                     fetchMcReviewSettings: {
-                        ...({
-                            __typename: 'FetchMcReviewSettingsPayload',
-                        } satisfies Pick<
-                            FetchMcReviewSettingsPayload,
-                            '__typename'
-                        >),
-                        emailConfiguration: {
-                            ...({
-                                __typename: 'EmailConfiguration',
-                            } satisfies Pick<EmailConfiguration, '__typename'>),
-                            emailSource: 'local@example.com',
-                            devReviewTeamEmails: ['test@example.com'],
-                            cmsReviewHelpEmailAddress: 'mcog@example.com',
-                            cmsRateHelpEmailAddress: 'rates@example.com',
-                            helpDeskEmail: 'helpdesk@example.com',
-                            oactEmails: ['testRate@example.com'],
-                            dmcpReviewEmails: ['testPolicy@example.com'],
-                            dmcpSubmissionEmails: [
-                                'testPolicySubmission@example.com',
-                            ],
-                            dmcoEmails: ['testDmco@example.com'],
-                        },
+                        __typename: 'FetchMcReviewSettingsPayload',
+                        emailConfiguration,
                         stateAssignments: [
                             {
-                                ...({
-                                    __typename: 'StateAssignment',
-                                } satisfies Pick<
-                                    StateAssignment,
-                                    '__typename'
-                                >),
+                                __typename: 'StateAssignment',
                                 stateCode: 'MN' as const,
                                 name: 'Minnesota',
                                 assignedCMSUsers: [
@@ -64,6 +50,7 @@ const fetchMcReviewSettingsMock =
                                         stateAssignments: [
                                             mockMNState(),
                                             {
+                                                __typename: 'State',
                                                 code: 'OH',
                                                 name: 'Ohio',
                                                 programs: [],
@@ -83,12 +70,7 @@ const fetchMcReviewSettingsMock =
                                 ],
                             },
                             {
-                                ...({
-                                    __typename: 'StateAssignment',
-                                } satisfies Pick<
-                                    StateAssignment,
-                                    '__typename'
-                                >),
+                                __typename: 'StateAssignment',
                                 stateCode: 'OH' as const,
                                 name: 'Ohio',
                                 assignedCMSUsers: [
@@ -103,6 +85,7 @@ const fetchMcReviewSettingsMock =
                                         stateAssignments: [
                                             mockMNState(),
                                             {
+                                                __typename: 'State',
                                                 code: 'OH',
                                                 name: 'Ohio',
                                                 programs: [],
@@ -120,6 +103,7 @@ const fetchMcReviewSettingsMock =
                                         stateAssignments: [
                                             mockMNState(),
                                             {
+                                                __typename: 'State',
                                                 code: 'OH',
                                                 name: 'Ohio',
                                                 programs: [],
@@ -129,12 +113,7 @@ const fetchMcReviewSettingsMock =
                                 ],
                             },
                             {
-                                ...({
-                                    __typename: 'StateAssignment',
-                                } satisfies Pick<
-                                    StateAssignment,
-                                    '__typename'
-                                >),
+                                __typename: 'StateAssignment',
                                 stateCode: 'FL' as const,
                                 name: 'Florida',
                                 assignedCMSUsers: [],
