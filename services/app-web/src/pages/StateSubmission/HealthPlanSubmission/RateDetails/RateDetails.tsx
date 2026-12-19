@@ -22,16 +22,14 @@ import {
 import { RouteT, RoutesRecord } from '@mc-review/constants'
 import { activeFormPages } from '../../submissionUtils'
 import {
+    HealthPlanPackageStatus,
+    Rate,
+    RateRevision,
     FetchContractDocument,
     FetchRateDocument,
     SubmitRateDocument,
     UpdateDraftContractRatesDocument,
 } from '../../../../gen/gqlClient'
-import type {
-    HealthPlanPackageStatus,
-    Rate,
-    RateRevision,
-} from '../../../../gen/gqlSchema'
 import { SingleRateFormFields } from './SingleRateFormFields'
 import { useFocus, useRouteParams } from '../../../../hooks'
 import { useErrorSummary } from '../../../../hooks/useErrorSummary'

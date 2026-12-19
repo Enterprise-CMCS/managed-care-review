@@ -25,7 +25,7 @@ import {
     CreateOauthClientDocument,
     IndexUsersDocument,
 } from '../../../gen/gqlClient'
-import type { OAuthScope } from '../../../gen/gqlSchema'
+import type { OAuthScope } from '../../../gen/gqlClient'
 import { RoutesRecord } from '@mc-review/constants'
 import { FieldSelect } from '../../../components/Select'
 import { getAvailableOAuthScopesForUserRole } from '@mc-review/common-code'

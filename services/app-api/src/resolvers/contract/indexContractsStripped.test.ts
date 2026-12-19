@@ -3,7 +3,7 @@ import type {
     ContractStripped,
     ContractStrippedEdge,
     Contract,
-} from '../../gen/gqlSchema'
+} from '../../gen/gqlClient'
 import { IndexContractsStrippedDocument } from '../../gen/gqlClient'
 import {
     constructTestPostgresServer,

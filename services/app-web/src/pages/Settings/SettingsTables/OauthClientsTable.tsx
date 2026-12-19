@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo } from 'react'
-import { FetchOauthClientsDocument } from '../../../gen/gqlClient'
-import type { OauthClient } from '../../../gen/gqlSchema'
+import { OauthClient, FetchOauthClientsDocument } from '../../../gen/gqlClient'
 import { useQuery } from '@apollo/client/react'
 import { Loading, NavLinkWithLogging } from '../../../components'
 import { SettingsErrorAlert } from '../SettingsErrorAlert'

@@ -26,10 +26,10 @@ import {
 } from '../../components'
 import { usePage } from '../../contexts/PageContext'
 import {
+    UpdateInformation,
     FetchContractRevisionDiffDocument,
     FetchContractWithQuestionsDocument,
 } from '../../gen/gqlClient'
-import type { UpdateInformation } from '../../gen/gqlSchema'
 import { useQuery } from '@apollo/client/react'
 import { ErrorForbiddenPage } from '../Errors/ErrorForbiddenPage'
 import { Error404 } from '../Errors/Error404Page'

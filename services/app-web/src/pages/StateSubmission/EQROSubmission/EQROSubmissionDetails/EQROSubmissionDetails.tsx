@@ -28,14 +28,14 @@ import { useRouteParams, useCurrentRoute } from '../../../../hooks'
 import styles from '../../StateSubmissionForm.module.scss'
 import { usePage } from '../../../../contexts/PageContext'
 import { useContractForm } from '../../../../hooks/useContractForm'
-import type {
+import {
     ContractDraftRevisionFormDataInput,
     ContractType,
     CreateContractInput,
     ManagedCareEntity,
     PopulationCoveredType,
     UpdateContractDraftRevisionInput,
-} from '../../../../gen/gqlSchema'
+} from '../../../../gen/gqlClient'
 import { Formik, FormikErrors } from 'formik'
 import * as Yup from 'yup'
 import { useErrorSummary } from '../../../../hooks/useErrorSummary'

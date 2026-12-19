@@ -1,7 +1,7 @@
 import React from 'react'
 import styles from '../Select.module.scss'
 import { AriaOnFocus, Props } from 'react-select'
-import type { Program } from '../../../gen/gqlSchema'
+import { Program } from '../../../gen/gqlClient'
 import { useField } from 'formik'
 import { AccessibleSelect } from '../AccessibleSelect/AccessibleSelect'
 

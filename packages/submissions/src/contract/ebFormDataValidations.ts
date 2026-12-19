@@ -1,4 +1,4 @@
-import type { ContractFormData } from '../gen/gqlSchema'
+import { ContractFormData } from '../gen/gqlClient'
 
 /**
  * Returns a review determination for an ENROLLMENT_BROKER submission based on form data.

@@ -1,10 +1,10 @@
 import React from 'react'
-import { RevisionDiffFragmentFragment } from '../../../gen/gqlClient'
-import type {
+import {
     Contract,
     ContractRevision,
     UnlockedContract,
-} from '../../../gen/gqlSchema'
+    RevisionDiffFragmentFragment,
+} from '../../../gen/gqlClient'
 import { useParams } from 'react-router-dom'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 import { SectionHeader } from '../../SectionHeader'

@@ -1,6 +1,6 @@
 import React from 'react'
 import { divisionFullNames } from '../QuestionResponseHelpers'
-import type { Division } from '../../../gen/gqlSchema'
+import { Division } from '../../../gen/gqlClient'
 
 export const QAUploadFormSummary = ({
     isContract,

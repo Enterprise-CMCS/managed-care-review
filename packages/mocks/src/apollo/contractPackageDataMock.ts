@@ -24,12 +24,10 @@ import type {
     IndexContractsStrippedQuery,
     RateRevisionFragmentFragment as RateRevision,
     UnlockContractMutation,
-} from '../gen/gqlClient'
-import type {
     ContractDraftRevisionFormDataInput,
     GenericDocumentInput,
     StateContactInput,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import { mockMNState } from './stateMock'
 
 import { mockValidCMSUser, mockValidUser } from './userGQLMock'

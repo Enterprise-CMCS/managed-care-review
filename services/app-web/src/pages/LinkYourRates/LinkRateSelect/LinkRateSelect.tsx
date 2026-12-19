@@ -8,10 +8,10 @@ import {
 } from 'react-select'
 import styles from '../../../components/Select/Select.module.scss'
 import {
+    IndexRatesInput,
     FetchRateDocument,
     IndexRatesStrippedDocument,
 } from '../../../gen/gqlClient'
-import type { IndexRatesInput } from '../../../gen/gqlSchema'
 import { programNames } from '@mc-review/submissions'
 import { formatCalendarDate } from '@mc-review/dates'
 import {

@@ -7,7 +7,7 @@ import type {
     ContractDraftRevisionFormDataInput,
     ContractType,
     CreateContractInput,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 
 export const enrollmentBrokerScenarioKeys = {
     base: 'enrollment-broker-base-v1',

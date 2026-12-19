@@ -15,7 +15,7 @@ import {
     must,
 } from '../../testHelpers'
 import type { ContractDraftRevisionFormDataInput } from '../../gen/gqlServer'
-import type { ContractFormData } from '../../gen/gqlSchema'
+import type { ContractFormData } from '../../gen/gqlClient'
 import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
 import { NewPostgresStore } from '../../postgres'
 import type { ContractType } from './contractTypes'

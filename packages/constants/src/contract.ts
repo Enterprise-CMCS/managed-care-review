@@ -1,7 +1,7 @@
-import type {
+import {
     ConsolidatedContractStatus,
     ContractReviewStatus,
-} from './gen/gqlSchema'
+} from './gen/gqlClient'
 
 const ReviewDecisionRecord: Record<
     Extract<ContractReviewStatus, 'NOT_SUBJECT_TO_REVIEW' | 'UNDER_REVIEW'>,

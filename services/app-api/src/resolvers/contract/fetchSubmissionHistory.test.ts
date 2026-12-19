@@ -4,7 +4,7 @@ import {
     type FetchSubmissionHistoryQuery,
 } from '../../gen/gqlClient'
 import type { ApolloServer } from '@apollo/server'
-import type { Contract } from '../../gen/gqlSchema'
+import type { Contract } from '../../gen/gqlClient'
 import {
     constructTestPostgresServer,
     createTestQuestion,

@@ -4,19 +4,20 @@ import type {
     FetchCurrentUserQuery,
     OauthUserFragmentFragment,
     StateUserFragmentFragment,
-} from '../gen/gqlClient'
-import type {
     CmsUsersUnion,
     OAuthUser,
     StateUser,
     User,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import { mockMNState, stateResponse } from './stateMock'
 
-function cmsUserResponse(user: CmsUsersUnion): CmsUserFragmentFragment | CmsApproverUserFragmentFragment {
+function cmsUserResponse(
+    user: CmsUsersUnion
+): CmsUserFragmentFragment | CmsApproverUserFragmentFragment {
     return {
         ...user,
-        __typename: user.__typename ??
+        __typename:
+            user.__typename ??
             (user.role === 'CMS_APPROVER_USER' ? 'CMSApproverUser' : 'CMSUser'),
         divisionAssignment: user.divisionAssignment ?? null,
         stateAssignments: user.stateAssignments.map(stateResponse),

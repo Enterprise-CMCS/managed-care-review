@@ -8,7 +8,7 @@ import {
     RouteTWithUnknown,
     SUBMISSION_PAGE_HEADING_ROUTES,
 } from '@mc-review/constants'
-import type { StateUser } from '../../../gen/gqlSchema'
+import { StateUser } from '../../../gen/gqlClient'
 
 export type ContractSubmissionDisplayType =
     'EQRO' | 'Health plan' | 'EB' | undefined

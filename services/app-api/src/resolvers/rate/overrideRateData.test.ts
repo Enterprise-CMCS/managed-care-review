@@ -15,7 +15,7 @@ import { testLDService } from '../../testHelpers/launchDarklyHelpers'
 import { OverrideRateDataDocument } from '../../gen/gqlClient'
 import { assertAnErrorCode } from '../../testHelpers'
 import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
-import type { GenericDocument } from '../../gen/gqlSchema'
+import type { GenericDocument } from '../../gen/gqlClient'
 
 describe('overrideRateData resolver', () => {
     const ldService = testLDService({

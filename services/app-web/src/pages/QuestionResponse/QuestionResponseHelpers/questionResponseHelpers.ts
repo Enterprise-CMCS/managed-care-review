@@ -1,4 +1,4 @@
-import type {
+import {
     AdminUser,
     CmsUser,
     CmsUsersUnion,
@@ -10,8 +10,8 @@ import type {
     RateQuestion,
     StateUser,
     User,
-    Division,
-} from '../../../gen/gqlSchema'
+} from '../../../gen/gqlClient'
+import { Division } from '../../../gen/gqlClient'
 
 type QuestionData = {
     id: string

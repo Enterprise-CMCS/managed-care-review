@@ -5,11 +5,11 @@ import {
     HttpLink,
     InMemoryCache,
 } from '@apollo/client'
-import type {
+import {
     RateFormDataInput,
     ContractFormData,
     CreateContractInput,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import {
     CognitoIdentityProviderClient,
     AdminInitiateAuthCommand,

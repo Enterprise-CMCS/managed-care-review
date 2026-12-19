@@ -1,4 +1,4 @@
-import type { ConsolidatedRateStatus } from './gen/gqlSchema'
+import { ConsolidatedRateStatus } from './gen/gqlClient'
 
 const ConsolidatedRateStatusRecord: Record<ConsolidatedRateStatus, string> = {
     DRAFT: 'Draft',

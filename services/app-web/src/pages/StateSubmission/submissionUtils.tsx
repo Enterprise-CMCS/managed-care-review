@@ -5,7 +5,7 @@ import {
     STATE_SUBMISSION_FORM_ROUTES,
 } from '@mc-review/constants'
 import { getRelativePath } from '../../routeHelpers'
-import type { ContractFormData } from '../../gen/gqlSchema'
+import { ContractFormData } from '../../gen/gqlClient'
 import dayjs from 'dayjs'
 
 const getRelativePathFromNestedRoute = (formRouteType: RouteT): string =>

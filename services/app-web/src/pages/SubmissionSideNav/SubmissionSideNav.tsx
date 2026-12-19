@@ -11,20 +11,19 @@ import {
 } from '@mc-review/constants'
 import { featureFlags } from '@mc-review/common-code'
 import { getRouteName, getSubmissionPath } from '../../routeHelpers'
-import { FetchContractWithQuestionsDocument } from '../../gen/gqlClient'
-import type {
+import {
     ContractFormData,
     ContractPackageSubmission,
     ContractRevision,
-    Contract,
-    User,
-} from '../../gen/gqlSchema'
+    FetchContractWithQuestionsDocument,
+} from '../../gen/gqlClient'
 import { NavLinkWithLogging } from '../../components'
 import { useQuery } from '@apollo/client/react'
 import { handleApolloError, toGQLError } from '@mc-review/helpers'
 import { recordJSException } from '@mc-review/otel'
 import { ErrorOrLoadingPage } from '../StateSubmission/SharedSubmissionComponents/ErrorOrLoadingPage'
 import { Error404 } from '../Errors/Error404Page'
+import { Contract, User } from '../../gen/gqlClient'
 import { isUnlockedOrDraft, shouldUseFormPageStyles } from './helpers'
 import React from 'react'
 

@@ -1,5 +1,5 @@
 import { mockContractPackageDraft } from '@mc-review/mocks'
-import type { ContractFormData } from '../../gen/gqlSchema'
+import type { ContractFormData } from '../../gen/gqlClient'
 import { getFormFlow, type FormFlowContext } from './FormFlow'
 
 const formData = (overrides: Partial<ContractFormData>): ContractFormData => ({

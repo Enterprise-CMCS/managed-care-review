@@ -1,4 +1,4 @@
-import type { Division } from '../gen/gqlSchema'
+import type { Division } from '../gen/gqlClient'
 import { userLoginData, type CMSUserLoginNames } from './loginCommands'
 
 export type AssignDivisionToCMSUserOptions = {

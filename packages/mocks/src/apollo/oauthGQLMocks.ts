@@ -4,8 +4,9 @@ import {
     FetchOauthClientsQuery,
     CreateOauthClientDocument,
     CreateOauthClientMutation,
+    type CreateOauthClientInput,
+    type OAuthUser,
 } from '../gen/gqlClient'
-import type { CreateOauthClientInput, OAuthUser } from '../gen/gqlSchema'
 import { oauthUserResponse } from './userResponseFixtures'
 import { GraphQLError } from 'graphql'
 import { v4 as uuidv4 } from 'uuid'

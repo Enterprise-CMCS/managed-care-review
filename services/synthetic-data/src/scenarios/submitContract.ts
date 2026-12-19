@@ -11,8 +11,8 @@ import {
     SyntheticSubmitContractDocument,
     SyntheticUpdateContractDraftRevisionDocument,
     SyntheticUpdateDraftContractRatesDocument,
+    type UpdateContractRateInput,
 } from '../gen/gqlClient'
-import type { UpdateContractRateInput } from '../gen/gqlSchema'
 import { documentFixtures, loadDocumentFixture } from '../fixtures/documents'
 
 export type SubmittedSyntheticContract = {

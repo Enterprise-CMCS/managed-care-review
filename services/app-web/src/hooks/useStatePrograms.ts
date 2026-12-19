@@ -1,5 +1,5 @@
 import { useAuth } from '../contexts/AuthContext'
-import type { Program } from '../gen/gqlSchema'
+import { Program } from '../gen/gqlClient'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 
 // Get state programs from logged in state users data

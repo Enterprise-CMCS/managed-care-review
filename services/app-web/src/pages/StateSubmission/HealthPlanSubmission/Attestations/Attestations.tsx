@@ -4,7 +4,7 @@ import { Form as UswdsForm, Fieldset, FormGroup } from '@trussworks/react-uswds'
 import { Formik, FormikErrors } from 'formik'
 import { useNavigate } from 'react-router-dom'
 import styles from '../../StateSubmissionForm.module.scss'
-import type { UpdateContractDraftRevisionInput } from '../../../../gen/gqlSchema'
+import { UpdateContractDraftRevisionInput } from '../../../../gen/gqlClient'
 import {
     activeFormPages,
     type ContractFormPageProps,

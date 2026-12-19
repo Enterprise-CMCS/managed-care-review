@@ -1,6 +1,5 @@
 import { typedStatePrograms } from '@mc-review/submissions'
-import type { StateUserFragmentFragment } from '../gen/gqlClient'
-import type { State } from '../gen/gqlSchema'
+import type { State, StateUserFragmentFragment } from '../gen/gqlClient'
 
 function stateResponse(state: State) {
     return {

@@ -79,7 +79,7 @@ import { UndoSubmissionWithdraw } from '../UndoSubmissionWithdraw/UndoSubmission
 import { UndoSubmissionUnlock } from '../UndoSubmissionUnlock/UndoSubmissionUnlock'
 import { UndoSubmissionApproval } from '../UndoSubmissionApproval/UndoSubmissionApproval'
 import { CreateOauthClient } from '../Settings/Oauth/CreateOauthClient'
-import type { User } from '../../gen/gqlSchema'
+import { User } from '../../gen/gqlClient'
 import { AddLocalUser } from '../../localAuth/AddLocalUser'
 
 const CMSUploadQuestionsRoute = ({

@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@apollo/client/react'
 import {
+    AdminCreateContractQuestionResponseInput,
     AdminCreateContractQuestionResponseDocument,
     FetchContractWithQuestionsDocument,
     IndexUsersDocument,
 } from '../../../gen/gqlClient'
-import type { AdminCreateContractQuestionResponseInput } from '../../../gen/gqlSchema'
 import styles from '../QuestionResponse.module.scss'
 import { usePage } from '../../../contexts/PageContext'
 import { useAuth } from '../../../contexts/AuthContext'

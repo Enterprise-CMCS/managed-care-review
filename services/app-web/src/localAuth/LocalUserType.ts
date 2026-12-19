@@ -1,5 +1,5 @@
 import { StateType } from '@mc-review/submissions'
-import type { Division } from '../gen/gqlSchema'
+import { Division } from '../gen/gqlClient'
 
 type LocalUserType =
     | LocalStateUserType

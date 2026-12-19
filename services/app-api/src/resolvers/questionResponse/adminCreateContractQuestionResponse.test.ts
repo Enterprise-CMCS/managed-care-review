@@ -1,9 +1,9 @@
 import type { ApolloServer } from '@apollo/server'
-import { AdminCreateContractQuestionResponseDocument } from '../../gen/gqlClient'
-import type {
-    AdminCreateContractQuestionResponseInput,
-    ContractQuestion,
-} from '../../gen/gqlSchema'
+import {
+    AdminCreateContractQuestionResponseDocument,
+    type AdminCreateContractQuestionResponseInput,
+    type ContractQuestion,
+} from '../../gen/gqlClient'
 import {
     constructTestPostgresServer,
     createTestQuestion,

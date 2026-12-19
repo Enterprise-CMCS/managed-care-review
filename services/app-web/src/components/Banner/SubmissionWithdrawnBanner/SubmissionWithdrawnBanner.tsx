@@ -3,7 +3,7 @@ import styles from '../Banner.module.scss'
 import { getUpdatedByDisplayName } from '@mc-review/helpers'
 import { formatBannerDate } from '@mc-review/dates'
 import { ExpandableText } from '../../ExpandableText'
-import type { UpdatedBy } from '../../../gen/gqlSchema'
+import { UpdatedBy } from '../../../gen/gqlClient'
 import { AccessibleAlertBanner } from '../AccessibleAlertBanner/AccessibleAlertBanner'
 
 interface SubmissionWithdrawnBannerProps extends React.HTMLAttributes<HTMLDivElement> {

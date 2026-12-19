@@ -2,24 +2,22 @@ import { MockLink } from '@apollo/client/testing'
 import {
     CreateContractQuestionDocument,
     CreateContractQuestionResponseDocument,
+    CreateContractQuestionInput,
     CreateContractQuestionMutation,
+    QuestionResponse as QuestionResponseType,
+    CreateRateQuestionInput,
     CreateRateQuestionMutation,
     CreateRateQuestionDocument,
     CreateRateQuestionResponseMutation,
     CreateRateQuestionResponseDocument,
     DeleteContractQuestionDocument,
+    DeleteContractQuestionInput,
     DeleteContractQuestionMutation,
     DeleteContractQuestionResponseDocument,
-    DeleteContractQuestionResponseMutation,
-} from '../gen/gqlClient'
-import type {
-    CreateContractQuestionInput,
-    QuestionResponse as QuestionResponseType,
-    CreateRateQuestionInput,
-    DeleteContractQuestionInput,
     DeleteContractQuestionResponseInput,
+    DeleteContractQuestionResponseMutation,
     Division,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import { mockValidAdminUser, mockValidCMSUser } from './userGQLMock'
 
 const createContractQuestionSuccess = (

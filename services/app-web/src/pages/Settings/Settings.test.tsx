@@ -14,14 +14,14 @@ import {
     fetchOauthClientsMockFail,
 } from '@mc-review/mocks'
 import { renderWithProviders } from '../../testHelpers'
-import type {
+import {
     AdminUser,
     BusinessOwnerUser,
     CmsApproverUser,
     CmsUser,
     HelpdeskUser,
     ReadOnlyUser,
-} from '../../gen/gqlSchema'
+} from '../../gen/gqlClient'
 import { userEvent } from '@testing-library/user-event'
 import { RoutesRecord } from '@mc-review/constants'
 import {

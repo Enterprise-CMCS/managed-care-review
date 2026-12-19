@@ -2,12 +2,19 @@ import type { useMutation } from '@apollo/client/react'
 import {
     FetchContractWithQuestionsQuery,
     FetchContractWithQuestionsDocument,
+    IndexContractQuestionsPayload,
     CreateContractQuestionMutation,
     CreateContractQuestionMutationVariables,
     CreateContractQuestionResponseMutation,
     CreateContractQuestionResponseMutationVariables,
+    ContractQuestion,
+    Division,
+    CreateContractQuestionInput,
+    CreateQuestionResponseInput,
     SubmitContractMutation,
     SubmitContractMutationVariables,
+    Contract,
+    UnlockedContract,
     UnlockContractMutation,
     UnlockContractMutationVariables,
     UpdateStateAssignmentsByStateMutation,
@@ -16,7 +23,10 @@ import {
     FetchMcReviewSettingsQuery,
     CreateRateQuestionMutation,
     CreateRateQuestionMutationVariables,
+    CreateRateQuestionInput,
+    RateQuestion,
     FetchRateWithQuestionsDocument,
+    IndexRateQuestionsPayload,
     FetchRateWithQuestionsQuery,
     CreateRateQuestionResponseMutation,
     CreateRateQuestionResponseMutationVariables,
@@ -24,23 +34,11 @@ import {
     ApproveContractMutationVariables,
     DeleteContractQuestionMutation,
     DeleteContractQuestionMutationVariables,
+    DeleteContractQuestionInput,
     DeleteContractQuestionResponseMutation,
     DeleteContractQuestionResponseMutationVariables,
-} from '../gen/gqlClient'
-import type {
-    IndexContractQuestionsPayload,
-    ContractQuestion,
-    Division,
-    CreateContractQuestionInput,
-    CreateQuestionResponseInput,
-    Contract,
-    UnlockedContract,
-    CreateRateQuestionInput,
-    RateQuestion,
-    IndexRateQuestionsPayload,
-    DeleteContractQuestionInput,
     DeleteContractQuestionResponseInput,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import type { GraphQLFormattedError } from 'graphql'
 import { CombinedGraphQLErrors } from '@apollo/client/errors'
 

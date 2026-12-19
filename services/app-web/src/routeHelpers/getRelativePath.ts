@@ -4,7 +4,7 @@ import {
     RoutesRecord,
     RouteT,
 } from '@mc-review/constants'
-import type { ContractSubmissionType } from '../gen/gqlSchema'
+import { ContractSubmissionType } from '../gen/gqlClient'
 /*
     Calculate the relative path string from a nested route pathname
 

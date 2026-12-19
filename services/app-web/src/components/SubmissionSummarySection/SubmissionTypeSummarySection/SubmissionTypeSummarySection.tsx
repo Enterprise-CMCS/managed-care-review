@@ -7,12 +7,12 @@ import {
 } from '../../../components'
 import { getVisibleLatestContractFormData } from '@mc-review/submissions'
 import { GenericErrorPage } from '../../../pages/Errors/GenericErrorPage'
-import { RevisionDiffFragmentFragment } from '../../../gen/gqlClient'
-import type {
+import {
     Contract,
     UnlockedContract,
     ContractRevision,
-} from '../../../gen/gqlSchema'
+    RevisionDiffFragmentFragment,
+} from '../../../gen/gqlClient'
 import styles from '../SubmissionSummarySection.module.scss'
 import {
     ContractProgramsSummary,

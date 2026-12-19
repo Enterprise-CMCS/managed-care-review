@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { LoginStatusType, useAuth } from '../../../contexts/AuthContext'
-import type { User } from '../../../gen/gqlSchema'
+import { User } from '../../../gen/gqlClient'
 import { idmRedirectURL } from '../../../pages/Auth/cognitoAuth'
 import { AuthModeType } from '@mc-review/common-code'
 

@@ -96,17 +96,17 @@ dataExport: DataExport
 
 #### Generating our types
 
-Run `pnpm --filter app-graphql generate` from the repository root. Codegen writes two client modules in `services/app-web/src/gen/`. Neither file is checked into source control.
+Once we've told GraphQL what query we want and described that data's return type, we can generate type information that can be shared between the web and api layers. We have a generated file at `/app-web/src/gen/gqlClient.tsx`, which contains graphQL types that we can use in the front end.
 
-- Import schema types, inputs, and enums from `gqlSchema.ts`.
-- Import typed documents, query and mutation results, variables, and fragments from `gqlClient.tsx`. Use these result types for Apollo responses. A selected nullable field such as `initiallySubmittedAt` must be present and can contain `null`. Select `__typename` explicitly when application logic reads it.
+_**On the command line, navigate to `/services/app-graphql`.**_
+_**Run `pnpm gqlgen`**_
 
-For example, the schema definition above produces this type in `gqlSchema.ts`.
+The generated file isn't checked into source control, but if you look inside, you'll now find a new type that you can use on the front-end if necessary.
 
 ```typescript
 export type DataExport = {
     __typename?: 'DataExport'
-    name: Scalars['String']['output']
+    name: Scalars['String']
 }
 ```
 
@@ -237,17 +237,14 @@ _**Run `pnpm gqlgen`**_
 
 or from the root run `./dev generate` which includes graphql types code generation
 
-Both commands regenerate the server types in `services/app-api/src/gen/gqlServer.d.ts` and the client modules described above. The configuration lives in `services/app-graphql/codegen.yml`.
-
+Either set of commands will create `app-api/gen/gqlServer.d.ts` used for types on backend as well as `app-web/gen/gqlClient.d.ts` used for types on frontend. The tool for this is set up in the `app-graphql` service.
 ### Getting data on the front end
 
-Pass the generated document to Apollo's `useQuery` hook. Apollo infers the result and variables from the document.
+One result of the code generation commands a React hook that we can use on the front end to call our new resolver. The name of the hook will be of the form _useWhatYourResolverIsCalledQuery_ (it will end with "Mutation" if that's what you've created). You can pull it in and get data.
 
 ```typescript
-import { useQuery } from '@apollo/client/react'
-import { DataExportDocument } from '../../gen/gqlClient'
-
-const { data, loading, error } = useQuery(DataExportDocument)
+import { useDataExportQuery } from '../../gen/gqlClient'
+const { data, loading, error } = useDataExportQuery()
 ```
 
 ### Special case: Add resolver to return custom data type

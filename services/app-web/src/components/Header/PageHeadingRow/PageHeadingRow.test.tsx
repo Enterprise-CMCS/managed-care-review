@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react'
-import type { CmsUser, StateUser } from '../../../gen/gqlSchema'
+import { CmsUser, StateUser } from '../../../gen/gqlClient'
 import { renderWithProviders } from '../../../testHelpers'
 import { PageHeadingRow } from './PageHeadingRow'
 import { StateHeading } from './StateHeading'

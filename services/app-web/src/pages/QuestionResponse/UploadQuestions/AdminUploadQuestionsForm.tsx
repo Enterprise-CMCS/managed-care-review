@@ -10,8 +10,12 @@ import {
 } from '@trussworks/react-uswds'
 import { Formik, FormikErrors } from 'formik'
 import * as Yup from 'yup'
-import { FetchContractWithQuestionsQuery } from '../../../gen/gqlClient'
-import type { Division, CmsUser, CmsApproverUser } from '../../../gen/gqlSchema'
+import {
+    Division,
+    CmsUser,
+    CmsApproverUser,
+    FetchContractWithQuestionsQuery,
+} from '../../../gen/gqlClient'
 import { formatUserInputDate } from '@mc-review/dates'
 import styles from '../QuestionResponse.module.scss'
 import selectStyles from '../../../components/Select/Select.module.scss'

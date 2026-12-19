@@ -1,12 +1,10 @@
 import type { useMutation } from '@apollo/client/react'
 import {
+    UpdateDivisionAssignmentInput,
     UpdateDivisionAssignmentMutation,
     UpdateDivisionAssignmentMutationVariables,
-} from '../gen/gqlClient'
-import type {
-    UpdateDivisionAssignmentInput,
     UpdateCmsUserPayload,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import { parseErrorToError } from '../parseError'
 
 async function updateDivisionAssignment(

@@ -1,4 +1,4 @@
-import type { ContractSubmissionType } from '../../../gen/gqlSchema'
+import { ContractSubmissionType } from '../../../gen/gqlClient'
 import React from 'react'
 import styles from './SubmissionSuccessBanner.module.scss'
 import { AccessibleAlertBanner } from '../AccessibleAlertBanner/AccessibleAlertBanner'

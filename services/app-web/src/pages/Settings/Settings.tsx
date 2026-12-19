@@ -4,12 +4,12 @@ import styles from './Settings.module.scss'
 import { NavLinkWithLogging } from '../../components'
 import { Outlet, useLocation, matchPath } from 'react-router-dom'
 import { recordJSException } from '@mc-review/otel'
-import { FetchMcReviewSettingsDocument } from '../../gen/gqlClient'
-import type {
+import {
     EmailConfiguration,
     StateAssignment,
+    FetchMcReviewSettingsDocument,
     OauthClient,
-} from '../../gen/gqlSchema'
+} from '../../gen/gqlClient'
 import { useQuery } from '@apollo/client/react'
 import { StateAnalystsInDashboardType } from './SettingsTables'
 import { RoutesRecord } from '@mc-review/constants'

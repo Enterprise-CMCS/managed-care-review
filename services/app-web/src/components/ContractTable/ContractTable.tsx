@@ -13,12 +13,12 @@ import {
 } from '@tanstack/react-table'
 import { useAtom } from 'jotai/react'
 import { atomWithSearchParams } from 'jotai-location'
-import type {
+import {
     ConsolidatedContractStatus,
     ContractSubmissionType,
     Program,
     User,
-} from '../../gen/gqlSchema'
+} from '../../gen/gqlClient'
 import styles from './ContractTable.module.scss'
 import { Table, Tag } from '@trussworks/react-uswds'
 import qs from 'qs'

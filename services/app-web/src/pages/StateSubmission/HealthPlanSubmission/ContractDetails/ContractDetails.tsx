@@ -74,13 +74,13 @@ import {
 } from '../../SharedSubmissionComponents'
 import { useErrorSummary } from '../../../../hooks/useErrorSummary'
 import { useContractForm } from '../../../../hooks/useContractForm'
-import type {
+import {
     UpdateContractDraftRevisionInput,
     ContractDraftRevisionFormDataInput,
     ManagedCareEntity,
     ContractExecutionStatus,
     FederalAuthority,
-} from '../../../../gen/gqlSchema'
+} from '../../../../gen/gqlClient'
 import { useFocusOnRender } from '../../../../hooks/useFocusOnRender'
 import { usePage } from '../../../../contexts/PageContext'
 

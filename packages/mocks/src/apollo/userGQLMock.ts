@@ -14,8 +14,8 @@ import {
     UpdateStateAssignmentsByStateMutation,
     UpdateStateAssignmentsByStateDocument,
     UpdateStateAssignmentsByStateMutationVariables,
+    type User as UserType,
 } from '../gen/gqlClient'
-import type { User as UserType } from '../gen/gqlSchema'
 
 import { userResponse } from './userResponseFixtures'
 import { mockMNState } from './stateMock'

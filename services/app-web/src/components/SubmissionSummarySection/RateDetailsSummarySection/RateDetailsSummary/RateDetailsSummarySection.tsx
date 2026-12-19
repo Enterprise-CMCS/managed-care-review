@@ -1,6 +1,5 @@
 import React from 'react'
-import { RevisionDiffFragmentFragment } from '../../../../gen/gqlClient'
-import type {
+import {
     Rate,
     Contract,
     UnlockedContract,
@@ -10,7 +9,8 @@ import type {
     RateFormData,
     HealthPlanPackageStatus,
     ActuaryContact,
-} from '../../../../gen/gqlSchema'
+    RevisionDiffFragmentFragment,
+} from '../../../../gen/gqlClient'
 import { formatCalendarDate } from '@mc-review/dates'
 import { featureFlags } from '@mc-review/common-code'
 import {

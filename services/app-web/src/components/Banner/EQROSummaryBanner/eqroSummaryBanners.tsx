@@ -6,7 +6,7 @@ import { ReviewDecisionRecord } from '@mc-review/constants'
 
 import { getUpdatedByDisplayName } from '@mc-review/helpers'
 import { formatBannerDate } from '@mc-review/dates'
-import type { UpdateInformation } from '../../../gen/gqlSchema'
+import { UpdateInformation } from '../../../gen/gqlClient'
 
 interface EqroSummaryBannerProps {
     className?: string

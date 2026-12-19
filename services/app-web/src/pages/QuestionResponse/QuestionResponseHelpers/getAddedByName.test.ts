@@ -3,7 +3,7 @@ import {
     mockValidCMSUser,
     mockValidStateUser,
 } from '@mc-review/mocks'
-import type { User } from '../../../gen/gqlSchema'
+import { User } from '../../../gen/gqlClient'
 import { getAddedByName } from './questionResponseHelpers'
 
 describe('getAddedByName', () => {

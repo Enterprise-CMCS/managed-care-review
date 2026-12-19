@@ -1,10 +1,10 @@
 import React from 'react'
-import { RevisionDiffFragmentFragment } from '../../../gen/gqlClient'
-import type {
+import {
     Contract,
     ContractRevision,
     UnlockedContract,
-} from '../../../gen/gqlSchema'
+    RevisionDiffFragmentFragment,
+} from '../../../gen/gqlClient'
 import { useParams } from 'react-router-dom'
 import { SectionHeader } from '../../SectionHeader'
 import { UploadedDocumentsTable } from '..'

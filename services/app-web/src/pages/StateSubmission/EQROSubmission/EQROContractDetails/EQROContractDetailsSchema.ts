@@ -1,6 +1,6 @@
 import * as Yup from 'yup'
 import dayjs from 'dayjs'
-import type { UnlockedContract } from '../../../../gen/gqlSchema'
+import { UnlockedContract } from '../../../../gen/gqlClient'
 import {
     validateFileItemsList,
     validateDateFormat,

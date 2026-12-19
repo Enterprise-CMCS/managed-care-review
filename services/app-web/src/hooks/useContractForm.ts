@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import {
+    CreateContractInput,
     FetchContractDocument,
     CreateContractDocument,
     UpdateContractDraftRevisionDocument,
-} from '../gen/gqlClient'
-import type {
-    CreateContractInput,
     Contract,
     Rate,
     GenericDocument,
@@ -15,8 +13,8 @@ import type {
     UnlockedContract,
     UpdateContractDraftRevisionInput,
     ContractPackageSubmission,
-    EbContractor,
-} from '../gen/gqlSchema'
+    type EbContractor,
+} from '../gen/gqlClient'
 import {
     wrapApolloResult,
     handleApolloError,

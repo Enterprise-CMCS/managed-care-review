@@ -52,6 +52,9 @@ generates:
     plugins: &clientPlugins
       - 'typescript-operations'
       - 'typed-document-node'
+      # Keep existing gqlClient imports while generating schema types only once.
+      - add:
+          content: "export type * from './gqlSchema'"
     config: &clientConfig
       # Resolve the schema import relative to each generated client.
       importSchemaTypesFrom: '~./gqlSchema'
@@ -81,10 +84,13 @@ generates:
       scalars: *apiTestScalars
 
   ../../packages/common-code/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/common-code/src/gen/gqlClient.tsx: *client
   ../../packages/helpers/src/gen/gqlSchema.ts: *clientSchema
   ../../packages/helpers/src/gen/gqlClient.tsx: *apolloClient
   ../../packages/constants/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/constants/src/gen/gqlClient.tsx: *client
   ../../packages/submissions/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/submissions/src/gen/gqlClient.tsx: *client
   ../../packages/mocks/src/gen/gqlSchema.ts: *clientSchema
   ../../packages/mocks/src/gen/gqlClient.tsx: *apolloClient
   ../synthetic-data/src/gen/gqlSchema.ts: *clientSchema

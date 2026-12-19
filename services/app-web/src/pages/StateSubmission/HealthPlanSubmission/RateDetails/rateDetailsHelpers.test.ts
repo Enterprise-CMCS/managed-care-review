@@ -5,7 +5,7 @@ import {
     generateUpdatedRates,
     isRatePartiallyFilled,
 } from './rateDetailsHelpers'
-import type { RateFormData } from '../../../../gen/gqlSchema'
+import { RateFormData } from '../../../../gen/gqlClient'
 
 describe('convertGQLRateToRateForm', () => {
     it('leaves the Medicaid population selection unset when the API returns null', () => {

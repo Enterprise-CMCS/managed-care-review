@@ -1,7 +1,7 @@
 import type {
     ContractDraftRevisionFormDataInput,
     ContractFormData,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import { must } from './assertionHelpers'
 import { findStatePrograms } from '../postgres'
 import { defaultFloridaProgram } from './gqlHelpers'

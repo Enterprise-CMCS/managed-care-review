@@ -3,7 +3,7 @@ import {
     executeGraphQLOperation,
     extractGraphQLResponse,
 } from './apolloV4ResponseHelper'
-import type { ContractQuestion, RateQuestion } from '../gen/gqlSchema'
+import type { ContractQuestion, RateQuestion } from '../gen/gqlClient'
 import {
     CreateContractQuestionDocument,
     CreateContractQuestionResponseDocument,

@@ -1,9 +1,5 @@
 import { screen, waitFor } from '@testing-library/react'
-import {
-    renderWithProviders,
-    testS3Client,
-    userClickByRole,
-} from '../../testHelpers'
+import { renderWithProviders, userClickByRole } from '../../testHelpers'
 import {
     fetchCurrentUserMock,
     fetchRateWithQuestionsMockSuccess,
@@ -245,18 +241,7 @@ describe('RateSummary', () => {
                 ).toBeInTheDocument()
             })
 
-            it('renders document download warning banner when download fails', async () => {
-                const s3Provider = {
-                    ...testS3Client(),
-                    getBulkDlURL: async (
-                        keys: string[],
-                        fileName: string
-                    ): Promise<string | Error> => {
-                        return new Error(
-                            'Error: getBulkDlURL encountered an error'
-                        )
-                    },
-                }
+            it('renders the document download warning when the ZIP is unavailable', async () => {
                 renderWithProviders(wrapInRoutes(<RateSummary />), {
                     apolloProvider: {
                         mocks: [
@@ -265,6 +250,10 @@ describe('RateSummary', () => {
                                 statusCode: 200,
                             }),
                             fetchRateWithQuestionsMockSuccess({
+                                rateRev: {
+                                    id: 'revision-without-download',
+                                    documentZipPackages: null,
+                                },
                                 rate: {
                                     id: '7a',
                                     parentContractID: contract.id,
@@ -276,7 +265,6 @@ describe('RateSummary', () => {
                     routerProvider: {
                         route: '/rates/7a',
                     },
-                    s3Provider,
                 })
 
                 await waitFor(() => {

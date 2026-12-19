@@ -27,7 +27,7 @@ import {
 } from '@mc-review/common-code'
 import './apiCommands'
 import './accessibilityCommands'
-import type { Contract, Division, OauthClient } from '../gen/gqlSchema'
+import { Contract, Division, OauthClient } from '../gen/gqlClient'
 import {
     AdminUserType,
     CMSUserType,

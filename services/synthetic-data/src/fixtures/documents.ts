@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import type { UploadFileType } from '../gen/gqlSchema'
+import type { UploadFileType } from '../gen/gqlClient'
 
 export type DocumentFixture = {
     name: string

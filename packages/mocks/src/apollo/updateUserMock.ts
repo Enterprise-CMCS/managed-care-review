@@ -2,9 +2,9 @@ import { MockLink } from '@apollo/client/testing'
 import { GraphQLError } from 'graphql'
 import {
     UpdateDivisionAssignmentDocument,
+    UpdateDivisionAssignmentInput,
     UpdateDivisionAssignmentMutation,
 } from '../gen/gqlClient'
-import type { UpdateDivisionAssignmentInput } from '../gen/gqlSchema'
 
 const updateDivisionMockSuccess = (
     updateInput: UpdateDivisionAssignmentInput

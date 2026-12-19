@@ -5,7 +5,7 @@ import {
     ContractInDashboardType,
 } from './ContractTable'
 import ProvidersDecorator from '../../../.storybook/providersDecorator'
-import type { User } from '../../gen/gqlSchema'
+import { User } from '../../gen/gqlClient'
 
 const tableData: ContractInDashboardType[] = [
     {

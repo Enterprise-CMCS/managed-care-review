@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { Document, GenericDocument } from '../gen/gqlSchema'
+import { Document, GenericDocument } from '../gen/gqlClient'
 import { useS3 } from '../contexts/S3Context'
 import { BucketShortName } from '../s3'
 

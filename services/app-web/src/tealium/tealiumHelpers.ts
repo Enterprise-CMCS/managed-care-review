@@ -4,7 +4,7 @@ import {
     STATE_SUBMISSION_FORM_ROUTES,
     STATE_SUBMISSION_SUMMARY_ROUTES,
 } from '@mc-review/constants'
-import type { User } from '../gen/gqlSchema'
+import { User } from '../gen/gqlClient'
 import { hasCMSUserPermissions } from '@mc-review/helpers'
 import { TealiumEnv } from './types'
 import { ColumnFilter, ColumnFiltersState } from '@tanstack/react-table'

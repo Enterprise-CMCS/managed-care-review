@@ -1,4 +1,4 @@
-import type { User } from '../gen/gqlSchema'
+import { User } from '../gen/gqlClient'
 
 type TealiumEvent =
     | 'search'

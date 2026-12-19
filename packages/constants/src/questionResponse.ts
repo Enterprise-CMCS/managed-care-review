@@ -1,4 +1,4 @@
-import type { ConsolidatedContractStatus } from './gen/gqlSchema'
+import { ConsolidatedContractStatus } from './gen/gqlClient'
 
 const adminResponseAllowedStatuses: ConsolidatedContractStatus[] = [
     'UNLOCKED',

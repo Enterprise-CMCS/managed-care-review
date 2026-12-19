@@ -1,5 +1,7 @@
-import { UpdateEmailSettingsDocument } from '../../gen/gqlClient'
-import type { EmailConfiguration } from '../../gen/gqlSchema'
+import {
+    type EmailConfiguration,
+    UpdateEmailSettingsDocument,
+} from '../../gen/gqlClient'
 import {
     constructTestPostgresServer,
     executeGraphQLOperation,

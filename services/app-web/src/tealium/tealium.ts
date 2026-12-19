@@ -1,4 +1,4 @@
-import type { User } from '../gen/gqlSchema'
+import { User } from '../gen/gqlClient'
 import { PageTitlesRecord } from '@mc-review/constants'
 import * as React from 'react'
 import { getRouteName } from '../routeHelpers'

@@ -31,7 +31,7 @@ import { ActuaryContactFields } from '../../SharedContactsPage'
 import { FormikRateForm, RateDetailFormConfig } from './RateDetails'
 import { useFocus } from '../../../../hooks'
 import { ContactSupportLink } from '../../../../components/ErrorAlert/ContactSupportLink'
-import type { Contract } from '../../../../gen/gqlSchema'
+import { Contract } from '../../../../gen/gqlClient'
 import { featureFlags } from '@mc-review/common-code'
 import { useLDClient } from 'launchdarkly-react-client-sdk'
 

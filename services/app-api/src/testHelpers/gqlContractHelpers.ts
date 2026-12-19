@@ -27,7 +27,7 @@ import type {
     OverrideContractDataInput,
     FetchRevisionDiffInput,
     FetchRevisionDiffPayload,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import type { StateCodeType } from '@mc-review/submissions'
 import { addNewRateToTestContract } from './gqlRateHelpers'
 import type {

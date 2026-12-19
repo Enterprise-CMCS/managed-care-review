@@ -3,14 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 import styles from '../QuestionResponse.module.scss'
 import { useMutation, useQuery } from '@apollo/client/react'
 import {
-    CreateContractQuestionDocument,
-    FetchContractWithQuestionsDocument,
-} from '../../../gen/gqlClient'
-import type {
     ContractSubmissionType,
     CreateContractQuestionInput,
+    CreateContractQuestionDocument,
     Division,
-} from '../../../gen/gqlSchema'
+    FetchContractWithQuestionsDocument,
+} from '../../../gen/gqlClient'
 import { usePage } from '../../../contexts/PageContext'
 import { Breadcrumbs } from '../../../components'
 import { createContractQuestionWrapper } from '@mc-review/helpers'

@@ -19,7 +19,7 @@ import {
     testCMSUser,
     testStateUser,
 } from '../../testHelpers/userHelpers'
-import type { ContractRevision, RateRevision } from '../../gen/gqlSchema'
+import type { ContractRevision, RateRevision } from '../../gen/gqlClient'
 import {
     createAndUpdateTestEBContract,
     createAndSubmitTestContract,

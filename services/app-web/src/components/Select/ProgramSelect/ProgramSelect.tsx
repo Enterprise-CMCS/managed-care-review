@@ -15,7 +15,7 @@ import {
     formattedProgramName,
     getAvailableContractPrograms,
 } from '../../../formHelpers'
-import type { Program } from '../../../gen/gqlSchema'
+import { Program } from '../../../gen/gqlClient'
 
 export type ProgramSelectPropType = {
     name: string

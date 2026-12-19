@@ -2,7 +2,7 @@ import type {
     ContractFormData,
     GenericDocument,
     RateFormData,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 
 // Clear document metadata that is added by API
 // enables direct compare between document lists (created by FE and submitted by users)

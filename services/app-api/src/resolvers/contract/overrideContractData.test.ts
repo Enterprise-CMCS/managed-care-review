@@ -13,7 +13,7 @@ import { testAdminUser, testCMSUser } from '../../testHelpers/userHelpers'
 import { testLDService } from '../../testHelpers/launchDarklyHelpers'
 import { OverrideContractDataDocument } from '../../gen/gqlClient'
 import { assertAnErrorCode } from '../../testHelpers'
-import type { GenericDocument } from '../../gen/gqlSchema'
+import type { GenericDocument } from '../../gen/gqlClient'
 import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
 
 describe('overrideContractData resolver', () => {

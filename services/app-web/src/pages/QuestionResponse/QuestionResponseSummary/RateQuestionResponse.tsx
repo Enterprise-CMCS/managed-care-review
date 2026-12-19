@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect } from 'react'
 import styles from '../QuestionResponse.module.scss'
 import { useQuery } from '@apollo/client/react'
-import { FetchRateWithQuestionsDocument } from '../../../gen/gqlClient'
-import type { CmsUser, Division } from '../../../gen/gqlSchema'
+import {
+    CmsUser,
+    FetchRateWithQuestionsDocument,
+    Division,
+} from '../../../gen/gqlClient'
 import { useParams, matchPath, useLocation } from 'react-router-dom'
 import { GridContainer } from '@trussworks/react-uswds'
 import { QuestionResponseSubmitBanner } from '../../../components'

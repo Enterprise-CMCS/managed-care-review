@@ -3,7 +3,7 @@ import type {
     EmailConfiguration,
     FetchMcReviewSettingsPayload,
     UpdateEmailSettingsPayload,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import {
     UpdateEmailSettingsDocument,
     FetchMcReviewSettingsDocument,

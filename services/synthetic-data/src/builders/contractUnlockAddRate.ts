@@ -1,5 +1,5 @@
 import type { UploadedDocument } from '../client/uploadClient'
-import type { ContractDraftRevisionFormDataInput } from '../gen/gqlSchema'
+import type { ContractDraftRevisionFormDataInput } from '../gen/gqlClient'
 import { buildSyntheticContractFormData } from './contractSmoke'
 
 export const contractUnlockAddRateScenarioKey = 'contract-unlock-add-rate-v1'

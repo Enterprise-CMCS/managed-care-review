@@ -1,6 +1,6 @@
 import { dayjs } from '@mc-review/dates'
 import { FileItemT } from '../components'
-import type { GenericDocument, ActuaryContact } from '../gen/gqlSchema'
+import { GenericDocument, ActuaryContact } from '../gen/gqlClient'
 import { S3ClientT } from '../s3'
 import { v4 as uuidv4 } from 'uuid'
 

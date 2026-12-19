@@ -7,7 +7,7 @@ import {
 import type {
     ContractFormData,
     ContractSubmissionType,
-} from '../../gen/gqlSchema'
+} from '../../gen/gqlClient'
 import { activeFormPages } from '../../pages/StateSubmission/submissionUtils'
 
 /**

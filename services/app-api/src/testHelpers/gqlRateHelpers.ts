@@ -30,7 +30,7 @@ import type {
     UpdateDraftContractRatesInput,
     Rate,
     OverrideRateDataInput,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 import type { ApolloServer } from '@apollo/server'
 import type {
     RateFormEditableType,

@@ -28,7 +28,7 @@ import {
     SubmissionTypeRecord,
 } from '@mc-review/submissions'
 import { isContractWithProvisions } from '@mc-review/submissions'
-import type {
+import {
     SubmissionType as SubmissionTypeT,
     CreateContractInput,
     ContractDraftRevisionFormDataInput,
@@ -36,7 +36,7 @@ import type {
     ContractType,
     PopulationCoveredType,
     ContractSubmissionType,
-} from '../../../../gen/gqlSchema'
+} from '../../../../gen/gqlClient'
 import styles from '../../StateSubmissionForm.module.scss'
 import { ProgramSelect } from '../../../../components'
 import {

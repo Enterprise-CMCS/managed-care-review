@@ -30,8 +30,8 @@ import {
     UpdateDraftContractRatesDocument,
     UnlockContractDocument,
     SubmitContractDocument,
+    type RateFormDataInput,
 } from '../../gen/gqlClient'
-import type { RateFormDataInput } from '../../gen/gqlSchema'
 import {
     mockStoreThatErrors,
     sharedTestPrismaClient,

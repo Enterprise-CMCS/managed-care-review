@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
-import { SyntheticGenerateUploadUrlDocument } from '../gen/gqlClient'
-import type { UploadBucketName, UploadFileType } from '../gen/gqlSchema'
+import {
+    SyntheticGenerateUploadUrlDocument,
+    type UploadBucketName,
+    type UploadFileType,
+} from '../gen/gqlClient'
 import type { GraphQLClient } from './graphqlClient'
 import {
     defaultHttpRetryConfig,

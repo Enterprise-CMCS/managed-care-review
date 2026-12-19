@@ -6,7 +6,7 @@ import {
     formatForForm,
     formatFormDateForGQL,
 } from '../../../../formHelpers/formatters'
-import type {
+import {
     ActuaryContact,
     HealthPlanPackageStatus,
     Rate,
@@ -14,7 +14,7 @@ import type {
     RateFormDataInput,
     RateRevision,
     UpdateContractRateInput,
-} from '../../../../gen/gqlSchema'
+} from '../../../../gen/gqlClient'
 import { S3ClientT } from '../../../../s3'
 import { type FormikRateForm } from './RateDetails'
 

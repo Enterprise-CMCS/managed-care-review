@@ -8,11 +8,12 @@ import {
 } from '@tanstack/react-table'
 import { OnChangeValue } from 'react-select'
 import {
+    CmsUser,
+    Division,
     FetchMcReviewSettingsDocument,
     IndexUsersDocument,
     UpdateDivisionAssignmentDocument,
 } from '../../../gen/gqlClient'
-import type { CmsUser, Division } from '../../../gen/gqlSchema'
 
 import styles from '../Settings.module.scss'
 import { handleApolloError, updateDivisionAssignment } from '@mc-review/helpers'

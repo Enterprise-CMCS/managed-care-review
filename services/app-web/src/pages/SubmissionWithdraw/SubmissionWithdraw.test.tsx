@@ -16,7 +16,7 @@ import {
     withdrawContractMockFailure,
     withdrawContractMockSuccess,
 } from '@mc-review/mocks'
-import type { RateStripped } from '../../gen/gqlSchema'
+import type { RateStripped } from '../../gen/gqlClient'
 import { Location, NavigateFunction, Route, Routes } from 'react-router-dom'
 
 describe('SubmissionWithdraw', () => {

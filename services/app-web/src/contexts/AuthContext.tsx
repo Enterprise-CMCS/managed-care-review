@@ -6,8 +6,8 @@ import { extendSession } from '../pages/Auth/cognitoAuth'
 import {
     FetchCurrentUserQuery,
     FetchCurrentUserDocument,
+    User as UserType,
 } from '../gen/gqlClient'
-import type { User as UserType } from '../gen/gqlSchema'
 import { logoutLocalUser } from '../localAuth'
 import { signOut as cognitoSignOut } from '../pages/Auth/cognitoAuth'
 import { recordJSException } from '@mc-review/otel'

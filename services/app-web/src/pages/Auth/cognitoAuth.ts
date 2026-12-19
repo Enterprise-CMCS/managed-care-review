@@ -1,6 +1,6 @@
 import { CognitoUser } from 'amazon-cognito-identity-js'
 import { Auth as AmplifyAuth } from 'aws-amplify'
-import type { StateUser } from '../../gen/gqlSchema'
+import { StateUser } from '../../gen/gqlClient'
 import { recordJSException } from '@mc-review/otel'
 import { parseErrorToError } from '@mc-review/helpers'
 

@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react'
 import { FormGroup, ModalRef, Textarea } from '@trussworks/react-uswds'
 import { useNavigate } from 'react-router-dom'
 import {
+    Rate,
+    Contract,
     SubmitContractDocument,
     UnlockContractDocument,
     FetchContractDocument,
     FetchContractWithQuestionsDocument,
 } from '../../gen/gqlClient'
-import type { Rate, Contract } from '../../gen/gqlSchema'
 import { useMutation } from '@apollo/client/react'
 import { useFormik } from 'formik'
 import { usePrevious } from '../../hooks'

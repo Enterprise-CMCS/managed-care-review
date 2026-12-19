@@ -1,4 +1,4 @@
-import type { UploadBucketName } from '../gen/gqlSchema'
+import type { UploadBucketName } from '../gen/gqlClient'
 
 export type StorageSmokeStep =
     | 'authentication'

@@ -6,9 +6,9 @@ import { Formik, FormikErrors } from 'formik'
 import * as Yup from 'yup'
 import {
     DeleteContractQuestionResponseDocument,
+    Division,
     FetchContractWithQuestionsDocument,
 } from '../../../gen/gqlClient'
-import type { Division } from '../../../gen/gqlSchema'
 import { deleteContractQuestionResponseWrapper } from '@mc-review/helpers'
 import styles from '../QuestionResponse.module.scss'
 import { usePage } from '../../../contexts/PageContext'

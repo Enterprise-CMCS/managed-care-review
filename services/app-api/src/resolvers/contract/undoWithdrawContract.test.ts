@@ -23,8 +23,10 @@ import {
     addNewRateToTestContract,
     fetchTestIndexRatesStripped,
 } from '../../testHelpers/gqlRateHelpers'
-import { UpdateDraftContractRatesDocument } from '../../gen/gqlClient'
-import type { RateFormDataInput } from '../../gen/gqlSchema'
+import {
+    type RateFormDataInput,
+    UpdateDraftContractRatesDocument,
+} from '../../gen/gqlClient'
 import { testEmailConfig, testEmailer } from '../../testHelpers/emailerHelpers'
 import { testLDService } from '../../testHelpers/launchDarklyHelpers'
 import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'

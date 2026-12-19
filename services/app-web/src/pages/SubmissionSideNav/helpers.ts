@@ -8,7 +8,7 @@ import {
     RouteTWithUnknown,
     STATE_SUBMISSION_FORM_ROUTES,
 } from '@mc-review/constants'
-import type { User } from '../../gen/gqlSchema'
+import { User } from '../../gen/gqlClient'
 
 const isUnlockedOrDraft = (
     submissionStatus: 'UNLOCKED' | 'DRAFT' | 'SUBMITTED' | 'RESUBMITTED'

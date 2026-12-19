@@ -1,4 +1,4 @@
-import type {
+import {
     User,
     CmsUser,
     CmsApproverUser,
@@ -7,7 +7,7 @@ import type {
     HelpdeskUser,
     ReadOnlyUser,
     UpdatedBy,
-} from '../gen/gqlSchema'
+} from '../gen/gqlClient'
 const hasCMSUserPermissions = (
     user?: User
 ): user is CmsUser | CmsApproverUser => {

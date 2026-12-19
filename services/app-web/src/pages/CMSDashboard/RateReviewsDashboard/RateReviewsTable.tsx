@@ -14,11 +14,11 @@ import {
 } from '@tanstack/react-table'
 import { useAtom } from 'jotai/react'
 import { atomWithHash } from 'jotai-location'
-import type {
+import {
     HealthPlanPackageStatus,
     Program,
     ConsolidatedRateStatus,
-} from '../../../gen/gqlSchema'
+} from '../../../gen/gqlClient'
 import styles from '../../../components/ContractTable/ContractTable.module.scss'
 import { Table, Tag } from '@trussworks/react-uswds'
 import qs from 'qs'

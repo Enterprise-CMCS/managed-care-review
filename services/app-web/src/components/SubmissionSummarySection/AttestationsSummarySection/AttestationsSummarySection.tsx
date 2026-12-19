@@ -1,6 +1,6 @@
 import styles from '../SubmissionSummarySection.module.scss'
 import { DataDetail, SectionHeader, SectionCard } from '../../../components'
-import type { Contract, ContractRevision } from '../../../gen/gqlSchema'
+import { Contract, ContractRevision } from '../../../gen/gqlClient'
 import { getVisibleLatestContractFormData } from '@mc-review/submissions'
 
 export type AttestationsSummarySectionProps = {
