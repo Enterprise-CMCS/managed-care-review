@@ -18,6 +18,7 @@ generates:
       scalars:
         Date: Date
         DateTime: Date
+        JSON: unknown
       mappers:
         User: ../domain-models#UserType
         StateUser: ../domain-models#StateUserType
@@ -43,6 +44,7 @@ generates:
       scalars: &clientDateScalars
         Date: string
         DateTime: string
+        JSON: unknown
   ../cypress/gen/gqlSchema.ts: *clientSchema
   ../cypress/gen/gqlClient.ts: &client
     documents:
@@ -77,6 +79,7 @@ generates:
       scalars: &apiTestScalars
         Date: string
         DateTime: Date
+        JSON: unknown
   ../app-api/src/gen/gqlClient.tsx:
     <<: *client
     config:
