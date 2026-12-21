@@ -1,0 +1,17 @@
+mutation updateCmsUserDeactivationStatus(
+    $input: UpdateCmsUserDeactivationStatusInput!
+) {
+    updateCmsUserDeactivationStatus(input: $input) {
+        user {
+            __typename
+            ... on CMSUser {
+                id
+                isDeactivated
+            }
+            ... on CMSApproverUser {
+                id
+                isDeactivated
+            }
+        }
+    }
+}

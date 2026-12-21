@@ -318,6 +318,14 @@ type Mutation {
     ): UpdateCMSUserPayload!
 
     """
+    An AdminUser can deactivate or reactivate a CMSUser or CMSApproverUser.
+    Existing division and state assignments are preserved.
+    """
+    updateCmsUserDeactivationStatus(
+        input: UpdateCmsUserDeactivationStatusInput!
+    ): UpdateCMSUserPayload!
+
+    """
     updateStateAssignment updates an individual CMSUser state assignments.
 
     This can only be called by an AdminUser or a DMCO CMS user.
@@ -1268,6 +1276,12 @@ input UpdateDivisionAssignmentInput {
     divisionAssignment: Division
 }
 
+input UpdateCmsUserDeactivationStatusInput {
+    cmsUserID: ID!
+    "Pass true to deactivate the user or false to reactivate them."
+    isDeactivated: Boolean!
+}
+
 input UpdateStateAssignmentInput {
     cmsUserID: ID!
     "stateAssignments is an array of stateCodes (e.g. ['CA', 'NM', 'TN'])"
@@ -1344,6 +1358,7 @@ type CMSUser {
     familyName: String!
     stateAssignments: [State!]!
     divisionAssignment: Division
+    isDeactivated: Boolean
 }
 
 "CMSApproverUser is a user that works for CMS, approving CMS approver request and able to do everything a CMSUser can do"
@@ -1356,6 +1371,7 @@ type CMSApproverUser {
     familyName: String!
     stateAssignments: [State!]!
     divisionAssignment: Division
+    isDeactivated: Boolean
 }
 
 union CMSUsersUnion = CMSUser | CMSApproverUser
