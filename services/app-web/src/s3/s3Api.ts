@@ -1,6 +1,7 @@
 import { UPLOAD_FILE_TYPE_TO_MIME } from '@mc-review/constants'
 import { parseKey } from '@mc-review/helpers'
 import type { ApolloClient } from '@apollo/client'
+import { CombinedGraphQLErrors } from '@apollo/client/errors'
 import {
     FetchS3DownloadUrlDocument,
     FetchUploadScanStatusDocument,
@@ -8,6 +9,7 @@ import {
     type UploadFileType,
 } from '../gen/gqlClient'
 import type { BucketShortName, S3BucketConfigType, S3ClientT } from './s3Client'
+import type { S3Error } from './s3Error'
 import { recordJSException } from '@mc-review/otel'
 
 function isUploadFileType(extension: string): extension is UploadFileType {
@@ -72,6 +74,34 @@ function waitFor(delay: number, signal: AbortSignal): Promise<void> {
     })
 }
 
+// Amplify/Axios and native fetch report transport failures differently.
+function isNetworkError(error: unknown): boolean {
+    if (CombinedGraphQLErrors.is(error)) return false
+    if (typeof error !== 'object' || error === null) return false
+    if ('code' in error && error.code === 'ERR_NETWORK') return true
+    if (!(error instanceof Error || error instanceof DOMException)) return false
+    return (
+        error.name === 'NetworkingError' ||
+        error.name === 'TimeoutError' ||
+        [
+            'Network Error',
+            'Failed to fetch',
+            'fetch failed',
+            'NetworkError when attempting to fetch resource.',
+            'Load failed',
+        ].includes(error.message)
+    )
+}
+
+// S3Context rechecks the session for this result, not for GraphQL errors.
+function uploadNetworkError(): S3Error {
+    recordJSException(new Error('File upload network request failed'))
+    return {
+        code: 'NETWORK_ERROR',
+        message: 'Error saving file to the cloud.',
+    }
+}
+
 function storageError(message: string): Error {
     // Request errors can contain signed URLs. Report only our fixed messages.
     const error = new Error(message)
@@ -120,8 +150,9 @@ export function newApiS3Client(
                     signal
                 )
                 upload = data?.generateUploadURL
-            } catch {
+            } catch (error) {
                 throwIfAborted(signal)
+                if (isNetworkError(error)) return uploadNetworkError()
                 throw storageError('Unable to request an upload URL')
             }
             if (!upload?.uploadURL || !upload.s3Key || !upload.contentType) {
@@ -146,13 +177,7 @@ export function newApiS3Client(
                 })
             } catch {
                 throwIfAborted(signal)
-                recordJSException(
-                    new Error('File upload network request failed')
-                )
-                return {
-                    code: 'NETWORK_ERROR',
-                    message: 'Error saving file to the cloud.',
-                }
+                return uploadNetworkError()
             }
             if (!response.ok) {
                 // A repeated/conflicting PUT must never fall back to overwrite.

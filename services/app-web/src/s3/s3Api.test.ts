@@ -1,4 +1,6 @@
 import type { ApolloClient } from '@apollo/client'
+import { CombinedGraphQLErrors } from '@apollo/client/errors'
+import { AxiosError } from 'axios'
 import { recordJSException } from '@mc-review/otel'
 import {
     FetchS3DownloadUrlDocument,
@@ -132,8 +134,13 @@ it('does not send bytes without a backend upload contract', async () => {
     expect(uploadFetch).not.toHaveBeenCalled()
 })
 
-it.each([new Error('Upload not authorized'), null, 'rejected'])(
-    'normalizes rejected URL requests without uploading',
+it.each([
+    new Error('Upload not authorized'),
+    new CombinedGraphQLErrors({ errors: [{ message: 'Network Error' }] }),
+    null,
+    'rejected',
+])(
+    'rejects non-transport upload URL failures without triggering an auth recheck: %s',
     async (error) => {
         mutate.mockRejectedValue(error)
         const client = newApiS3Client(buckets, apollo)
@@ -144,6 +151,32 @@ it.each([new Error('Upload not authorized'), null, 'rejected'])(
             )
         ).rejects.toThrow('Unable to request an upload URL')
         expect(uploadFetch).not.toHaveBeenCalled()
+    }
+)
+
+it.each([
+    new Error('Network Error'),
+    new AxiosError('Connection lost', AxiosError.ERR_NETWORK),
+    new TypeError('Failed to fetch'),
+    new DOMException('Request timed out', 'TimeoutError'),
+])(
+    'preserves the auth recheck for upload URL network failures: %s',
+    async (error) => {
+        mutate.mockRejectedValue(error)
+        const client = newApiS3Client(buckets, apollo)
+        const file = new File(['bytes'], 'report.pdf')
+        await expect(
+            client.uploadFile(file, 'HEALTH_PLAN_DOCS')
+        ).resolves.toEqual({
+            code: 'NETWORK_ERROR',
+            message: 'Error saving file to the cloud.',
+        })
+        expect(uploadFetch).not.toHaveBeenCalled()
+        expect(recordJSException).toHaveBeenCalledWith(
+            expect.objectContaining({
+                message: 'File upload network request failed',
+            })
+        )
     }
 )
 

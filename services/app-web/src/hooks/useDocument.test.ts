@@ -55,6 +55,25 @@ describe('useDocument canonical object keys', () => {
         expect(getKey).not.toHaveBeenCalled()
     })
 
+    it('keeps supplied and resolved links when another lookup fails', async () => {
+        getURL.mockRejectedValueOnce(new Error('Download lookup failed'))
+        const { result } = renderHook(() => useDocument())
+        const documents = await result.current.getDocumentsWithS3KeyAndUrl(
+            [
+                { ...document, downloadURL: 'https://example.com/server' },
+                { ...document, name: 'missing.pdf', s3Key: 'missing.pdf' },
+                { ...document, name: 'other.pdf', s3Key: 'other.pdf' },
+            ],
+            'HEALTH_PLAN_DOCS'
+        )
+        expect(documents).toMatchObject([
+            { name: 'report.pdf', url: 'https://example.com/server' },
+            { name: 'missing.pdf', s3Key: 'missing.pdf', url: null },
+            { name: 'other.pdf', url: 'https://example.com/download' },
+        ])
+        expect(getURL).toHaveBeenCalledTimes(2)
+    })
+
     it.each([undefined, null, ''])(
         'retains legacy parsing when the stored key is %s',
         async (s3Key) => {

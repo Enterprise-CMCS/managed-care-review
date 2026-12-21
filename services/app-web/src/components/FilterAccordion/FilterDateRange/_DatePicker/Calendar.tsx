@@ -78,7 +78,7 @@ export const Calendar = ({
         [HTMLButtonElement | null, HTMLDivElement | null]
     >([null, null])
 
-    let calendarWasHidden = true
+    const previousDisplayDate = useRef(dateToDisplay)
 
     const handleSelectMonth = (monthIndex: number): void => {
         let newDate = setMonth(dateToDisplay, monthIndex)
@@ -107,11 +107,6 @@ export const Calendar = ({
     const clickToSelectYear = `${focusedYear}. ${i18n.clickToSelectYear}`
     const forwardOneMonth = i18n.forwardOneMonth
     const forwardOneYear = i18n.forwardOneYear
-
-    useEffect(() => {
-        calendarWasHidden = false
-        // oxlint-disable-next-line react/exhaustive-deps
-    }, [])
 
     useEffect(() => {
         // Update displayed date when input changes (only if viewing date picker - otherwise an effect loop will occur)
@@ -146,7 +141,9 @@ export const Calendar = ({
             }
         }
 
-        if (calendarWasHidden) {
+        // Preserve the opening instructions until the displayed date changes.
+        if (previousDisplayDate.current !== dateToDisplay) {
+            previousDisplayDate.current = dateToDisplay
             const newStatuses = [`${monthLabel} ${focusedYear}`]
             if (selectedDate && isSameDay(focusedDate, selectedDate)) {
                 const selectedDateText = i18n.selectedDate

@@ -13,7 +13,7 @@ const useDocument = () => {
             documents: Array<(T & Document) | GenericDocument>,
             bucket: BucketShortName
         ): Promise<Array<T & ParsedDocumentWithLinkType>> => {
-            return await Promise.all(
+            return Promise.all(
                 documents.map(async (doc) => {
                     // Match the backend's precedence; legacy references can point
                     // somewhere different from the canonical stored object.
@@ -25,18 +25,17 @@ const useDocument = () => {
                             url: null,
                         }
 
+                    // A failed fallback should only leave this row unlinked.
                     const documentLink =
-                        doc.downloadURL || (await getURL(key, bucket))
+                        doc.downloadURL ||
+                        (await getURL(key, bucket).catch(() => null))
                     return {
                         ...doc,
                         s3Key: key,
                         url: documentLink,
                     }
                 })
-            ).catch((err) => {
-                console.info(err)
-                return []
-            })
+            )
         },
         [getURL, getKey]
     )

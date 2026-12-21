@@ -281,6 +281,9 @@ export const FileUpload = ({
     }
 
     const addFilesAndUpdateList = (files: File[]) => {
+        // An empty selection is not a replacement for a saved or pending file.
+        if (files.length === 0) return
+
         const items = generateFileItems(files) // UI data objects -  used to track file upload state in a list below the input
         if (!allowMultipleUploads) {
             operations.current.forEach((controller) => controller.abort())
@@ -309,10 +312,9 @@ export const FileUpload = ({
     const handleOnDrop = (e: React.DragEvent): void => {
         e.preventDefault()
         e.stopPropagation()
-        const files = Array.from(e.dataTransfer.files || []).filter(
-            (file: File) => isAcceptableFile(file)
-        )
-        addFilesAndUpdateList(files)
+        const files = Array.from(e.dataTransfer.files || [])
+        // The file input rejects the whole drop if any file is invalid.
+        if (files.every(isAcceptableFile)) addFilesAndUpdateList(files)
     }
 
     const handleOnChange = (_e: React.ChangeEvent): void => {

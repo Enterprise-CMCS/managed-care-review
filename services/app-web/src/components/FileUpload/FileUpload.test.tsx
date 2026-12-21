@@ -346,6 +346,36 @@ describe('FileUpload component', () => {
         expect(signal.aborted).toBe(true)
     })
 
+    it('keeps the saved file when a single-file replacement is rejected', async () => {
+        const saved: FileItemT = {
+            id: 'saved',
+            name: 'saved.pdf',
+            key: 'saved-key',
+            s3URL: 's3://bucket/saved-key/saved.pdf',
+            status: 'UPLOAD_COMPLETE',
+            sha256: 'saved-hash',
+        }
+        const onFileItemsUpdate = vi.fn()
+        renderWithProviders(
+            <FileUpload
+                {...testProps}
+                allowMultipleUploads={false}
+                initialItems={[saved]}
+                onFileItemsUpdate={onFileItemsUpdate}
+                accept=".pdf"
+            />
+        )
+
+        const target = screen.getByTestId('file-input-droptarget')
+        dragAndDrop(target, [TEST_PNG_FILE])
+
+        expect(screen.getByTestId('file-input-error')).toBeInTheDocument()
+        expect(screen.getByText(saved.name)).toBeInTheDocument()
+        expect(onFileItemsUpdate).toHaveBeenLastCalledWith({
+            fileItems: [saved],
+        })
+    })
+
     it('aborts a replaced single-file upload without affecting its replacement', async () => {
         let finish!: (value: S3FileData) => void
         const first = new Promise<S3FileData>((resolve) => {
@@ -373,6 +403,9 @@ describe('FileUpload component', () => {
         await userEvent.upload(input, [TEST_PDF_FILE])
         await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(1))
         const signal = uploadFile.mock.calls[0][1] as AbortSignal
+        const target = screen.getByTestId('file-input-droptarget')
+        dragAndDrop(target, [TEST_PNG_FILE])
+        expect(signal.aborted).toBe(false)
         await userEvent.upload(input, [TEST_DOC_FILE])
         await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(2))
         expect(signal.aborted).toBe(true)
@@ -617,6 +650,9 @@ describe('FileUpload component', () => {
             const targetEl = getByTestId('file-input-droptarget')
             dragAndDrop(targetEl, [TEST_PDF_FILE, TEST_PNG_FILE])
 
+            expect(
+                screen.queryByText(TEST_PDF_FILE.name)
+            ).not.toBeInTheDocument()
             expect(getByTestId('file-input-error')).toHaveTextContent(
                 'This is not a valid file type'
             )
