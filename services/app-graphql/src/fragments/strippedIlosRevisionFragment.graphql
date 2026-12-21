@@ -1,0 +1,18 @@
+fragment strippedIlosRevisionFragment on ContractRevisionStripped {
+    id
+    contractID
+    createdAt
+    updatedAt
+    unlockInfo {
+        ...updateInformationFields
+    }
+    submitInfo {
+        ...updateInformationFields
+    }
+    contractName
+    formData {
+        programIDs
+        ilosRateDateStart
+        ilosRateDateEnd
+    }
+}

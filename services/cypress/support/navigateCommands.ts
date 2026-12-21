@@ -1,8 +1,5 @@
 export type FormButtonKey =
-    | 'CONTINUE_FROM_START_NEW'
-    | 'CONTINUE'
-    | 'SAVE_DRAFT'
-    | 'BACK'
+    'CONTINUE_FROM_START_NEW' | 'CONTINUE' | 'SAVE_DRAFT' | 'BACK'
 type FormButtons = { [key in FormButtonKey]: string }
 const buttonsWithLabels: FormButtons = {
     CONTINUE: 'Continue',
@@ -35,7 +32,7 @@ Cypress.Commands.add(
             if (waitForLoad) {
                 cy.wait('@fetchContractQuery', { timeout: 20_000 })
             }
-            cy.findByTestId('state-submission-form-page').should('exist')
+            cy.findByTestId(/-submission-form-page/).should('exist')
         } else if (buttonKey === 'CONTINUE') {
             if (waitForLoad) {
                 cy.findAllByTestId('errorMessage').should('have.length', 0)
@@ -43,9 +40,9 @@ Cypress.Commands.add(
                     timeout: 50_000,
                 })
             }
-            cy.findByTestId('state-submission-form-page').should('exist')
+            cy.findByTestId(/-submission-form-page/).should('exist')
         } else {
-            cy.findByTestId('state-submission-form-page').should('exist')
+            cy.findByTestId(/-submission-form-page/).should('exist')
         }
     }
 )
@@ -77,7 +74,9 @@ Cypress.Commands.add(
         } else if (buttonKey === 'CONTINUE') {
             if (waitForLoad) {
                 cy.findAllByTestId('errorMessage').should('have.length', 0)
-                cy.wait('@updateContractDraftRevisionMutation', { timeout: 50_000})
+                cy.wait('@updateContractDraftRevisionMutation', {
+                    timeout: 50_000,
+                })
             }
             cy.findByTestId(/-submission-form-page/).should('exist')
         } else {

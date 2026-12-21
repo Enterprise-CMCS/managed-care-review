@@ -283,12 +283,36 @@ const includeRateRevisionWithRelatedSubmissionContracts = {
     },
 } satisfies Prisma.RateRevisionTableInclude
 
+// The same include as above, with ILOS submissions left out of the submission packages.
 const includeRateRelatedContracts = {
     revisions: {
         orderBy: {
             createdAt: 'asc',
         },
-        include: includeRateRevisionWithRelatedSubmissionContracts,
+        include: {
+            ...includeRateRevisionWithRelatedSubmissionContracts,
+            relatedSubmissions: {
+                orderBy: {
+                    updatedAt: 'desc',
+                },
+                include: {
+                    submissionPackages: {
+                        where: {
+                            contractRevision: {
+                                contract: {
+                                    contractSubmissionType: { not: 'ILOS' },
+                                },
+                            },
+                        },
+                        include:
+                            includeRateRevisionWithRelatedSubmissionContracts
+                                .relatedSubmissions.include.submissionPackages
+                                .include,
+                    },
+                },
+                take: 1,
+            },
+        },
     },
 } satisfies Prisma.RateTableInclude
 

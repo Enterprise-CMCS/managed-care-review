@@ -82,6 +82,9 @@ declare global {
                 summary?: string
             }): void
 
+            // ILOS submission form commands
+            startNewILOSSubmission(): void
+
             // EQRO submission form commands
             startNewEQROSubmission(): void
             fillOutEQROSubmissionDetails(): void

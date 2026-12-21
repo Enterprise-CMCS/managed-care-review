@@ -12,6 +12,37 @@ Cypress.Commands.add('startNewContractOnlySubmissionWithBaseContract', () => {
     cy.findByRole('heading', { level: 2, name: /Contract details/ })
 })
 
+Cypress.Commands.add('startNewILOSSubmission', () => {
+    cy.findByTestId('state-dashboard-page').should('exist')
+    cy.findByRole('link', { name: 'Start new submission' }).click()
+    cy.findByTestId('new-submission-form').should('exist')
+    cy.findByText(/In Lieu of Service Actuarial Report \(ILOS\)/).click()
+    cy.findByRole('button', { name: 'Start' }).click()
+
+    cy.findByTestId('ILOSActuarialReport').should('exist')
+    cy.findByRole('combobox', {
+        name: 'Programs this report covers (required)',
+    }).click({ force: true })
+    cy.findByText('PMAP').click()
+    cy.findAllByLabelText('Start date')
+        .parents()
+        .findByTestId('date-picker-external-input')
+        .type('04/01/2024')
+        .blur()
+    cy.findAllByLabelText('End date')
+        .parents()
+        .findByTestId('date-picker-external-input')
+        .type('03/31/2025')
+        .blur()
+    cy.findByTestId('file-input-input').attachFile(
+        'documents/trussel-guide.pdf'
+    )
+    cy.waitForDocumentsToLoad()
+    cy.verifyDocumentsHaveNoErrors()
+    cy.navigateContractForm('CONTINUE_FROM_START_NEW')
+    cy.findByTestId('associatedRateCertifications').should('exist')
+})
+
 Cypress.Commands.add('startNewEQROSubmission', () => {
     cy.findByTestId('state-dashboard-page').should('exist')
     cy.findByRole('link', { name: 'Start new submission' }).click()
@@ -741,6 +772,7 @@ Cypress.Commands.add(
         { success, resubmission, summary } = {
             success: true,
             resubmission: false,
+            summary: ''
         }
     ) => {
         cy.findByRole('heading', { level: 2, name: /Review and submit/ })
@@ -765,7 +797,8 @@ Cypress.Commands.add(
         cy.wait('@submitContractMutation', { timeout: 50_000 })
 
         if (success) {
-            cy.findByTestId('submission-summary').should('exist')
+            // recognize either summary page
+            cy.findByTestId(/^(ilos-)?submission-summary$/).should('exist')
         }
     }
 )

@@ -10,7 +10,8 @@ import {
 } from '@mc-review/constants'
 import { StateUser } from '../../../gen/gqlClient'
 
-export type ContractSubmissionDisplayType = 'EQRO' | 'Health plan'| 'EB'| undefined
+export type ContractSubmissionDisplayType =
+    'EQRO' | 'Health plan' | 'EB' | 'ILOS' | undefined
 
 const getSubHeaderTitle = (route?: RouteTWithUnknown): string | undefined => {
     if (route) {
@@ -33,7 +34,9 @@ const ContractTypeHeaderSection = ({
         >
             <div className={styles.contractTypeDivider} aria-hidden="true" />
             <div className={styles.contractTypeText}>
-                <span className={styles.contractTypeLabel}>Contract type</span>
+                <span className={styles.contractTypeLabel}>
+                    Submission type
+                </span>
                 <span className={styles.contractTypeValue}>{contractType}</span>
             </div>
         </div>

@@ -19,10 +19,12 @@ export const LinkedRateSummary = ({
     rateForm,
     loading,
     apiError,
+    showDocuments = true,
 }: {
     rateForm: FormikRateForm
     loading: boolean | undefined
     apiError: ErrorLike | undefined
+    showDocuments?: boolean
 }): React.ReactElement | null => {
     const statePrograms = useStatePrograms()
     // Display any full page interim state resulting from the initial fetch API requests
@@ -77,15 +79,17 @@ export const LinkedRateSummary = ({
                     />
                 </MultiColumnGrid>
             </dl>
-            <UploadedDocumentsTable
-                documents={formatDocumentsForGQL(rateForm.rateDocuments)}
-                multipleDocumentsAllowed={false}
-                caption="Rate certification"
-                documentCategory="Rate certification"
-                hideDynamicFeedback={true} // linked rates always displayed without validations
-                previousSubmissionDate={null}
-                isLinkedRate
-            />
+            {showDocuments && (
+                <UploadedDocumentsTable
+                    documents={formatDocumentsForGQL(rateForm.rateDocuments)}
+                    multipleDocumentsAllowed={false}
+                    caption="Rate certification"
+                    documentCategory="Rate certification"
+                    hideDynamicFeedback={true} // linked rates always displayed without validations
+                    previousSubmissionDate={null}
+                    isLinkedRate
+                />
+            )}
         </SectionCard>
     )
 }

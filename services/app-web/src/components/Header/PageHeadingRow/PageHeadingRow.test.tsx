@@ -4,6 +4,7 @@ import { renderWithProviders } from '../../../testHelpers'
 import { PageHeadingRow } from './PageHeadingRow'
 import { StateHeading } from './StateHeading'
 import { fetchCurrentUserMock } from '@mc-review/mocks'
+import { useMemoizedStateHeader } from '../../../hooks'
 
 describe('Page Heading Row', () => {
     const loggedInStateUser: StateUser = {
@@ -164,61 +165,39 @@ describe('Page Heading Row', () => {
         })
     })
 
-    it('displays EQRO contract type on EQRO submission page', async () => {
-        renderWithProviders(
-            <PageHeadingRow
-                heading={
-                    <StateHeading
-                        subHeaderText="Some-id"
-                        stateCode="OH"
-                        stateName="Ohio"
-                        contractType="EQRO"
-                        route="SUBMISSIONS_SUMMARY"
-                    />
-                }
-                loggedInUser={loggedInStateUser}
-                route="SUBMISSIONS_SUMMARY"
-            />,
-            {
-                apolloProvider: {
-                    mocks: [fetchCurrentUserMock({ statusCode: 200 })],
-                },
-            }
-        )
-
-        await waitFor(() => {
-            expect(screen.getByTestId('contractType')).toHaveTextContent('EQRO')
-        })
-    })
-
-    it('displays Health plan contract type on hpp submission page', async () => {
-        renderWithProviders(
-            <PageHeadingRow
-                heading={
-                    <StateHeading
-                        subHeaderText="Some-id"
-                        stateCode="OH"
-                        stateName="Ohio"
-                        contractType="Health plan"
-                        route="SUBMISSIONS_SUMMARY"
-                    />
-                }
-                loggedInUser={loggedInStateUser}
-                route="SUBMISSIONS_SUMMARY"
-            />,
-            {
-                apolloProvider: {
-                    mocks: [fetchCurrentUserMock({ statusCode: 200 })],
-                },
-            }
-        )
-
-        await waitFor(() => {
-            expect(screen.getByTestId('contractType')).toHaveTextContent(
-                'Health plan'
+    it.each([
+        ['EQRO', 'EQRO'],
+        ['HEALTH_PLAN', 'Health plan'],
+        ['ILOS', 'ILOS'],
+        ['eb', 'EB'],
+    ] as const)(
+        'displays the submission type for a %s submission',
+        async (contractSubmissionType, displayType) => {
+            const StateHeader = () => (
+                <PageHeadingRow
+                    heading={useMemoizedStateHeader({
+                        subHeaderText: 'Some-id',
+                        stateCode: 'OH',
+                        stateName: 'Ohio',
+                        contractType: contractSubmissionType,
+                    })}
+                    loggedInUser={loggedInStateUser}
+                    route="SUBMISSIONS_SUMMARY"
+                />
             )
-        })
-    })
+            renderWithProviders(<StateHeader />, {
+                apolloProvider: {
+                    mocks: [fetchCurrentUserMock({ statusCode: 200 })],
+                },
+            })
+
+            await waitFor(() => {
+                expect(screen.getByTestId('contractType')).toHaveTextContent(
+                    `Submission type${displayType}`
+                )
+            })
+        }
+    )
 
     it('does not display submission ID or contract type on dashboard', async () => {
         renderWithProviders(

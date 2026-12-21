@@ -62,6 +62,15 @@ const getPreviousSubmissionLink = ({
     return `/submissions/${contractSubTypeParam}/${contractID}/revisions/${revisionVersion}`
 }
 
+// Submission types with a past-version page (see RevisionSummaryRoutes).
+// Other types, such as ILOS, leave out the "View past submission version" link,
+// which would otherwise lead to a page not found. Add a type here when its page exists.
+const hasPastVersionPage = (
+    contractSubmissionType: ContractSubmissionType
+): boolean =>
+    contractSubmissionType === 'HEALTH_PLAN' ||
+    contractSubmissionType === 'EQRO'
+
 const buildChangeHistoryInfo = (
     r: flatRevisions,
     contractSubmissionType: ContractSubmissionType,
@@ -82,6 +91,7 @@ const buildChangeHistoryInfo = (
     // We want to know if this contract has multiple submissions. To have multiple submissions, there must be minimum
     // more than the initial contract revision.
     const hasSubsequentSubmissions = revisionHistory.length > 1
+    const showPastVersionLink = hasPastVersionPage(contractSubmissionType)
     const isNotSubjectToReview = r.reviewDecision === 'NOT_SUBJECT_TO_REVIEW'
 
     let content = <></>
@@ -117,20 +127,22 @@ const buildChangeHistoryInfo = (
                         </div>
                     </>
                 )}
-                {r.revisionVersion && hasSubsequentSubmissions && (
-                    <div className={styles.previousSubmissionLink}>
-                        <LinkWithLogging
-                            href={getPreviousSubmissionLink({
-                                contractSubmissionType,
-                                contractID: contract.id,
-                                revisionVersion: r.revisionVersion,
-                            })}
-                            data-testid={`revision-link-${r.revisionVersion}`}
-                        >
-                            View past submission version
-                        </LinkWithLogging>
-                    </div>
-                )}
+                {r.revisionVersion &&
+                    hasSubsequentSubmissions &&
+                    showPastVersionLink && (
+                        <div className={styles.previousSubmissionLink}>
+                            <LinkWithLogging
+                                href={getPreviousSubmissionLink({
+                                    contractSubmissionType,
+                                    contractID: contract.id,
+                                    revisionVersion: r.revisionVersion,
+                                })}
+                                data-testid={`revision-link-${r.revisionVersion}`}
+                            >
+                                View past submission version
+                            </LinkWithLogging>
+                        </div>
+                    )}
             </div>
         )
     } else if (isSubsequentSubmissionOrUnlock) {
@@ -183,7 +195,8 @@ const buildChangeHistoryInfo = (
                 </div>
                 {isSubsequentSubmissionOrUnlock &&
                     (r.kind === 'submit' || r.kind === 'submit_with_review') &&
-                    r.revisionVersion && (
+                    r.revisionVersion &&
+                    showPastVersionLink && (
                         <div className={styles.previousSubmissionLink}>
                             <LinkWithLogging
                                 href={getPreviousSubmissionLink({

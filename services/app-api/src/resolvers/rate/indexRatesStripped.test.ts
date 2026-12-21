@@ -18,6 +18,7 @@ import {
     createAndSubmitTestContractWithRate,
     submitTestContract,
     createAndUpdateTestContractWithRate,
+    createAndSubmitTestILOSContractWithLinkedRates,
 } from '../../testHelpers/gqlContractHelpers'
 import { overrideTestRateData } from '../../testHelpers/gqlRateHelpers'
 import { testS3Client } from '../../testHelpers'
@@ -48,6 +49,11 @@ describe('indexRatesStripped', () => {
         const submit2ID =
             contract2.packageSubmissions[0].rateRevisions[0].rateID
 
+        // an ILOS submission linking the first rate is not a related contract
+        await createAndSubmitTestILOSContractWithLinkedRates(stateServer, [
+            submit1ID,
+        ])
+
         // index rates
         const result = await executeGraphQLOperation(cmsServer, {
             query: IndexRatesStrippedWithRelatedContractsDocument,
@@ -74,6 +80,12 @@ describe('indexRatesStripped', () => {
         // Expect related contracts to have 1 contract, the parent contract
         expect(matchedTestRates[0].relatedContracts).toHaveLength(1)
         expect(matchedTestRates[1].relatedContracts).toHaveLength(1)
+        const relatedContractIDs = matchedTestRates.map(
+            (rate) => rate.relatedContracts?.[0].id
+        )
+        expect(relatedContractIDs.sort()).toEqual(
+            [contract1.id, contract2.id].sort()
+        )
     })
 
     it('returns stripped rates with overridden initial submit date', async () => {

@@ -54,6 +54,10 @@ export const SubmissionSideNav = () => {
         featureFlags.EQRO_SUBMISSIONS.flag,
         featureFlags.EQRO_SUBMISSIONS.defaultValue
     )
+    const showIlosSubmissions: boolean = ldClient?.variation(
+        featureFlags.ILOS_SUBMISSIONS.flag,
+        featureFlags.ILOS_SUBMISSIONS.defaultValue
+    )
 
     const isSelectedLink = (route: string | string[]): string => {
         //We pass an array of the form routes in order to display the sideNav on all of the pages
@@ -115,6 +119,12 @@ export const SubmissionSideNav = () => {
         return <Error404 />
     }
 
+    if (contractSubmissionType === 'ILOS' && !showIlosSubmissions) {
+        return <Error404 />
+    }
+
+    const isILOS = contractSubmissionType === 'ILOS'
+
     //The sideNav should not be visible to a state user if the submission is a draft that has never been submitted
     const showSidebar =
         submissionStatus !== 'DRAFT' &&
@@ -161,27 +171,28 @@ export const SubmissionSideNav = () => {
         isEditable
     )
 
-    const generateContractQuestion = () => {
-        return (
-            <NavLinkWithLogging
-                to={getSubmissionPath(
-                    'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS',
-                    contractSubmissionType,
-                    contract.id
-                )}
-                className={isSelectedLink(
-                    'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS'
-                )}
-                event_name="navigation_clicked"
-            >
-                Contract questions
-            </NavLinkWithLogging>
-        )
-    }
+    const generateContractQuestion = () =>
+        contractSubmissionType === 'ILOS'
+            ? []
+            : [
+                  <NavLinkWithLogging
+                      to={getSubmissionPath(
+                          'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS',
+                          contractSubmissionType,
+                          contract.id
+                      )}
+                      className={isSelectedLink(
+                          'SUBMISSIONS_CONTRACT_QUESTIONS_AND_ANSWERS'
+                      )}
+                      event_name="navigation_clicked"
+                  >
+                      Contract questions
+                  </NavLinkWithLogging>,
+              ]
 
     const generateRateLinks = () => {
-        // EQRO submission do not have rates
-        if (!isStateUser || contractSubmissionType === 'EQRO') {
+        // Only Health plan submissions show rate questions
+        if (!isStateUser || contractSubmissionType !== 'HEALTH_PLAN') {
             return []
         }
 
@@ -246,8 +257,10 @@ export const SubmissionSideNav = () => {
                         <div className={styles.backLinkContainer}>
                             <NavLinkWithLogging
                                 to={{
-                                    pathname:
-                                        RoutesRecord.DASHBOARD_SUBMISSIONS,
+                                    // ILOS submissions are listed on their own dashboard tab
+                                    pathname: isILOS
+                                        ? RoutesRecord.DASHBOARD_ILOS
+                                        : RoutesRecord.DASHBOARD_SUBMISSIONS,
                                 }}
                                 event_name="back_button"
                             >
@@ -289,7 +302,7 @@ export const SubmissionSideNav = () => {
                                         ? 'Submission'
                                         : 'Submission summary'}
                                 </NavLinkWithLogging>,
-                                generateContractQuestion(),
+                                ...generateContractQuestion(),
                                 ...generateRateLinks(),
                             ]}
                         />
