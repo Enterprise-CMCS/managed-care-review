@@ -75,6 +75,7 @@ function toDomainUser(user: PrismaUser): UserType {
                 givenName: user.givenName,
                 familyName: user.familyName,
                 divisionAssignment: user.divisionAssignment,
+                isDeactivated: user.isDeactivated,
                 stateAssignments: [],
             } as CMSUserType
         case 'CMS_APPROVER_USER':
@@ -85,6 +86,7 @@ function toDomainUser(user: PrismaUser): UserType {
                 givenName: user.givenName,
                 familyName: user.familyName,
                 divisionAssignment: user.divisionAssignment,
+                isDeactivated: user.isDeactivated,
                 stateAssignments: [],
             } as CMSApproverUserType
         case 'STATE_USER':

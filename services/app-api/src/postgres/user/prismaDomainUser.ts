@@ -43,6 +43,7 @@ function domainUserFromPrismaUser(
                 email: prismaUser.email,
                 stateAssignments: prismaUser.stateAssignments,
                 divisionAssignment: divisionAssignment,
+                isDeactivated: prismaUser.isDeactivated,
             }
         case 'CMS_APPROVER_USER':
             if (!prismaUser.stateAssignments) {
@@ -61,6 +62,7 @@ function domainUserFromPrismaUser(
                 email: prismaUser.email,
                 stateAssignments: prismaUser.stateAssignments,
                 divisionAssignment: divisionAssignment,
+                isDeactivated: prismaUser.isDeactivated,
             }
         case 'ADMIN_USER':
             return {

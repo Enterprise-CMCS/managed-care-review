@@ -82,6 +82,7 @@ const mockRateRevision = (
                 email: 'boblaw@example.com',
                 role: 'STATE_USER',
                 divisionAssignment: null,
+                isDeactivated: false,
                 stateCode: stateCode,
             },
         },
