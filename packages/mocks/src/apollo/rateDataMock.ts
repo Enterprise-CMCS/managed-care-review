@@ -130,6 +130,7 @@ const rateRevisionDataMock = (data?: Partial<RateRevision>): RateRevision => {
             ],
         }),
         __typename: 'RateRevision',
+        ratePosition: null,
         ...data,
     }
 }
@@ -143,6 +144,7 @@ const draftRateDataMock = (
         rateOverrides: null,
         packageSubmissions: null,
         __typename: 'Rate',
+        ratePosition: null,
         createdAt: '2023-10-16T19:01:21.389Z',
         updatedAt: '2023-10-16T19:01:21.389Z',
         stateCode: 'MN',
@@ -349,6 +351,7 @@ function submittedLinkedRatesScenarioMock(): {
     const r1: Rate = {
         rateOverrides: null,
         __typename: 'Rate',
+        ratePosition: null,
         createdAt: '2023-10-16T19:01:21.389Z',
         updatedAt: '2023-10-16T19:01:21.389Z',
         stateCode: 'MN',
@@ -588,6 +591,7 @@ function mockRateSubmittedWithQuestions(
             createdAt: '2023-01-01T00:00:00.000Z',
             updatedAt: '2023-01-01T00:00:00.000Z',
             __typename: 'RateRevision',
+            ratePosition: null,
             unlockInfo: null,
             submitInfo: updateInfoMock({
                 updatedAt: '2024-12-18T16:54:39.173Z',
@@ -623,6 +627,7 @@ function mockRateSubmittedWithQuestions(
     return {
         status: rate.status ?? 'SUBMITTED',
         __typename: 'Rate',
+        ratePosition: null,
         reviewStatus: 'UNDER_REVIEW',
         consolidatedStatus: 'SUBMITTED',
         reviewStatusActions: [],

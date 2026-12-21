@@ -22,6 +22,7 @@ import type {
     ContractRevisionFragmentFragment as ContractRevision,
     UpdateInformationFieldsFragment,
     IndexContractsStrippedQuery,
+    IndexIlosSubmissionsStrippedQuery,
     RateRevisionFragmentFragment as RateRevision,
     UnlockContractMutation,
     ContractDraftRevisionFormDataInput,
@@ -37,6 +38,9 @@ export type UnlockedContract =
     UnlockContractMutation['unlockContract']['contract']
 export type ContractStripped =
     IndexContractsStrippedQuery['indexContractsStripped']['edges'][number]['node']
+
+export type ILOSContractStripped =
+    IndexIlosSubmissionsStrippedQuery['indexIlosSubmissionsStripped']['edges'][number]['node']
 
 export type ContractQuestions = NonNullable<ContractWithQuestions['questions']>
 
@@ -339,6 +343,7 @@ function mockRateRevision(
     return {
         documentZipPackages: null,
         __typename: 'RateRevision',
+        ratePosition: null,
         id: `1234${name}`,
         rateID: '123',
         createdAt: '2023-01-01T00:00:00.000Z',
@@ -425,6 +430,7 @@ function mockContractPackageDraft({
         draftRates: partial.draftRates ?? [
             {
                 __typename: 'Rate',
+                ratePosition: null,
                 initiallySubmittedAt: null,
                 id: '123',
                 webURL: 'https://testmcreview.example/rate/123',
@@ -444,6 +450,7 @@ function mockContractPackageDraft({
                     submitInfo: null,
                     documentZipPackages: null,
                     __typename: 'RateRevision',
+                    ratePosition: null,
                     id: '123',
                     rateID: '456',
                     createdAt: new Date().toISOString(),
@@ -523,6 +530,7 @@ function mockContractPackageSubmittedWithQuestions(
                         submitInfo: null,
                         documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '1234',
                         rateID: '123',
                         createdAt: '2023-01-01T00:00:00.000Z',
@@ -574,6 +582,7 @@ function mockContractWithLinkedRateDraft({
             // a linked, unlocked, rate.
             {
                 __typename: 'Rate',
+                ratePosition: null,
                 initiallySubmittedAt: null,
                 id: 'rate-123',
                 webURL: 'https://testmcreview.example/rates/rate-123',
@@ -590,6 +599,7 @@ function mockContractWithLinkedRateDraft({
                 draftRevision: {
                     documentZipPackages: null,
                     __typename: 'RateRevision',
+                    ratePosition: null,
                     id: '123',
                     rateID: 'rate-123',
                     createdAt: new Date().toISOString(),
@@ -623,6 +633,7 @@ function mockContractWithLinkedRateDraft({
                     {
                         documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '456',
                         rateID: 'rate-123',
                         createdAt: new Date().toISOString(),
@@ -717,6 +728,7 @@ function mockContractWithLinkedRateSubmitted(
                         submitInfo: null,
                         documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '123',
                         rateID: 'rate-123',
                         createdAt: '2023-12-18T00:00:00.000Z',
@@ -794,6 +806,7 @@ function mockContractPackageSubmitted(
                 rateRevisions: [
                     {
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '1234',
                         rateID: '123',
                         createdAt: '2023-01-01T00:00:00.000Z',
@@ -928,6 +941,7 @@ function mockContractPackageApproved(
                         submitInfo: null,
                         documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '1234',
                         rateID: '123',
                         createdAt: '2023-01-01T00:00:00.000Z',
@@ -1308,6 +1322,7 @@ function mockContractPackageUnlockedWithUnlockedType({
         draftRates: [
             {
                 __typename: 'Rate',
+                ratePosition: null,
                 initiallySubmittedAt: null,
                 id: 'unlocked-rate-123',
                 webURL: 'https://testmcreview.example/rates/unlocked-rate-123',
@@ -1326,6 +1341,7 @@ function mockContractPackageUnlockedWithUnlockedType({
                     submitInfo: null,
                     documentZipPackages: null,
                     __typename: 'RateRevision',
+                    ratePosition: null,
                     id: 'unlocked-rr-123',
                     rateID: '456',
                     createdAt: new Date().toISOString(),
@@ -1421,6 +1437,7 @@ function mockContractPackageUnlockedWithUnlockedType({
                         unlockInfo: null,
                         documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: 'unlocked-rr-1234',
                         rateID: '456',
                         createdAt: '2023-01-01T00:00:00.000Z',
@@ -1546,7 +1563,10 @@ function mockEBContractPackageDraft(
 function mockUpdateContractDraftRevisionInput(
     partial?: Partial<
         ContractDraftRevisionFormDataInput &
-            Pick<ContractFormData, 'ebContractor' | '__typename'>
+            Pick<
+                ContractFormData,
+                'ebContractor' | 'ilosExternalRates' | '__typename'
+            >
     >
 ): ContractDraftRevisionFormDataInput {
     const {
@@ -1560,6 +1580,7 @@ function mockUpdateContractDraftRevisionInput(
         formData.ebContractorID = formData.ebContractor?.id ?? null
     }
     delete formData.ebContractor
+    delete formData.ilosExternalRates
 
     const contractDocuments: GenericDocumentInput[] = partial?.contractDocuments
         ? partial?.contractDocuments.map((doc) => ({
@@ -1696,6 +1717,7 @@ const mockEmptyDraftContractAndRate = (): ContractWithQuestions =>
         draftRates: [
             {
                 __typename: 'Rate',
+                ratePosition: null,
                 initiallySubmittedAt: null,
                 id: '123',
                 webURL: 'https://testmcreview.example/rates/123',
@@ -1715,6 +1737,7 @@ const mockEmptyDraftContractAndRate = (): ContractWithQuestions =>
                     submitInfo: null,
                     documentZipPackages: null,
                     __typename: 'RateRevision',
+                    ratePosition: null,
                     id: '123',
                     rateID: '123',
                     createdAt: new Date().toISOString(),
@@ -1792,6 +1815,7 @@ const mockWithdrawnRates = (
             initiallySubmittedAt: null,
             reviewStatusActions: null,
             __typename: 'Rate',
+            ratePosition: null,
             id: '1234',
             webURL: 'https://testmcreview.example/rates/1234',
             createdAt: '2021-01-01T00:00:00.000Z',
@@ -1824,6 +1848,7 @@ const mockWithdrawnRates = (
                         submitInfo: null,
                         documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: 'test-rate-revision-id',
                         rateID: '1234',
                         createdAt: '2021-01-01T00:00:00.000Z',
@@ -1841,6 +1866,7 @@ const mockWithdrawnRates = (
             initiallySubmittedAt: null,
             reviewStatusActions: null,
             __typename: 'Rate',
+            ratePosition: null,
             id: '5678',
             webURL: 'https://testmcreview.example/rates/5678',
             createdAt: '2021-01-01T00:00:00.000Z',
@@ -1873,6 +1899,7 @@ const mockWithdrawnRates = (
                         submitInfo: null,
                         documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: 'test-rate-revision-5678',
                         rateID: '5678',
                         createdAt: '2021-01-01T00:00:00.000Z',
@@ -2224,8 +2251,6 @@ const mockContractStripped = (
             populationCovered: 'MEDICAID',
             submissionType: 'CONTRACT_AND_RATES',
             contractType: 'BASE',
-            contractDateStart: '2024-01-01',
-            contractDateEnd: '2025-01-01',
             managedCareEntities: ['MCO'],
         },
     },
@@ -2256,13 +2281,41 @@ const mockEQROContractStripped = (
                 populationCovered: 'MEDICAID_AND_CHIP',
                 submissionType: 'CONTRACT_ONLY',
                 contractType: 'BASE',
-                contractDateStart: '2024-01-01',
-                contractDateEnd: '2025-01-01',
                 managedCareEntities: ['MCO'],
             },
         },
         ...partial,
     })
+
+// A submitted ILOS submission as returned by indexIlosSubmissionsStripped.
+const mockILOSContractStripped = (
+    partial?: Partial<ILOSContractStripped>
+): ILOSContractStripped => ({
+    ...mockContractStripped(),
+    draftRevision: null,
+    id: 'test-stripped-ilos-123',
+    contractSubmissionType: 'ILOS',
+    latestSubmittedRevision: {
+        __typename: 'ContractRevisionStripped',
+        id: 'test-stripped-ilos-revision-123',
+        contractID: 'test-stripped-ilos-123',
+        createdAt: '2024-01-15T00:00:00.000Z',
+        updatedAt: '2024-01-15T00:00:00.000Z',
+        contractName: 'MCR-ILOS-MN-0005',
+        submitInfo: updateInfoMock({
+            updatedAt: '2024-01-15T00:00:00.000Z',
+            updatedReason: 'Initial ILOS submission',
+        }),
+        unlockInfo: null,
+        formData: {
+            __typename: 'ContractFormDataStripped',
+            programIDs: ['d95394e5-44d1-45df-8151-1cc1ee66f100'],
+            ilosRateDateStart: '2023-07-01T00:00:00.000Z',
+            ilosRateDateEnd: '2024-06-30T00:00:00.000Z',
+        },
+    },
+    ...partial,
+})
 
 const mockUnlockedContractStripped = (
     partial?: Partial<ContractStripped>
@@ -2296,8 +2349,6 @@ const mockUnlockedContractStripped = (
                 populationCovered: 'MEDICAID',
                 submissionType: 'CONTRACT_AND_RATES',
                 contractType: 'BASE',
-                contractDateStart: '2024-01-01',
-                contractDateEnd: '2025-01-01',
                 managedCareEntities: ['MCO'],
             },
         },
@@ -2330,5 +2381,6 @@ export {
     mockEqroContractResubmittedWithReviewStatusChange,
     mockContractStripped,
     mockEQROContractStripped,
+    mockILOSContractStripped,
     mockUnlockedContractStripped,
 }

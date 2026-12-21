@@ -1,3 +1,4 @@
+import type { ApolloServer } from '@apollo/server'
 import {
     UpdateDraftContractRatesDocument,
     FetchRateDocument,
@@ -7,9 +8,13 @@ import {
     executeGraphQLOperation,
 } from '../../testHelpers/gqlHelpers'
 import {
+    addNewRateToRateInput,
+    addLinkedRateToTestContract,
     createTestDraftRateOnContract,
     fetchTestRateById,
+    updateRatesInputFromDraftContract,
     updateTestDraftRateOnContract,
+    updateTestDraftRatesOnContract,
     withdrawTestRate,
 } from '../../testHelpers/gqlRateHelpers'
 import { testCMSUser, testStateUser } from '../../testHelpers/userHelpers'
@@ -19,7 +24,9 @@ import {
     createAndSubmitTestContractWithRate,
     createAndUpdateTestContractWithoutRates,
     createAndUpdateTestContractWithRate,
+    createAndUpdateTestILOSContract,
     createTestContract,
+    fetchTestContract,
     unlockTestContract,
 } from '../../testHelpers/gqlContractHelpers'
 import { must, testS3Client } from '../../testHelpers'
@@ -27,12 +34,22 @@ import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
 
 describe('updateDraftContractRates', () => {
     const mockS3 = testS3Client()
+    let stateServer: ApolloServer
+    let cmsServer: ApolloServer
 
-    it('returns 404 for an unknown Contract', async () => {
-        const stateServer = await constructTestPostgresServer({
+    beforeAll(async () => {
+        stateServer = await constructTestPostgresServer({
             s3Client: mockS3,
         })
+        cmsServer = await constructTestPostgresServer({
+            context: {
+                user: testCMSUser(),
+            },
+            s3Client: mockS3,
+        })
+    })
 
+    it('returns 404 for an unknown Contract', async () => {
         const result = await executeGraphQLOperation(stateServer, {
             query: UpdateDraftContractRatesDocument,
             variables: {
@@ -56,10 +73,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('errors for access from a different state', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createTestContract(stateServer)
         const draftFD = draft.draftRevision!
 
@@ -94,21 +107,10 @@ describe('updateDraftContractRates', () => {
     })
 
     it('errors for access from a CMS user', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createTestContract(stateServer)
         const draftFD = draft.draftRevision!
 
-        const otherStateServer = await constructTestPostgresServer({
-            context: {
-                user: testCMSUser(),
-            },
-            s3Client: mockS3,
-        })
-
-        const result = await executeGraphQLOperation(otherStateServer, {
+        const result = await executeGraphQLOperation(cmsServer, {
             query: UpdateDraftContractRatesDocument,
             variables: {
                 input: {
@@ -130,17 +132,32 @@ describe('updateDraftContractRates', () => {
         expect(result.errors[0].extensions?.code).toBe('FORBIDDEN')
     })
 
-    it('rejects updates to submitted contract, including after undo unlock', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-        const cmsServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-            context: {
-                user: testCMSUser(),
-            },
-        })
+    it.each(['EQRO', 'ENROLLMENT_BROKER'] as const)(
+        'rejects rate updates for %s submissions',
+        async (submissionType) => {
+            const draft = await createTestContract(
+                stateServer,
+                undefined,
+                undefined,
+                submissionType
+            )
+            const input = addNewRateToRateInput(
+                updateRatesInputFromDraftContract(draft)
+            )
 
+            const result = await executeGraphQLOperation(stateServer, {
+                query: UpdateDraftContractRatesDocument,
+                variables: { input },
+            })
+
+            expect(result.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT')
+            expect(result.errors?.[0].message).toBe(
+                `Submission type ${submissionType} does not support rate updates.`
+            )
+        }
+    )
+
+    it('rejects updates to submitted contract, including after undo unlock', async () => {
         const draft = await createAndSubmitTestContract(stateServer)
 
         const submittedResult = await executeGraphQLOperation(stateServer, {
@@ -272,10 +289,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('errors on concurrent updates', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createTestContract(stateServer)
 
         const result = await executeGraphQLOperation(stateServer, {
@@ -331,10 +344,6 @@ describe('updateDraftContractRates', () => {
             addtlActuaryContacts: [],
             actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
         }
-
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
 
         const draft = await createTestContract(stateServer)
         const draftFD = draft.draftRevision!
@@ -413,10 +422,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('adds a new rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createTestContract(stateServer)
         const draftFD = draft.draftRevision!
 
@@ -495,10 +500,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('writes givenName, familyName and suffix on actuary contacts', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createTestContract(stateServer)
         const draftFD = draft.draftRevision!
 
@@ -588,10 +589,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('updates an existing rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createAndUpdateTestContractWithRate(stateServer)
         const draftFD = draft.draftRevision!
         const rate = draft.draftRates?.[0]
@@ -685,10 +682,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('doesnt allow updating a non-existent rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createTestContract(stateServer)
         const draftFD = draft.draftRevision!
 
@@ -763,10 +756,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('doesnt allow updating an unassociated rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createAndUpdateTestContractWithRate(stateServer)
         const draftFD = draft.draftRevision!
         const draft2 = await createAndUpdateTestContractWithRate(stateServer)
@@ -847,10 +836,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('allows creating and updating a partial rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const contractDraft = await createTestContract(stateServer)
         const draftFD = contractDraft.draftRevision
 
@@ -916,9 +901,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('rejects linking a different-state rate without returning data or saving a link', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
         const otherStateServer = await constructTestPostgresServer({
             s3Client: mockS3,
             context: { user: testStateUser({ stateCode: 'MA' }) },
@@ -959,10 +941,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('allows linking to another same-state submitted rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const otherPackage =
             await createAndSubmitTestContractWithRate(stateServer)
 
@@ -1005,11 +983,298 @@ describe('updateDraftContractRates', () => {
         expect(rateFormData.rateDocuments[0].name).toBe('ratedoc1.doc')
     })
 
-    it('doesnt allow updating a linked rate', async () => {
+    it('numbers child and linked rates by their place in the list', async () => {
+        const otherPackage =
+            await createAndSubmitTestContractWithRate(stateServer)
+        const linkedRateID =
+            otherPackage.packageSubmissions[0].rateRevisions[0].rateID
+
+        const draftWithChild =
+            await createAndUpdateTestContractWithRate(stateServer)
+        const childRateID = draftWithChild.draftRates![0].id
+
+        // child first, then the link
+        const linked = await addLinkedRateToTestContract(
+            stateServer,
+            draftWithChild,
+            linkedRateID
+        )
+        expect(linked.draftRates!.map((r) => [r.id, r.ratePosition])).toEqual([
+            [childRateID, 1],
+            [linkedRateID, 2],
+        ])
+
+        // send the same two rates in the other order
+        const input = updateRatesInputFromDraftContract(linked)
+        const reordered = await updateTestDraftRatesOnContract(stateServer, {
+            ...input,
+            updatedRates: [...input.updatedRates].reverse(),
+        })
+        expect(
+            reordered.draftRates!.map((r) => [r.id, r.ratePosition])
+        ).toEqual([
+            [linkedRateID, 1],
+            [childRateID, 2],
+        ])
+    })
+
+    it('saves linked and external rates on an ILOS submission in one position sequence', async () => {
         const stateServer = await constructTestPostgresServer({
             s3Client: mockS3,
         })
 
+        const otherPackage =
+            await createAndSubmitTestContractWithRate(stateServer)
+        const linkedRateID =
+            otherPackage.packageSubmissions[0].rateRevisions[0].rateID
+
+        const ilosContract = await createAndUpdateTestILOSContract(stateServer)
+
+        // A linked rate between two external rates
+        const firstResult = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: ilosContract.id,
+                    lastSeenUpdatedAt: ilosContract.draftRevision!.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: {
+                                rateControlName: 'EXT-1',
+                                rateDateStart: '2025-01-01',
+                                rateDateEnd: '2025-12-31',
+                            },
+                        },
+                        { type: 'LINK', rateID: linkedRateID },
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: {
+                                rateControlName: 'EXT-2',
+                                rateDateStart: '2025-01-01',
+                                rateDateEnd: '2025-12-31',
+                            },
+                        },
+                    ],
+                },
+            },
+        })
+
+        expect(firstResult.errors).toBeUndefined()
+        const firstContract = await fetchTestContract(
+            stateServer,
+            ilosContract.id
+        )
+        // Saving external rates edits the draft, so its updatedAt moves
+        expect(firstContract.draftRevision!.updatedAt).not.toEqual(
+            ilosContract.draftRevision!.updatedAt
+        )
+        expect(firstContract.draftRates).toHaveLength(1)
+        expect(firstContract.draftRates![0].id).toBe(linkedRateID)
+
+        const savedExternalRates =
+            firstContract.draftRevision!.formData.ilosExternalRates
+        expect(savedExternalRates).toMatchObject([
+            {
+                rateControlName: 'EXT-1',
+                rateDateStart: '2025-01-01',
+                rateDateEnd: '2025-12-31',
+                position: 1,
+            },
+            { rateControlName: 'EXT-2', position: 3 },
+        ])
+
+        // Keep the second external rate, rename it, clear its dates and move
+        // it ahead of the linked rate. The first one is left out and deleted.
+        const keptExternalRate = savedExternalRates[1]
+        const secondResult = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: ilosContract.id,
+                    lastSeenUpdatedAt: firstContract.draftRevision!.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: {
+                                id: keptExternalRate.id,
+                                rateControlName: 'EXT-2 renamed',
+                                rateDateStart: null,
+                                rateDateEnd: null,
+                            },
+                        },
+                        { type: 'LINK', rateID: linkedRateID },
+                    ],
+                },
+            },
+        })
+
+        expect(secondResult.errors).toBeUndefined()
+
+        const fetched = await fetchTestContract(stateServer, ilosContract.id)
+        expect(fetched.draftRevision!.formData.ilosExternalRates).toEqual([
+            {
+                id: keptExternalRate.id,
+                rateControlName: 'EXT-2 renamed',
+                rateDateStart: null,
+                rateDateEnd: null,
+                position: 1,
+            },
+        ])
+
+        expect(fetched.draftRates).toHaveLength(1)
+        expect(fetched.draftRates![0].id).toBe(linkedRateID)
+        expect(fetched.draftRates![0].ratePosition).toBe(2)
+
+        // The timestamp from before the second save is now stale
+        const staleResult = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: ilosContract.id,
+                    lastSeenUpdatedAt: firstContract.draftRevision!.updatedAt,
+                    updatedRates: [],
+                },
+            },
+        })
+        expect(staleResult.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT')
+        expect(staleResult.errors?.[0].message).toContain(
+            'Concurrent update error'
+        )
+    })
+
+    it('does not save edits to ILOS external rates when a cross-state link is rejected', async () => {
+        const stateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+        })
+        const otherStateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+            context: { user: testStateUser({ stateCode: 'MA' }) },
+        })
+        const otherContract = await createAndSubmitTestContractWithRate(
+            otherStateServer,
+            'MA'
+        )
+        const rateID =
+            otherContract.packageSubmissions[0].rateRevisions[0].rateID
+        const draft = await createAndUpdateTestILOSContract(stateServer)
+        const initial = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: draft.id,
+                    lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: { rateControlName: 'EXT-1' },
+                        },
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: { rateControlName: 'EXT-2' },
+                        },
+                    ],
+                },
+            },
+        })
+        expect(initial.errors).toBeUndefined()
+        const saved = (await fetchTestContract(stateServer, draft.id))
+            .draftRevision!
+        const externalRates = saved.formData.ilosExternalRates
+        expect(externalRates).toMatchObject([
+            { rateControlName: 'EXT-1', position: 1 },
+            { rateControlName: 'EXT-2', position: 2 },
+        ])
+
+        // Omitting EXT-1 would delete it and move EXT-2 to the first position.
+        const rejected = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: draft.id,
+                    lastSeenUpdatedAt: saved.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: {
+                                id: externalRates[1].id,
+                                rateControlName: 'EXT-2 renamed',
+                            },
+                        },
+                        { type: 'LINK', rateID },
+                    ],
+                },
+            },
+        })
+        expect(rejected.errors?.[0].extensions?.code).toBe('FORBIDDEN')
+        const after = await fetchTestContract(stateServer, draft.id)
+        expect(after.draftRates).toHaveLength(0)
+        expect(after.draftRevision!.formData.ilosExternalRates).toEqual(
+            externalRates
+        )
+        expect(after.draftRevision!.updatedAt).toEqual(saved.updatedAt)
+    })
+
+    it('rejects an external rate on a health plan submission', async () => {
+        const stateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+        })
+
+        const draft = await createTestContract(stateServer)
+
+        const result = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: draft.id,
+                    lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: { rateControlName: 'EXT-1' },
+                        },
+                    ],
+                },
+            },
+        })
+
+        expect(result.errors).toBeDefined()
+        expect(result.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT')
+        expect(result.errors?.[0].message).toContain('not ILOS')
+    })
+
+    it('rejects an external rate id that is not on the ILOS submission', async () => {
+        const stateServer = await constructTestPostgresServer({
+            s3Client: mockS3,
+        })
+
+        const ilosContract = await createAndUpdateTestILOSContract(stateServer)
+
+        const result = await executeGraphQLOperation(stateServer, {
+            query: UpdateDraftContractRatesDocument,
+            variables: {
+                input: {
+                    contractID: ilosContract.id,
+                    lastSeenUpdatedAt: ilosContract.draftRevision!.updatedAt,
+                    updatedRates: [
+                        {
+                            type: 'EXTERNAL',
+                            externalRate: {
+                                id: 'not-on-this-contract',
+                                rateControlName: 'EXT-1',
+                            },
+                        },
+                    ],
+                },
+            },
+        })
+
+        expect(result.errors).toBeDefined()
+        expect(result.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT')
+        expect(result.errors?.[0].message).toContain('not-on-this-contract')
+    })
+
+    it('doesnt allow updating a linked rate', async () => {
         const otherPackage =
             await createAndSubmitTestContractWithRate(stateServer)
 
@@ -1123,9 +1388,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('doesnt allow linking a DRAFT rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
         const otherPackage =
             await createAndUpdateTestContractWithRate(stateServer)
 
@@ -1162,15 +1424,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('doesnt allow linking a WITHDRAWN rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-        const cmsServer = await constructTestPostgresServer({
-            context: {
-                user: testCMSUser(),
-            },
-        })
-
         const otherPackage =
             await createAndSubmitTestContractWithRate(stateServer)
 
@@ -1216,16 +1469,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('doesnt allow updating a non-child rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-        const cmsServer = await constructTestPostgresServer({
-            context: {
-                user: testCMSUser(),
-            },
-            s3Client: mockS3,
-        })
-
         const otherPackage =
             await createAndSubmitTestContractWithRate(stateServer)
 
@@ -1339,10 +1582,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('allows unlinking another submitted rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const otherPackage =
             await createAndSubmitTestContractWithRate(stateServer)
 
@@ -1404,10 +1643,6 @@ describe('updateDraftContractRates', () => {
     })
 
     it('deletes a draft rate', async () => {
-        const stateServer = await constructTestPostgresServer({
-            s3Client: mockS3,
-        })
-
         const draft = await createAndUpdateTestContractWithRate(stateServer)
         const draftFD = draft.draftRevision!
         const rateID = draft.draftRates?.[0].id!
@@ -1456,6 +1691,4 @@ describe('updateDraftContractRates', () => {
             'NOT_FOUND'
         )
     })
-
-    it.todo('allows updating a child unlocked rate')
 })

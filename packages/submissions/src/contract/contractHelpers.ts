@@ -183,6 +183,10 @@ function packageName(
     if (submissionType === 'EQRO') {
         return `MCR-EQRO-${stateCode.toUpperCase()}-${padNumber}`
     }
+    // ILOS names will carry a rating period year once that field exists on the submission.
+    if (submissionType === 'ILOS') {
+        return `MCR-ILOS-${stateCode.toUpperCase()}-${padNumber}`
+    }
     const pNames = programNames(statePrograms, programIDs)
     const formattedProgramNames = pNames
         .sort(naturalSort)
@@ -194,6 +198,21 @@ function packageName(
         )
         .join('-')
     return `MCR-${stateCode.toUpperCase()}-${padNumber}-${formattedProgramNames}`
+}
+
+// Shown in place of the name of an ILOS external rate that has no rate control name
+const ILOS_MISSING_RATE_CONTROL_NAME = 'Email rate control name not provided'
+
+/**
+ * Names an ILOS external rate, a rate kept outside MC-Review, by its rate control name.
+ * Used wherever an external rate is listed: the summary pages and the submission emails.
+ * @param rate The external rate
+ * @returns The rate control name, or ILOS_MISSING_RATE_CONTROL_NAME when the state left it blank
+ */
+function ilosExternalRateDisplayName(rate: {
+    rateControlName?: string | null
+}): string {
+    return rate.rateControlName?.trim() || ILOS_MISSING_RATE_CONTROL_NAME
 }
 
 const findStatePrograms = (stateCode: string): ProgramArgType[] => {
@@ -217,6 +236,8 @@ export {
     getIndexFromRevisionVersion,
     findStatePrograms,
     packageName,
+    ilosExternalRateDisplayName,
+    ILOS_MISSING_RATE_CONTROL_NAME,
     programNames,
     naturalSort,
 }

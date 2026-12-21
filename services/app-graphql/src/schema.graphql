@@ -5,25 +5,6 @@ schema {
 
 scalar JSON
 
-type EBContractor {
-    id: ID!
-    name: String!
-    isDeprecated: Boolean!
-}
-
-type EBContractorEdge {
-    node: EBContractor!
-}
-
-input FetchEBContractorsInput {
-    includeDeprecated: Boolean = false
-}
-
-type FetchEBContractorsPayload {
-    totalCount: Int!
-    edges: [EBContractorEdge!]!
-}
-
 type Query {
     "Tests the configured SDP submissions connection. Returns SUCCESS on success and a GraphQL error on failure."
     testSdpConnection: String
@@ -41,7 +22,8 @@ type Query {
     fetchCurrentUser: User!
 
     """
-    indexContracts returns all of the contracts the current user can see.
+    indexContracts returns all of the health plan and EQRO contracts the current user can see.
+    ILOS submissions are not included, use indexIlosSubmissionsStripped instead.
 
     StateUsers can find all the contracts for their state
     CMSUsers can find all the contracts that do not have the DRAFT status
@@ -49,13 +31,29 @@ type Query {
     indexContracts(input: IndexContractsInput): IndexContractsPayload!
     """
     indexContractsStripped returns abbreviated contract data
-    Intended for use with CMS dashboards, initially minimal contract query
+    Intended for use with CMS dashboards, initially minimal contract query.
+    ILOS submissions are not included, use indexIlosSubmissionsStripped instead.
 
       Errors:
     - ForbiddenError: User must be a CMS, Admin, or State type user
     - NotFoundError: No submitted contracts found
     """
     indexContractsStripped(
+        input: IndexContractsStrippedInput
+    ): IndexContractsStrippedPayload!
+
+    """
+    indexIlosSubmissionsStripped returns abbreviated ILOS submission data
+    Intended for use with the ILOS dashboards. ILOS submissions are excluded
+    from indexContracts and indexContractsStripped.
+
+    StateUsers can find all the ILOS submissions for their state
+    CMSUsers can find all the ILOS submissions that do not have the DRAFT status
+
+      Errors:
+    - ForbiddenError: User must be a CMS, Admin, or State type user
+    """
+    indexIlosSubmissionsStripped(
         input: IndexContractsStrippedInput
     ): IndexContractsStrippedPayload!
 
@@ -796,8 +794,9 @@ input CreateContractInput {
     """
     The large overarching population of people that the program covers.
     Options are MEDICAID, CHIP, MEDICAID_AND_CHIP
+    Required for every submission type except ILOS
     """
-    populationCovered: PopulationCovered!
+    populationCovered: PopulationCovered
     "An array of managed care program IDs this package covers"
     programIDs: [String!]!
     "Whether or not this contract is risk based"
@@ -819,7 +818,7 @@ input CreateContractInput {
 
     """
     Type of submission the state is submitting
-    Options are: HEALTH_PLAN, EQRO
+    Options are: HEALTH_PLAN, EQRO, ENROLLMENT_BROKER and ILOS
     """
     contractSubmissionType: ContractSubmissionType!
     """
@@ -828,6 +827,14 @@ input CreateContractInput {
     Options are MCO, PIHP, PAHP, and PCCM
     """
     managedCareEntities: [ManagedCareEntity!]
+
+    #   ILOS submission fields only
+    "ILOS report documents uploaded by the state"
+    ilosDocuments: [GenericDocumentInput!]
+    "Start of the rating period covered by the ILOS submission"
+    ilosRateDateStart: Date
+    "End of the rating period covered by the ILOS submission"
+    ilosRateDateEnd: Date
 }
 
 type CreateContractPayload {
@@ -2020,6 +2027,35 @@ type ContractFormData {
     ebStateContractIdentifier: String
     "The selected contractor details from the reference table (read-only)."
     ebContractor: EBContractor
+
+    # ILOS submission fields only
+    "ILOS report documents uploaded by the state. Always [] on other submission types"
+    ilosDocuments: [GenericDocument!]!
+    "Start of the rating period covered by the ILOS submission"
+    ilosRateDateStart: Date
+    "End of the rating period covered by the ILOS submission"
+    ilosRateDateEnd: Date
+    """
+    Rates outside MC-Review on this ILOS submission, in position order.
+    Read only here; written through updateDraftContractRates with type EXTERNAL.
+    Always [] on other submission types
+    """
+    ilosExternalRates: [ILOSExternalRate!]!
+}
+
+"""
+A rate outside MC-Review on an ILOS submission.
+Shares one position sequence with the linked rates' ratePosition.
+"""
+type ILOSExternalRate {
+    id: ID!
+    "Rate control name the state identifies the external rate under"
+    rateControlName: String
+    "Nullable on a draft; required by submit"
+    rateDateStart: Date
+    rateDateEnd: Date
+    "Place in the ILOS rate list, shared with the linked rates"
+    position: Int!
 }
 
 "Either new capitation rates (NEW) or updates to previously certified capitation rates (AMENDMENT)"
@@ -2292,6 +2328,22 @@ enum UpdateContractRateType {
     UPDATE
     "LINK describes a linked nibling to this contract rate"
     LINK
+    "EXTERNAL is a rate outside MC-Review on an ILOS submission. Rejected on other submission types"
+    EXTERNAL
+}
+
+"""
+ILOSExternalRateInput is an external rate entry for updateDraftContractRates on an ILOS submission.
+Position comes from the entry's place in updatedRates, shared with the LINK entries.
+"""
+input ILOSExternalRateInput {
+    "Omitted for a new external rate; the database generates it. Sent back unchanged to update an existing one"
+    id: ID
+    "Rate control name the state identifies the external rate under"
+    rateControlName: String
+    "Nullable so an incomplete draft can be saved, as RateFormDataInput dates are"
+    rateDateStart: Date
+    rateDateEnd: Date
 }
 
 """
@@ -2302,10 +2354,12 @@ on this input and the API will validate that the two optional parameters are set
 input UpdateContractRateInput {
     "type indicates the relationship of this rate to the contract"
     type: UpdateContractRateType!
-    "rateID is the rateID of the existing rate. This is REQUIRED for LINK and UPDATE types and OMITTED for CREATE"
+    "rateID is the rateID of the existing rate. This is REQUIRED for LINK and UPDATE types and OMITTED for CREATE and EXTERNAL"
     rateID: ID
-    "formData is the rate data for a child rate, REQUIRED for CREATE and UPDATE types, omitted for LINK"
+    "formData is the rate data for a child rate, REQUIRED for CREATE and UPDATE types, omitted for LINK and EXTERNAL"
     formData: RateFormDataInput
+    "externalRate is the external rate data, REQUIRED for EXTERNAL and omitted for the other types"
+    externalRate: ILOSExternalRateInput
 }
 
 input UpdateDraftContractRatesInput {
@@ -2348,6 +2402,11 @@ type RateRevision {
     Pre-generated zip packages containing document collections for this revision
     """
     documentZipPackages: [DocumentZipPackage!]
+    """
+    Order of this rate in the contract submission it was read through, starting at 1.
+    Only set on packageSubmissions.rateRevisions. Null everywhere else.
+    """
+    ratePosition: Int
 }
 
 """
@@ -2420,6 +2479,11 @@ type Rate {
     stateNumber: Int!
     "parentContractID is the ID of the contract that last submitted this rate"
     parentContractID: ID!
+    """
+    Order of this rate on the draft contract it was read through, starting at 1.
+    Only set on Contract.draftRates. Null everywhere else.
+    """
+    ratePosition: Int
 
     "Contracts this withdrawn rates was the child or linked to"
     withdrawnFromContracts: [Contract!]
@@ -2506,7 +2570,7 @@ type RateStripped {
     "The latest submitted rate revision"
     latestSubmittedRevision: RateRevisionStripped!
 
-    "Contracts this child or linked rate is tied to"
+    "Contracts this child or linked rate is tied to. ILOS submissions are not included"
     relatedContracts: [RelatedContractStripped!]
 }
 
@@ -2642,6 +2706,11 @@ type ContractFormDataStripped {
     Options are MCO, PIHP, PAHP, and PCCM
     """
     managedCareEntities: [ManagedCareEntity!]!
+
+    "Start of the rating period covered by the ILOS submission. Only set on ILOS submissions"
+    ilosRateDateStart: Date
+    "End of the rating period covered by the ILOS submission. Only set on ILOS submissions"
+    ilosRateDateEnd: Date
 }
 
 """
@@ -2707,7 +2776,7 @@ type ContractStripped {
     """
     stateNumber: Int!
 
-    "contractSubmissionType is the type of the submission. It can be HEALTH_PLAN or EQRO"
+    "contractSubmissionType is the type of the submission. It can be HEALTH_PLAN, EQRO, ENROLLMENT_BROKER or ILOS"
     contractSubmissionType: ContractSubmissionType!
 
     "reviewStatusActions are the who/when/why for review status changes on this contract"
@@ -2760,7 +2829,7 @@ type Contract {
     """
     stateNumber: Int!
 
-    "contractSubmissionType is the type of the submission. It can be HEALTH_PLAN or EQRO"
+    "contractSubmissionType is the type of the submission. It can be HEALTH_PLAN, EQRO, ENROLLMENT_BROKER or ILOS"
     contractSubmissionType: ContractSubmissionType!
 
     "mccrsID is the four digit id in MC-CRS that corresponds to this Contract, if set"
@@ -2861,7 +2930,7 @@ type UnlockedContract {
     """
     stateNumber: Int!
 
-    "contractSubmissionType is the type of the submission. It can be HEALTH_PLAN or EQRO"
+    "contractSubmissionType is the type of the submission. It can be HEALTH_PLAN, EQRO, ENROLLMENT_BROKER or ILOS"
     contractSubmissionType: ContractSubmissionType!
 
     "mccrsID is the four digit id in MC-CRS that corresponds to this Contract, if set"
@@ -3342,6 +3411,15 @@ input ContractDraftRevisionFormDataInput {
     ebStateContractIdentifier: String
     "The ID of the selected Enrollment Broker contractor"
     ebContractorID: String
+
+    #   ILOS submission fields only
+    "ILOS report documents uploaded by the state"
+    ilosDocuments: [GenericDocumentInput!]
+    "Start of the rating period covered by the ILOS submission"
+    ilosRateDateStart: Date
+    "End of the rating period covered by the ILOS submission"
+    ilosRateDateEnd: Date
+    # No ilosExternalRates. External rates are written through updateDraftContractRates.
 }
 
 input RateFormDataInput {
@@ -3651,6 +3729,25 @@ type RateOverrideType {
     overrides: RateOverrideDataType!
 }
 
+type EBContractor {
+    id: ID!
+    name: String!
+    isDeprecated: Boolean!
+}
+
+type EBContractorEdge {
+    node: EBContractor!
+}
+
+input FetchEBContractorsInput {
+    includeDeprecated: Boolean = false
+}
+
+type FetchEBContractorsPayload {
+    totalCount: Int!
+    edges: [EBContractorEdge!]!
+}
+
 enum UploadFileType {
     PDF
     DOC
@@ -3667,6 +3764,7 @@ enum ContractSubmissionType {
     HEALTH_PLAN
     EQRO
     ENROLLMENT_BROKER
+    ILOS
 }
 
 enum OAuthScope {

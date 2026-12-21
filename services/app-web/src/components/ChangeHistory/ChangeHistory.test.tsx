@@ -586,6 +586,22 @@ describe('Change History', () => {
             `/submissions/${contractSubmissionType}/${submittedContract.id}/revisions/2`
         )
     })
+    it('leaves out past submission links for a type with no past-version page, like ILOS', () => {
+        const ilosContract = mockContractPackageSubmittedWithRevisions({
+            contractSubmissionType: 'ILOS',
+        })
+        renderWithProviders(<ChangeHistory contract={ilosContract} />)
+
+        // The resubmission history is still listed
+        expect(
+            screen.getAllByTestId('change-history-record').length
+        ).toBeGreaterThan(1)
+        // But no link to a page that does not exist yet
+        expect(
+            screen.queryByText('View past submission version')
+        ).not.toBeInTheDocument()
+        expect(screen.queryByTestId(/^revision-link-/)).not.toBeInTheDocument()
+    })
     it('should list accordion items with links when appropriate', () => {
         const submittedContract = mockContractPackageSubmittedWithRevisions({
             undoUnlockPackages: [

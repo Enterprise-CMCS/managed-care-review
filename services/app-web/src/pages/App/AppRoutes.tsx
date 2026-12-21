@@ -22,7 +22,8 @@ import {
     SubmissionsDashboard,
     RateReviewsDashboard,
 } from '../CMSDashboard'
-import { StateDashboard } from '../StateDashboard/StateDashboard'
+import { StateDashboard, StateSubmissionsDashboard } from '../StateDashboard'
+import { ILOSDashboard } from '../ILOSDashboard'
 import { Settings } from '../Settings/Settings'
 import { AuthenticatedRouteWrapper } from '../Wrapper/AuthenticatedRouteWrapper'
 import { Error404 } from '../Errors/Error404Page'
@@ -41,7 +42,7 @@ import {
 import { SubmissionSummaryRoutes } from '../SubmissionSummary'
 import { RevisionSummaryRoutes } from '../SubmissionRevisionSummary'
 import { useScrollToPageTop } from '../../hooks'
-import { featureFlags } from '@mc-review/common-code'
+import { featureFlags, isGraphQLExplorerEnabled } from '@mc-review/common-code'
 import { useLocalStorage } from '../../hooks'
 import { recordJSException } from '@mc-review/otel'
 import { SubmissionSideNav } from '../SubmissionSideNav'
@@ -170,10 +171,24 @@ const StateUserRoutes = ({
         featureFlags.ENROLLMENT_BROKER_SUBMISSIONS.flag,
         featureFlags.ENROLLMENT_BROKER_SUBMISSIONS.defaultValue
     )
+    const showIlosSubmissions: boolean = ldClient?.variation(
+        featureFlags.ILOS_SUBMISSIONS.flag,
+        featureFlags.ILOS_SUBMISSIONS.defaultValue
+    )
+    const showGraphQLExplorer = isGraphQLExplorerEnabled(
+        stageName,
+        ldClient?.variation(
+            featureFlags.GRAPHQL_EXPLORER_TOOL.flag,
+            featureFlags.GRAPHQL_EXPLORER_TOOL.defaultValue
+        )
+    )
 
     // The type-selection page is only needed when there's more than one type to choose from
     const showSubmissionTypeSelection =
-        showEqroSubmissions || showSdpSubmissions || showEbSubmissions
+        showEqroSubmissions ||
+        showSdpSubmissions ||
+        showEbSubmissions ||
+        showIlosSubmissions
 
     return (
         <AuthenticatedRouteWrapper>
@@ -190,14 +205,22 @@ const StateUserRoutes = ({
                         <Navigate to={RoutesRecord.DASHBOARD_SUBMISSIONS} />
                     }
                 />
-                <Route
-                    path={RoutesRecord.DASHBOARD_SUBMISSIONS}
-                    element={<StateDashboard />}
-                />
-                <Route
-                    path={RoutesRecord.SUBMISSIONS}
-                    element={<StateDashboard />}
-                />
+                <Route element={<StateDashboard />}>
+                    <Route
+                        path={RoutesRecord.DASHBOARD_SUBMISSIONS}
+                        element={<StateSubmissionsDashboard />}
+                    />
+                    <Route
+                        path={RoutesRecord.SUBMISSIONS}
+                        element={<StateSubmissionsDashboard />}
+                    />
+                    {showIlosSubmissions && (
+                        <Route
+                            path={RoutesRecord.DASHBOARD_ILOS}
+                            element={<ILOSDashboard />}
+                        />
+                    )}
+                </Route>
                 {showSubmissionTypeSelection ? (
                     <>
                         <Route
@@ -244,6 +267,7 @@ const StateUserRoutes = ({
                         element={
                             <SubmissionSummaryRoutes
                                 showEqroSubmissions={showEqroSubmissions}
+                                showIlosSubmissions={showIlosSubmissions}
                             />
                         }
                     />
@@ -271,7 +295,7 @@ const StateUserRoutes = ({
                     }
                 />
                 {renderUniversalRoutes(showResourcesNavPages)}
-                {isExplorerAllowed(stageName) && (
+                {showGraphQLExplorer && (
                     <Route
                         path={RoutesRecord.GRAPHQL_EXPLORER}
                         element={<GraphQLExplorer />}
@@ -316,6 +340,17 @@ const CMSUserRoutes = ({
         featureFlags.CMS_USER_UNDO_UNLOCK.flag,
         featureFlags.CMS_USER_UNDO_UNLOCK.defaultValue
     )
+    const showIlosSubmissions: boolean = ldClient?.variation(
+        featureFlags.ILOS_SUBMISSIONS.flag,
+        featureFlags.ILOS_SUBMISSIONS.defaultValue
+    )
+    const showGraphQLExplorer = isGraphQLExplorerEnabled(
+        stageName,
+        ldClient?.variation(
+            featureFlags.GRAPHQL_EXPLORER_TOOL.flag,
+            featureFlags.GRAPHQL_EXPLORER_TOOL.defaultValue
+        )
+    )
 
     const isAdminUser = loggedInUser.__typename === 'AdminUser'
     const isCMSUser = hasCMSUserPermissions(loggedInUser)
@@ -344,6 +379,9 @@ const CMSUserRoutes = ({
                         path={'rate-reviews'}
                         element={<RateReviewsDashboard />}
                     />
+                    {showIlosSubmissions && (
+                        <Route path={'ilos'} element={<ILOSDashboard />} />
+                    )}
                 </Route>
 
                 <Route element={<SubmissionSideNav />}>
@@ -396,6 +434,7 @@ const CMSUserRoutes = ({
                         element={
                             <SubmissionSummaryRoutes
                                 showEqroSubmissions={showEqroSubmissions}
+                                showIlosSubmissions={showIlosSubmissions}
                             />
                         }
                     />
@@ -486,7 +525,7 @@ const CMSUserRoutes = ({
                         />
                     }
                 />
-                {isExplorerAllowed(stageName) && (
+                {showGraphQLExplorer && (
                     <Route
                         path={RoutesRecord.GRAPHQL_EXPLORER}
                         element={<GraphQLExplorer />}
@@ -686,12 +725,4 @@ export const AppRoutes = ({
             />
         )
     }
-}
-
-const isExplorerAllowed = (stage: string | undefined): boolean => {
-    const RESTRICTED_STAGES = ['val', 'prod']
-    if (stage === undefined) {
-        return false
-    }
-    return !RESTRICTED_STAGES.includes(stage)
 }

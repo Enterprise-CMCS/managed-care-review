@@ -30,13 +30,13 @@ import type {
 } from '../gen/gqlClient'
 import type { StateCodeType } from '@mc-review/submissions'
 import { addNewRateToTestContract } from './gqlRateHelpers'
-import type {
-    ContractFormDataType,
-    ContractSubmissionType,
-    ContractType,
-} from '../domain-models'
-import { mockGqlContractDraftRevisionFormDataInput } from './gqlContractInputMocks'
-import { mockEBContractFormData } from './contractDataMocks'
+import type { ContractSubmissionType, ContractType } from '../domain-models'
+import {
+    mockGqlContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
+    mockGqlEQROContractDraftRevisionFormDataInput,
+    mockGqlILOSContractDraftRevisionFormDataInput,
+} from './gqlContractInputMocks'
 import type { GraphQLFormattedError } from 'graphql/index'
 import { extractGraphQLResponse } from './apolloV4ResponseHelper'
 
@@ -345,7 +345,7 @@ const fetchTestContractWithQuestions = async (
 const createTestContract = async (
     server: ApolloServer,
     stateCode?: StateCodeType,
-    formData?: Partial<ContractFormDataType>,
+    formData?: Partial<CreateContractInput>,
     contractSubmissionType?: ContractSubmissionType
 ): Promise<Contract> => {
     const programs = stateCode
@@ -397,14 +397,126 @@ const createAndUpdateTestEBContract = async (
         server,
         draftContract.id,
         draftContract.draftRevision?.updatedAt,
-        mockGqlContractDraftRevisionFormDataInput(stateCode, {
-            contractType: 'AMENDMENT',
-            submissionType: 'CONTRACT_ONLY',
-            submissionDescription: 'A complete Enrollment Broker submission',
-            ...mockEBContractFormData(),
-            ...contractFormDataOverrides,
-        })
+        contractFormDataOverrides
     )
+}
+
+// Creates an ILOS submission draft with every ILOS field, then saves it with
+// the default ILOS draft form data plus any overrides.
+const createAndUpdateTestILOSContract = async (
+    server: ApolloServer,
+    stateCode?: StateCodeType,
+    contractFormDataOverrides?: Partial<ContractDraftRevisionFormDataInput>
+): Promise<Contract> => {
+    const draftContract = await createTestContract(
+        server,
+        stateCode,
+        {
+            populationCovered: undefined,
+            riskBasedContract: undefined,
+            submissionType: 'CONTRACT_AND_RATES',
+            submissionDescription: 'An ILOS Actuarial Report',
+            contractType: 'BASE',
+            ilosRateDateStart: '2025-01-01',
+            ilosRateDateEnd: '2025-12-31',
+            ilosDocuments: [
+                {
+                    name: 'ilosReport1.pdf',
+                    s3URL: 's3://bucketname/key/ilosReport1.pdf',
+                    sha256: 'needs-to-be-there',
+                },
+            ],
+        },
+        'ILOS'
+    )
+
+    return await updateTestContractDraftRevision(
+        server,
+        draftContract.id,
+        draftContract.draftRevision?.updatedAt,
+        contractFormDataOverrides
+    )
+}
+
+// Creates an ILOS submission with one external rate and submits it.
+const createAndSubmitTestILOSContract = async (
+    server: ApolloServer,
+    stateCode?: StateCodeType
+): Promise<Contract> => {
+    const draft = await createAndUpdateTestILOSContract(server, stateCode)
+
+    const rateResult = await executeGraphQLOperation(server, {
+        query: UpdateDraftContractRatesDocument,
+        variables: {
+            input: {
+                contractID: draft.id,
+                lastSeenUpdatedAt: draft.draftRevision?.updatedAt,
+                updatedRates: [
+                    {
+                        type: 'EXTERNAL',
+                        externalRate: {
+                            rateControlName: 'EXT-1',
+                            rateDateStart: '2025-01-01',
+                            rateDateEnd: '2025-12-31',
+                        },
+                    },
+                ],
+            },
+        },
+    })
+
+    if (rateResult.errors) {
+        throw new Error(
+            `updateDraftContractRates mutation failed with errors ${JSON.stringify(rateResult.errors)}`
+        )
+    }
+
+    return await submitTestContract(server, draft.id)
+}
+
+// Creates and submits an ILOS submission whose rates are, in order: external
+// rate EXT-1, the first linked rate, external rate EXT-2, then any other linked
+// rates. The linked rates must already be submitted.
+const createAndSubmitTestILOSContractWithLinkedRates = async (
+    server: ApolloServer,
+    linkedRateIDs: string[],
+    stateCode?: StateCodeType
+): Promise<Contract> => {
+    const draft = await createAndUpdateTestILOSContract(server, stateCode)
+    const [firstLinkedRateID, ...otherLinkedRateIDs] = linkedRateIDs
+    const externalRate = (rateControlName: string) => ({
+        type: 'EXTERNAL' as const,
+        externalRate: {
+            rateControlName,
+            rateDateStart: '2025-01-01',
+            rateDateEnd: '2025-12-31',
+        },
+    })
+    const linkedRate = (rateID: string) => ({ type: 'LINK' as const, rateID })
+
+    const rateResult = await executeGraphQLOperation(server, {
+        query: UpdateDraftContractRatesDocument,
+        variables: {
+            input: {
+                contractID: draft.id,
+                lastSeenUpdatedAt: draft.draftRevision?.updatedAt,
+                updatedRates: [
+                    externalRate('EXT-1'),
+                    linkedRate(firstLinkedRateID),
+                    externalRate('EXT-2'),
+                    ...otherLinkedRateIDs.map(linkedRate),
+                ],
+            },
+        },
+    })
+
+    if (rateResult.errors) {
+        throw new Error(
+            `updateDraftContractRates mutation failed with errors ${JSON.stringify(rateResult.errors)}`
+        )
+    }
+
+    return await submitTestContract(server, draft.id)
 }
 
 const createAndUpdateTestEQROContract = async (
@@ -425,61 +537,12 @@ const createAndUpdateTestEQROContract = async (
         },
         'EQRO'
     )
-    const draftRevision = draftContract.draftRevision
-    const formData = draftRevision?.formData
-
-    if (!formData) {
-        throw new Error(
-            'Unexpected error: draft contract does not contain a draft revision.'
-        )
-    }
-
-    await updateTestContractDraftRevision(
+    return await updateTestContractDraftRevision(
         server,
         draftContract.id,
-        draftRevision?.updatedAt,
-        {
-            // Keep EQRO conditional question trigger fields the same, complete all other fields.
-            // Update conditional EQRO conditional fields these combination
-            // of booleans for EQRO fields does not reflect real world only for testing.
-            ...mockGqlContractDraftRevisionFormDataInput(),
-            submissionType: 'CONTRACT_ONLY',
-            submissionDescription: 'A complete EQRO submission',
-            contractType: 'BASE',
-            managedCareEntities: ['MCO'],
-            populationCovered: 'MEDICAID_AND_CHIP',
-            eqroNewContractor: true,
-            eqroProvisionChipEqrRelatedActivities: true,
-            eqroProvisionMcoEqrOrRelatedActivities: true,
-            eqroProvisionNewMcoEqrRelatedActivities: true,
-            eqroProvisionMcoNewOptionalActivity: true,
-            riskBasedContract: undefined,
-            dsnpContract: undefined,
-            contractExecutionStatus: 'EXECUTED',
-            inLieuServicesAndSettings: undefined,
-            modifiedBenefitsProvided: undefined,
-            modifiedGeoAreaServed: undefined,
-            modifiedMedicaidBeneficiaries: undefined,
-            modifiedRiskSharingStrategy: undefined,
-            modifiedIncentiveArrangements: undefined,
-            modifiedWitholdAgreements: undefined,
-            modifiedStateDirectedPayments: undefined,
-            modifiedPassThroughPayments: undefined,
-            modifiedPaymentsForMentalDiseaseInstitutions: undefined,
-            modifiedMedicalLossRatioStandards: undefined,
-            modifiedOtherFinancialPaymentIncentive: undefined,
-            modifiedEnrollmentProcess: undefined,
-            modifiedGrevienceAndAppeal: undefined,
-            modifiedNetworkAdequacyStandards: undefined,
-            modifiedLengthOfContract: undefined,
-            modifiedNonRiskPaymentArrangements: undefined,
-            statutoryRegulatoryAttestation: undefined,
-            statutoryRegulatoryAttestationDescription: undefined,
-            ...contractFormDataOverrides,
-        }
+        draftContract.draftRevision?.updatedAt,
+        contractFormDataOverrides
     )
-
-    return await fetchTestContract(server, draftContract.id)
 }
 
 async function createAndUpdateTestContractWithRate(
@@ -671,7 +734,14 @@ const updateTestContractDraftRevision = async (
         )
     }
 
-    const updatedFormData = mockGqlContractDraftRevisionFormDataInput(
+    const formDataMocks = {
+        HEALTH_PLAN: mockGqlContractDraftRevisionFormDataInput,
+        EQRO: mockGqlEQROContractDraftRevisionFormDataInput,
+        ENROLLMENT_BROKER: mockGqlEBContractDraftRevisionFormDataInput,
+        ILOS: mockGqlILOSContractDraftRevisionFormDataInput,
+    }
+
+    const updatedFormData = formDataMocks[draftContract.contractSubmissionType](
         draftContract.stateCode as StateCodeType,
         formData
     )
@@ -830,5 +900,8 @@ export {
     contractHistoryToDescriptions,
     errorUndoWithdrawTestContract,
     createAndUpdateTestEQROContract,
+    createAndUpdateTestILOSContract,
+    createAndSubmitTestILOSContract,
+    createAndSubmitTestILOSContractWithLinkedRates,
     createAndUpdateTestEBContract,
 }

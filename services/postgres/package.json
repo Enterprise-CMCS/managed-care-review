@@ -12,12 +12,12 @@
     "devDependencies": {
         "@aws-sdk/types": "^3.975.2",
         "@types/pg": "^8.23.1",
-        "typescript": "7.0.2",
+        "typescript": "7.1.2",
         "vitest": "^5.1.2"
     },
     "dependencies": {
-        "@aws-sdk/client-cloudformation": "^3.1189.0",
-        "@aws-sdk/client-secrets-manager": "^3.1189.0",
+        "@aws-sdk/client-cloudformation": "^3.1193.0",
+        "@aws-sdk/client-secrets-manager": "^3.1193.0",
         "pg": "^8.23.1"
     }
 }

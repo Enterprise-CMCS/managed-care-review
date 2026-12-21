@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { GraphQLResolveInfo } from 'graphql'
-import type { UpdateContractRateInput } from '../../gen/gqlServer'
+import type {
+    ContractSubmissionType,
+    UpdateContractRateInput,
+} from '../../gen/gqlServer'
 import type { Store } from '../../postgres'
 import { defaultContext } from '../../testHelpers/gqlHelpers'
 import { mockRateFormDataInput as gqlRateFormDataInput } from '../../testHelpers/rateDataMocks'
@@ -29,13 +32,23 @@ function mockLinkedRate(stateCode = 'MN') {
     }
 }
 
-function setupResolver(draftRates: ReturnType<typeof mockLinkedRate>[] = []) {
+function setupResolver({
+    contractSubmissionType = 'HEALTH_PLAN',
+    draftRates = [],
+}: {
+    contractSubmissionType?: ContractSubmissionType
+    draftRates?: ReturnType<typeof mockLinkedRate>[]
+} = {}) {
     const updatedAt = new Date('2026-01-01T00:00:00.000Z')
     const contract = {
         id: 'test-contract',
         stateCode: 'MN',
+        contractSubmissionType,
         consolidatedStatus: 'DRAFT',
-        draftRevision: { updatedAt },
+        draftRevision: {
+            updatedAt,
+            formData: { ilosExternalRates: [{ id: 'existing-external' }] },
+        },
         draftRates,
     }
     const store = {
@@ -89,8 +102,73 @@ describe('updateDraftContractRates input validation', () => {
                 link: [{ rateID: 'linked-rate', ratePosition: 2 }],
                 unlink: [],
                 delete: [],
+                external: undefined,
             },
         })
+    })
+
+    it('numbers external and linked rates on an ILOS submission by their place in the list', async () => {
+        const { run, store, contract } = setupResolver({
+            contractSubmissionType: 'ILOS',
+        })
+
+        await run([
+            {
+                type: 'EXTERNAL',
+                externalRate: { rateControlName: 'new external' },
+            },
+            { type: 'LINK', rateID: 'linked-rate' },
+            {
+                type: 'EXTERNAL',
+                externalRate: {
+                    id: 'existing-external',
+                    rateControlName: 'kept external',
+                },
+            },
+        ])
+
+        expect(store.updateDraftContractRates).toHaveBeenCalledWith({
+            contractID: contract.id,
+            rateUpdates: {
+                create: [],
+                update: [],
+                link: [{ rateID: 'linked-rate', ratePosition: 2 }],
+                unlink: [],
+                delete: [],
+                external: [
+                    { rateControlName: 'new external', position: 1 },
+                    {
+                        id: 'existing-external',
+                        rateControlName: 'kept external',
+                        position: 3,
+                    },
+                ],
+            },
+        })
+    })
+
+    it('rejects the same external rate id twice in one list', async () => {
+        const { run, store } = setupResolver({ contractSubmissionType: 'ILOS' })
+
+        await expect(
+            run([
+                { type: 'EXTERNAL', externalRate: { id: 'existing-external' } },
+                { type: 'EXTERNAL', externalRate: { id: 'existing-external' } },
+            ])
+        ).rejects.toMatchObject({
+            extensions: { code: 'BAD_USER_INPUT' },
+        })
+        expect(store.updateDraftContractRates).not.toHaveBeenCalled()
+    })
+
+    it('rejects an EQRO submission before validating malformed rate data', async () => {
+        const { run, store } = setupResolver({ contractSubmissionType: 'EQRO' })
+
+        await expect(run([{ type: 'CREATE' }])).rejects.toMatchObject({
+            message: 'Submission type EQRO does not support rate updates.',
+            extensions: { code: 'BAD_USER_INPUT' },
+        })
+        expect(store.updateDraftContractRates).not.toHaveBeenCalled()
     })
 
     it.each<{ name: string; input: UpdateContractRateInput }>([
@@ -138,13 +216,35 @@ describe('updateDraftContractRates input validation', () => {
             name: 'UPDATE without formData',
             input: { type: 'UPDATE', rateID: 'updated-rate' },
         },
-    ])('rejects $name before accessing the store', async ({ input }) => {
+        {
+            name: 'LINK with externalRate',
+            input: {
+                type: 'LINK',
+                rateID: 'linked-rate',
+                externalRate: { rateControlName: 'ext' },
+            },
+        },
+        {
+            name: 'EXTERNAL without externalRate',
+            input: { type: 'EXTERNAL' },
+        },
+        {
+            name: 'EXTERNAL with rateID',
+            input: {
+                type: 'EXTERNAL',
+                rateID: 'linked-rate',
+                externalRate: { rateControlName: 'ext' },
+            },
+        },
+    ])('rejects $name without writing rates', async ({ input }) => {
         const { run, store } = setupResolver()
 
         await expect(run([input])).rejects.toMatchObject({
+            message: expect.stringContaining(
+                'updatedRates not correctly formatted'
+            ),
             extensions: { code: 'BAD_USER_INPUT' },
         })
-        expect(store.findContractWithHistory).not.toHaveBeenCalled()
         expect(store.updateDraftContractRates).not.toHaveBeenCalled()
     })
 })
@@ -172,7 +272,7 @@ describe('updateDraftContractRates state authorization', () => {
         'rejects %s for a preexisting cross-state draft relationship',
         async (type) => {
             const rate = mockLinkedRate('MA')
-            const { run, store } = setupResolver([rate])
+            const { run, store } = setupResolver({ draftRates: [rate] })
             const input =
                 type === 'LINK'
                     ? { type, rateID: rate.id }
@@ -189,7 +289,7 @@ describe('updateDraftContractRates state authorization', () => {
 
     it('unlinks an omitted different-state draft rate without deleting it', async () => {
         const rate = { ...mockLinkedRate('MA'), status: 'DRAFT' }
-        const { run, store, contract } = setupResolver([rate])
+        const { run, store, contract } = setupResolver({ draftRates: [rate] })
         store.updateDraftContractRates.mockResolvedValue({
             ...contract,
             draftRates: [],
@@ -219,7 +319,9 @@ describe('updateDraftContractRates state authorization', () => {
             consolidatedStatus: 'DRAFT',
             parentContractID: 'test-contract',
         }
-        const { run, store, contract } = setupResolver([child, linked])
+        const { run, store, contract } = setupResolver({
+            draftRates: [child, linked],
+        })
         store.updateDraftContractRates.mockResolvedValue({
             ...contract,
             draftRates: [linked, child],

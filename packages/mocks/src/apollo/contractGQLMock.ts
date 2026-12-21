@@ -5,6 +5,7 @@ import {
     FetchContractWithQuestionsQuery,
     UpdateDraftContractRatesDocument,
     type UpdateDraftContractRatesMutationVariables,
+    type UpdateContractRateInput,
     UpdateContractDraftRevisionMutation,
     UpdateContractDraftRevisionDocument,
     UpdateDraftContractRatesMutation,
@@ -17,6 +18,8 @@ import {
     IndexContractsForDashboardQuery,
     IndexContractsStrippedDocument,
     IndexContractsStrippedQuery,
+    IndexIlosSubmissionsStrippedDocument,
+    IndexIlosSubmissionsStrippedQuery,
     UnlockContractMutation,
     UnlockContractDocument,
 } from '../gen/gqlClient'
@@ -25,6 +28,7 @@ import { MockLink } from '@apollo/client/testing'
 import {
     type ContractWithQuestions,
     type ContractStripped,
+    type ILOSContractStripped,
     type UnlockedContract,
     mockContractPackageDraft,
     mockContractPackageSubmittedWithQuestions,
@@ -32,6 +36,7 @@ import {
     mockContractPackageUnlockedWithUnlockedType,
     mockUpdateContractDraftRevisionInput,
     mockContractStripped,
+    mockILOSContractStripped,
 } from './contractPackageDataMock'
 import {
     GRAPHQL_ERROR_CAUSE_MESSAGES,
@@ -264,15 +269,17 @@ function requireDraftRevision(contract: ContractWithQuestions) {
 
 const updateDraftContractRatesMockSuccess = ({
     contract,
+    updatedRates,
 }: {
     contract?: Partial<ContractWithQuestions>
+    updatedRates?: UpdateContractRateInput[]
 }): MockLink.MockedResponse<UpdateDraftContractRatesMutation> => {
     const contractData = mockContractPackageDraft(contract)
     const revision = requireDraftRevision(contractData)
     const contractInput: UpdateDraftContractRatesMutationVariables['input'] = {
         contractID: contractData.id,
         lastSeenUpdatedAt: revision.updatedAt,
-        updatedRates: [
+        updatedRates: updatedRates ?? [
             {
                 formData: {
                     rateType: undefined,
@@ -318,6 +325,38 @@ const updateDraftContractRatesMockSuccess = ({
                     contract: contractData,
                 },
             },
+        },
+    }
+}
+
+/**
+ * Mocks an updateDraftContractRates mutation that the API answers with an error.
+ *
+ * @param contract - Overrides for the draft contract the mutation is sent for.
+ * @param updatedRates - Rates the request must send to match this mock.
+ */
+const updateDraftContractRatesMockFail = ({
+    contract,
+    updatedRates,
+}: {
+    contract?: Partial<ContractWithQuestions>
+    updatedRates: UpdateContractRateInput[]
+}): MockLink.MockedResponse<UpdateDraftContractRatesMutation> => {
+    const contractData = mockContractPackageDraft(contract)
+    const contractInput: UpdateDraftContractRatesMutationVariables['input'] = {
+        contractID: contractData.id,
+        lastSeenUpdatedAt: requireDraftRevision(contractData).updatedAt,
+        updatedRates,
+    }
+
+    return {
+        request: {
+            query: UpdateDraftContractRatesDocument,
+            variables: { input: contractInput },
+        },
+        result: {
+            data: null,
+            errors: [new GraphQLError('Error attempting to update rates')],
         },
     }
 }
@@ -505,6 +544,29 @@ const indexContractsStrippedMockSuccess = (
     }
 }
 
+const indexIlosSubmissionsStrippedMockSuccess = (
+    ilosSubmissions: ILOSContractStripped[] = [mockILOSContractStripped()]
+): MockLink.MockedResponse<IndexIlosSubmissionsStrippedQuery> => {
+    const edges = ilosSubmissions.map((ilosSubmission) => ({
+        __typename: 'ContractStrippedEdge' as const,
+        node: ilosSubmission,
+    }))
+    return {
+        request: {
+            query: IndexIlosSubmissionsStrippedDocument,
+        },
+        result: {
+            data: {
+                indexIlosSubmissionsStripped: {
+                    __typename: 'IndexContractsStrippedPayload',
+                    totalCount: edges.length,
+                    edges,
+                },
+            },
+        },
+    }
+}
+
 type unlockContractMockSuccessProps = {
     contract?: UnlockedContract
     id: string
@@ -574,6 +636,7 @@ export {
     fetchContractWithQuestionsMockSuccess,
     fetchContractWithQuestionsMockFail,
     updateDraftContractRatesMockSuccess,
+    updateDraftContractRatesMockFail,
     updateContractDraftRevisionMockFail,
     updateContractDraftRevisionMockSuccess,
     submitContractMockSuccess,
@@ -582,6 +645,7 @@ export {
     createContractMockSuccess,
     indexContractsMockSuccess,
     indexContractsStrippedMockSuccess,
+    indexIlosSubmissionsStrippedMockSuccess,
     unlockContractMockError,
     unlockContractMockSuccess,
 }

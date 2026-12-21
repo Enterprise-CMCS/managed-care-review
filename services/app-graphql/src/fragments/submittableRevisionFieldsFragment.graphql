@@ -100,6 +100,20 @@ fragment submittableRevisionsFieldsFragment on SubmittableRevision {
                 name
                 isDeprecated
             }
+
+            # ILOS submission fields only
+            ilosDocuments {
+                ...genericDocumentFragment
+            }
+            ilosRateDateStart
+            ilosRateDateEnd
+            ilosExternalRates {
+                id
+                rateControlName
+                rateDateStart
+                rateDateEnd
+                position
+            }
         }
     }
     ... on RateRevision {

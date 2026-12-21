@@ -51,7 +51,7 @@ const mockInsertContractArgs = ({
 
 // Editable answers shared by Enrollment Broker API fixtures.
 const mockEBContractFormData = () => ({
-    ebNewContractor: true,
+    ebNewContractor: false,
     ebBaseContractInMCReview: false,
     ebPreviousAmendmentInMCReview: true,
     ebAmendmentNumber: 'Amendment 2',
@@ -189,6 +189,10 @@ const mockContractRevision = (
         ebPreviousAmendmentInMCReview: null,
         ebAmendmentNumber: null,
         ebStateContractIdentifier: null,
+        ilosRateDateStart: null,
+        ilosRateDateEnd: null,
+        ilosDocuments: [],
+        ilosExternalRates: [],
         ...revision,
     }
 }
@@ -238,6 +242,8 @@ const mockSubmittableHealthPlanContract = (opts?: {
             updatedAt: new Date('2023-11-27'),
             formData: {
                 programIDs: opts?.programIDs ?? [activeKYProgram.id],
+                ilosDocuments: [],
+                ilosExternalRates: [],
                 populationCovered: 'MEDICAID',
                 submissionType: 'CONTRACT_AND_RATES',
                 riskBasedContract: true,

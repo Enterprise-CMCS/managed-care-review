@@ -10,9 +10,9 @@
         "@mc-review/dates": "workspace:*",
         "@apollo/client": "^4.1.7",
         "rxjs": "^7.8.1",
-        "@graphql-typed-document-node/core": "^3.2.0",
+        "@graphql-typed-document-node/core": "^3.3.0",
         "dayjs": "^1.11.23",
-        "typescript": "7.0.2",
+        "typescript": "7.1.2",
         "zod": "^4.6.7"
     },
     "devDependencies": {

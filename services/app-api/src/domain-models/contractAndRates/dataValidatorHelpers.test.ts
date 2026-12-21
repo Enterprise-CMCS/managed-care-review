@@ -1,6 +1,7 @@
 import {
     validateContractDraftRevisionInput,
     validateEQROContractDraftRevisionInput,
+    validateILOSContractDraftRevisionInput,
     parseContract,
     parseAndUpdateEqroFields,
     parseAndUpdateChipOnlyFields,
@@ -8,10 +9,15 @@ import {
     parseEnrollmentBrokerContract,
     parseAndUpdateEbFields,
     validateEBContractDraftRevisionInput,
+    parseILOSContract,
 } from './dataValidatorHelpers'
 import {
     mockGqlContractDraftRevisionFormDataInput,
     mockSubmittableHealthPlanContract,
+    mockILOSDocument,
+    mockILOSContractFormData,
+    mockILOSLinkedRate,
+    mockDraftILOSContract,
     must,
 } from '../../testHelpers'
 import type { ContractDraftRevisionFormDataInput } from '../../gen/gqlServer'
@@ -29,10 +35,13 @@ import {
     contractFormDataSchema,
     eqroContractFormDataSchema,
     submittableEBContractFormDataSchema,
+    ilosContractFormDataSchema,
+    updateDraftContractFormDataSchema,
     type ContractFormDataType,
 } from './formDataTypes'
 import { eqroValidationAndReviewDetermination } from '@mc-review/submissions'
 import { z } from 'zod'
+import { v4 as uuidv4 } from 'uuid'
 
 describe('Health plan parsing and validation', () => {
     describe('validateContractDraftRevisionInput', () => {
@@ -42,6 +51,8 @@ describe('Health plan parsing and validation', () => {
             const stateCode = 'KY'
             const formData = {
                 ...mockGqlContractDraftRevisionFormDataInput(stateCode),
+                ilosRateDateStart: undefined,
+                ilosRateDateEnd: undefined,
                 contractDateStart: new Date(2025, 5, 1),
                 contractDateEnd: new Date(2026, 4, 30),
                 statutoryRegulatoryAttestation: true,
@@ -60,6 +71,8 @@ describe('Health plan parsing and validation', () => {
                 ...formData,
                 statutoryRegulatoryAttestation: true,
                 statutoryRegulatoryAttestationDescription: undefined,
+                ilosDocuments: [],
+                ilosExternalRates: [],
             }
 
             const validatedFormData = must(
@@ -81,6 +94,8 @@ describe('Health plan parsing and validation', () => {
             const stateCode = 'KY'
             const formData = {
                 ...mockGqlContractDraftRevisionFormDataInput(stateCode),
+                ilosRateDateStart: undefined,
+                ilosRateDateEnd: undefined,
                 stateContacts: [
                     {
                         name: 'Bill',
@@ -144,6 +159,8 @@ describe('Health plan parsing and validation', () => {
                 modifiedNonRiskPaymentArrangements: undefined,
                 statutoryRegulatoryAttestation: undefined,
                 statutoryRegulatoryAttestationDescription: undefined,
+                ilosDocuments: [],
+                ilosExternalRates: [],
             }
 
             const validatedFormData = must(
@@ -165,6 +182,8 @@ describe('Health plan parsing and validation', () => {
             const stateCode = 'KY'
             const formData: ContractDraftRevisionFormDataInput = {
                 ...mockGqlContractDraftRevisionFormDataInput(stateCode),
+                ilosRateDateStart: undefined,
+                ilosRateDateEnd: undefined,
                 contractDateStart: new Date('2025-06-01'),
                 contractDateEnd: new Date('2026-05-30'),
                 statutoryRegulatoryAttestation: false,
@@ -403,6 +422,8 @@ describe('Health plan parsing and validation', () => {
                     updatedAt: new Date(11 / 27 / 2023),
                     formData: {
                         programIDs: [defaultFloridaProgram().id],
+                        ilosDocuments: [],
+                        ilosExternalRates: [],
                         populationCovered: 'MEDICAID',
                         submissionType: 'CONTRACT_AND_RATES',
                         riskBasedContract: true,
@@ -584,6 +605,8 @@ describe('Health plan parsing and validation', () => {
                     updatedAt: new Date(11 / 27 / 2023),
                     formData: {
                         programIDs: ['fake-id'],
+                        ilosDocuments: [],
+                        ilosExternalRates: [],
                         populationCovered: 'CHIP',
                         submissionType: 'CONTRACT_AND_RATES',
                         riskBasedContract: true,
@@ -804,6 +827,8 @@ describe('Health plan parsing and validation', () => {
                     updatedAt: new Date(11 / 27 / 2023),
                     formData: {
                         programIDs: [defaultFloridaProgram().id],
+                        ilosDocuments: [],
+                        ilosExternalRates: [],
                         populationCovered: 'MEDICAID',
                         submissionType: 'CONTRACT_AND_RATES',
                         riskBasedContract: true,
@@ -1190,6 +1215,8 @@ describe('EQRO parsing and validation', () => {
         overrides?: Partial<ContractFormDataType>
     ): ContractFormDataType => ({
         programIDs: [defaultFloridaProgram().id],
+        ilosDocuments: [],
+        ilosExternalRates: [],
         populationCovered: 'MEDICAID',
         submissionType: 'CONTRACT_ONLY',
         submissionDescription: 'A real EQRO submission',
@@ -1359,6 +1386,9 @@ describe('EQRO parsing and validation', () => {
                     '83d0e9d9-6592-439a-b46c-3235e8192fa0',
                 ],
                 dsnpContract: true,
+                ilosDocuments: [],
+                ilosRateDateStart: undefined,
+                ilosRateDateEnd: undefined,
             }
 
             const validatedFormData = validateEQROContractDraftRevisionInput(
@@ -2025,6 +2055,642 @@ describe('EQRO parsing and validation', () => {
     })
 })
 
+describe('ILOS parsing and validation', () => {
+    const expectZodError = (result: unknown, label: string): z.ZodError => {
+        if (!(result instanceof z.ZodError)) {
+            throw new Error(`Expected ${label} to return a ZodError`)
+        }
+        return result
+    }
+
+    describe('ilosContractFormDataSchema', () => {
+        it('blanks health plan and EQRO only fields and defaults ILOS lists', () => {
+            const result = ilosContractFormDataSchema.safeParse({
+                programIDs: [defaultFloridaProgram().id],
+                submissionType: 'CONTRACT_AND_RATES',
+                submissionDescription: 'draft',
+                contractType: 'BASE',
+                stateContacts: [],
+                populationCovered: null,
+                contractDateStart: null,
+                eqroNewContractor: null,
+            })
+
+            if (!result.success) {
+                throw new Error(z.prettifyError(result.error))
+            }
+
+            expect(result.data).toEqual({
+                programIDs: [defaultFloridaProgram().id],
+                submissionType: 'CONTRACT_AND_RATES',
+                submissionDescription: 'draft',
+                contractType: 'BASE',
+                stateContacts: [],
+                contractDocuments: [],
+                supportingDocuments: [],
+                managedCareEntities: [],
+                federalAuthorities: [],
+                ilosDocuments: [],
+                ilosExternalRates: [],
+            })
+        })
+
+        it.each([
+            ['populationCovered', 'MEDICAID'],
+            ['riskBasedContract', true],
+            ['contractExecutionStatus', 'EXECUTED'],
+            ['contractDateStart', new Date('2025-01-01')],
+            ['modifiedBenefitsProvided', true],
+            ['inLieuServicesAndSettings', true],
+            ['statutoryRegulatoryAttestation', true],
+            ['procurementAttestation', true],
+            ['eqroNewContractor', true],
+        ])('rejects the non-ILOS field %s when it is set', (field, value) => {
+            const result = ilosContractFormDataSchema.safeParse({
+                ...mockILOSContractFormData(),
+                [field]: value,
+            })
+
+            expect(result.success).toBe(false)
+            if (result.success) {
+                throw new Error(`Expected ${field} to be rejected`)
+            }
+            expect(result.error.issues).toContainEqual(
+                expect.objectContaining({
+                    expected: 'undefined',
+                    code: 'invalid_type',
+                    path: [field],
+                })
+            )
+        })
+
+        it.each([
+            ['contractDocuments', [mockILOSDocument('contract')]],
+            ['supportingDocuments', [mockILOSDocument('supporting')]],
+            ['managedCareEntities', ['MCO']],
+            ['federalAuthorities', ['STATE_PLAN']],
+        ])(
+            'rejects the health plan list %s when it has entries',
+            (field, value) => {
+                const result = ilosContractFormDataSchema.safeParse({
+                    ...mockILOSContractFormData(),
+                    [field]: value,
+                })
+
+                expect(result.success).toBe(false)
+                if (result.success) {
+                    throw new Error(`Expected ${field} to be rejected`)
+                }
+                expect(result.error.issues).toContainEqual(
+                    expect.objectContaining({
+                        code: 'too_big',
+                        maximum: 0,
+                        path: [field],
+                    })
+                )
+            }
+        )
+
+        it.each([
+            ['submissionType', 'CONTRACT_ONLY', 'CONTRACT_AND_RATES'],
+            ['contractType', 'AMENDMENT', 'BASE'],
+        ])(
+            'rejects %s when it is not the prefilled ILOS value',
+            (field, value, expected) => {
+                const result = ilosContractFormDataSchema.safeParse({
+                    ...mockILOSContractFormData(),
+                    [field]: value,
+                })
+
+                expect(result.success).toBe(false)
+                if (result.success) {
+                    throw new Error(`Expected ${field} to be rejected`)
+                }
+                expect(result.error.issues).toContainEqual(
+                    expect.objectContaining({
+                        code: 'invalid_value',
+                        values: [expected],
+                        path: [field],
+                    })
+                )
+            }
+        )
+
+        it('accepts an external rate with no control name or dates in a draft', () => {
+            const result = ilosContractFormDataSchema.safeParse({
+                ...mockILOSContractFormData(),
+                ilosExternalRates: [{ id: uuidv4(), position: 1 }],
+            })
+
+            expect(result.success).toBe(true)
+        })
+
+        it.each([
+            ['ilosRateDateStart', new Date('2025-01-01'), 'invalid_type'],
+            ['ilosRateDateEnd', new Date('2025-12-31'), 'invalid_type'],
+            ['ilosDocuments', [mockILOSDocument('ilosReport1')], 'too_big'],
+            ['ilosExternalRates', [{ position: 1 }], 'too_big'],
+        ])(
+            'health plan update schema rejects the ILOS field %s when set',
+            (field, value, code) => {
+                const result = updateDraftContractFormDataSchema.safeParse({
+                    ...mockSubmittableHealthPlanContract().draftRevision!
+                        .formData,
+                    [field]: value,
+                })
+
+                expect(result.success).toBe(false)
+                if (result.success) {
+                    throw new Error(
+                        `Expected health plan update schema to reject ${field}`
+                    )
+                }
+                expect(result.error.issues).toContainEqual(
+                    expect.objectContaining({ code, path: [field] })
+                )
+            }
+        )
+
+        it.each([
+            ['ilosDocuments', [mockILOSDocument('ilosReport1')]],
+            ['ilosExternalRates', [{ position: 1 }]],
+        ])(
+            'EQRO schema rejects the ILOS list %s when it has entries',
+            (field, value) => {
+                const eqroResult = eqroContractFormDataSchema.safeParse({
+                    ...mockSubmittableHealthPlanContract().draftRevision!
+                        .formData,
+                    [field]: value,
+                })
+
+                expect(eqroResult.success).toBe(false)
+                if (eqroResult.success) {
+                    throw new Error(`Expected EQRO to reject ${field}`)
+                }
+                expect(eqroResult.error.issues).toContainEqual(
+                    expect.objectContaining({
+                        code: 'too_big',
+                        maximum: 0,
+                        path: [field],
+                    })
+                )
+            }
+        )
+
+        it.each([
+            ['ilosRateDateStart', new Date('2025-01-01')],
+            ['ilosRateDateEnd', new Date('2025-12-31')],
+        ])('EQRO schema rejects %s when it is set', (field, value) => {
+            const eqroResult = eqroContractFormDataSchema.safeParse({
+                ...mockSubmittableHealthPlanContract().draftRevision!.formData,
+                [field]: value,
+            })
+
+            expect(eqroResult.success).toBe(false)
+            if (eqroResult.success) {
+                throw new Error(`Expected EQRO to reject ${field}`)
+            }
+            expect(eqroResult.error.issues).toContainEqual(
+                expect.objectContaining({
+                    expected: 'undefined',
+                    code: 'invalid_type',
+                    path: [field],
+                })
+            )
+        })
+
+        it.each([
+            ['contractFormDataSchema', contractFormDataSchema],
+            ['eqroContractFormDataSchema', eqroContractFormDataSchema],
+        ])(
+            '%s defaults the ILOS lists to [] when they are omitted',
+            (_name, schema) => {
+                // Minimal form data that both schemas accept, with no ILOS keys.
+                const formDataWithoutILOSLists = {
+                    programIDs: [defaultFloridaProgram().id],
+                    populationCovered: 'MEDICAID',
+                    submissionType: 'CONTRACT_ONLY',
+                    submissionDescription: 'draft',
+                    contractType: 'BASE',
+                    stateContacts: [],
+                    contractDocuments: [],
+                    supportingDocuments: [],
+                    managedCareEntities: [],
+                    federalAuthorities: [],
+                }
+
+                const result = schema.safeParse(formDataWithoutILOSLists)
+
+                if (!result.success) {
+                    throw new Error(z.prettifyError(result.error))
+                }
+                expect(result.data).toEqual({
+                    ...formDataWithoutILOSLists,
+                    ilosDocuments: [],
+                    ilosExternalRates: [],
+                })
+            }
+        )
+
+        it('health plan schema keeps ILOS list entries so ILOS revisions parse through it', () => {
+            const result = contractFormDataSchema.safeParse({
+                ...mockSubmittableHealthPlanContract().draftRevision!.formData,
+                ilosDocuments: [mockILOSDocument('ilosReport1')],
+            })
+
+            expect(result.success).toBe(true)
+        })
+    })
+
+    describe('validateILOSContractDraftRevisionInput', () => {
+        it('validates incomplete ILOS draft data', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const formData = {
+                ...mockILOSContractFormData(),
+                ilosDocuments: [],
+                stateContacts: [
+                    {
+                        name: 'Bill',
+                        titleRole: 'A Title',
+                        email: '', // Accepts empty string because users can save as draft with incomplete data.
+                    },
+                ],
+                ilosExternalRates: [
+                    {
+                        id: uuidv4(),
+                        rateControlName: 'FL-RATE-002',
+                        position: 1,
+                    },
+                ],
+            }
+
+            const validatedFormData = must(
+                validateILOSContractDraftRevisionInput(
+                    formData,
+                    'FL',
+                    postgresStore
+                )
+            )
+
+            expect(validatedFormData).toEqual({
+                ...formData,
+            })
+        })
+
+        it('returns an error for a program that does not belong to the state', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const formData = mockILOSContractFormData({
+                programIDs: ['not-a-real-program'],
+            })
+
+            const result = expectZodError(
+                validateILOSContractDraftRevisionInput(
+                    formData,
+                    'FL',
+                    postgresStore
+                ),
+                'validateILOSContractDraftRevisionInput'
+            )
+
+            expect(result.issues).toContainEqual(
+                expect.objectContaining({ path: ['programIDs'] })
+            )
+        })
+    })
+
+    describe('parseILOSContract', () => {
+        it('succeeds for a complete ILOS submission with a linked rate and an external rate', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockDraftILOSContract()
+
+            const parsedContract = parseILOSContract(
+                contract,
+                'FL',
+                postgresStore
+            )
+
+            expect(parsedContract).toEqual(contract)
+        })
+
+        it('succeeds when a linked rate parent health plan revision is in a package submission', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockDraftILOSContract()
+            const ilosRevision = contract.draftRevision!
+            // When the health plan contract that owns the linked rate resubmits, its
+            // revision lands in the ILOS package's submittedRevisions.
+            const healthPlanRevision =
+                mockSubmittableHealthPlanContract().draftRevision!
+            const submitInfo = {
+                updatedAt: new Date('2024-06-15'),
+                updatedBy: {
+                    email: 'state@example.com',
+                    role: 'STATE_USER' as const,
+                    givenName: 'State',
+                    familyName: 'User',
+                },
+                updatedReason: 'Initial submission',
+            }
+            contract.packageSubmissions = [
+                {
+                    submitInfo,
+                    submittedRevisions: [healthPlanRevision, ilosRevision],
+                    contractRevision: ilosRevision,
+                    rateRevisions: [],
+                },
+            ]
+
+            const parsedContract = parseILOSContract(
+                contract,
+                'FL',
+                postgresStore
+            )
+
+            expect(parsedContract).toEqual(contract)
+        })
+
+        it('only requires complete state contacts when the contact model flag is on', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockDraftILOSContract()
+            contract.draftRevision!.formData.stateContacts[0].familyName =
+                undefined
+
+            const parsedWithoutFlag = parseILOSContract(
+                contract,
+                'FL',
+                postgresStore
+            )
+            expect(parsedWithoutFlag).toEqual(contract)
+
+            const parsedWithFlag = expectZodError(
+                parseILOSContract(contract, 'FL', postgresStore, {
+                    'contact-data-model-update': true,
+                }),
+                'parseILOSContract'
+            )
+            expect(parsedWithFlag.issues).toContainEqual(
+                expect.objectContaining({
+                    path: [
+                        'draftRevision',
+                        'formData',
+                        'stateContacts',
+                        0,
+                        'familyName',
+                    ],
+                })
+            )
+        })
+
+        it.each([
+            {
+                description: 'ilosDocuments is empty',
+                overrides: { ilosDocuments: [] },
+                path: ['draftRevision', 'formData', 'ilosDocuments'],
+            },
+            {
+                description: 'stateContacts is empty',
+                overrides: { stateContacts: [] },
+                path: ['draftRevision', 'formData', 'stateContacts'],
+            },
+            {
+                description: 'ilosRateDateStart is missing',
+                overrides: { ilosRateDateStart: undefined },
+                path: ['draftRevision', 'formData', 'ilosRateDateStart'],
+            },
+            {
+                description: 'ilosRateDateEnd is missing',
+                overrides: { ilosRateDateEnd: undefined },
+                path: ['draftRevision', 'formData', 'ilosRateDateEnd'],
+            },
+            {
+                description: 'submissionType is CONTRACT_ONLY',
+                overrides: { submissionType: 'CONTRACT_ONLY' as const },
+                path: ['draftRevision', 'formData', 'submissionType'],
+            },
+            {
+                description: 'an external rate is missing its start date',
+                overrides: {
+                    ilosExternalRates: [
+                        {
+                            id: uuidv4(),
+                            rateControlName: 'FL-RATE-001',
+                            rateDateEnd: new Date('2025-12-31'),
+                            position: 1,
+                        },
+                    ],
+                },
+                path: [
+                    'draftRevision',
+                    'formData',
+                    'ilosExternalRates',
+                    0,
+                    'rateDateStart',
+                ],
+            },
+            {
+                description: 'an external rate is missing its end date',
+                overrides: {
+                    ilosExternalRates: [
+                        {
+                            id: uuidv4(),
+                            rateControlName: 'FL-RATE-001',
+                            rateDateStart: new Date('2025-01-01'),
+                            position: 1,
+                        },
+                    ],
+                },
+                path: [
+                    'draftRevision',
+                    'formData',
+                    'ilosExternalRates',
+                    0,
+                    'rateDateEnd',
+                ],
+            },
+        ])(
+            'returns an error when $description',
+            async ({ overrides, path }) => {
+                const prismaClient = await sharedTestPrismaClient()
+                const postgresStore = NewPostgresStore(prismaClient)
+                const contract = mockDraftILOSContract(overrides)
+
+                const parsedContract = expectZodError(
+                    parseILOSContract(contract, 'FL', postgresStore),
+                    'parseILOSContract'
+                )
+
+                expect(parsedContract.issues).toContainEqual(
+                    expect.objectContaining({ path })
+                )
+            }
+        )
+
+        it('accepts an external rate without a control name', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockDraftILOSContract({
+                ilosExternalRates: [
+                    {
+                        id: uuidv4(),
+                        rateDateStart: new Date('2025-01-01'),
+                        rateDateEnd: new Date('2025-12-31'),
+                        position: 1,
+                    },
+                ],
+            })
+
+            const parsedContract = parseILOSContract(
+                contract,
+                'FL',
+                postgresStore
+            )
+
+            expect(parsedContract).toEqual(contract)
+        })
+
+        it('returns an error when a rate is parented to the ILOS submission', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockDraftILOSContract()
+            contract.draftRates = [mockILOSLinkedRate(contract.id)]
+
+            const parsedContract = expectZodError(
+                parseILOSContract(contract, 'FL', postgresStore),
+                'parseILOSContract'
+            )
+
+            const errMessages = parsedContract.issues.map((err) => err.message)
+            expect(errMessages).toContain(
+                'ILOS submission can only link existing rates, it cannot contain its own rates'
+            )
+        })
+
+        const externalRate = {
+            id: uuidv4(),
+            rateControlName: 'FL-RATE-001',
+            rateDateStart: new Date('2025-01-01'),
+            rateDateEnd: new Date('2025-12-31'),
+            position: 1,
+        }
+
+        it.each([
+            {
+                description: 'only a linked rate',
+                externalRates: [],
+                draftRates: [mockILOSLinkedRate(uuidv4())],
+            },
+            {
+                description: 'only an external rate',
+                externalRates: [externalRate],
+                draftRates: [],
+            },
+        ])(
+            'succeeds when the submission has $description',
+            async ({ externalRates, draftRates }) => {
+                const prismaClient = await sharedTestPrismaClient()
+                const postgresStore = NewPostgresStore(prismaClient)
+                const contract = mockDraftILOSContract({
+                    ilosExternalRates: externalRates,
+                })
+                contract.draftRates = draftRates
+
+                const parsedContract = parseILOSContract(
+                    contract,
+                    'FL',
+                    postgresStore
+                )
+
+                expect(parsedContract).toEqual(contract)
+            }
+        )
+
+        it('returns an error when a linked rate is withdrawn', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockDraftILOSContract()
+            const withdrawnRate = mockILOSLinkedRate(uuidv4())
+            withdrawnRate.consolidatedStatus = 'WITHDRAWN'
+            contract.draftRates = [withdrawnRate]
+
+            const parsedContract = expectZodError(
+                parseILOSContract(contract, 'FL', postgresStore),
+                'parseILOSContract'
+            )
+
+            const errMessages = parsedContract.issues.map((err) => err.message)
+            expect(errMessages).toContain(
+                `ILOS submission cannot link a withdrawn rate. Rate id: ${withdrawnRate.id}`
+            )
+        })
+
+        it('returns an error when no rate is associated', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockDraftILOSContract({
+                ilosExternalRates: [],
+            })
+            contract.draftRates = []
+
+            const parsedContract = expectZodError(
+                parseILOSContract(contract, 'FL', postgresStore),
+                'parseILOSContract'
+            )
+
+            const errMessages = parsedContract.issues.map((err) => err.message)
+            expect(errMessages).toContain(
+                'ILOS submission must have at least one linked or external rate'
+            )
+        })
+
+        it('returns an error when a program is deprecated', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const deprecatedProgram = must(findStatePrograms('KY')).find(
+                (program) => program.isDeprecated
+            )
+            if (!deprecatedProgram) {
+                throw new Error(
+                    'Test setup error: expected KY to have at least one deprecated program in statePrograms.json'
+                )
+            }
+            const contract = mockDraftILOSContract({
+                programIDs: [deprecatedProgram.id],
+            })
+
+            const parsedContract = expectZodError(
+                parseILOSContract(contract, 'KY', postgresStore),
+                'parseILOSContract'
+            )
+
+            const errMessages = parsedContract.issues.map((err) => err.message)
+            expect(
+                errMessages.some((m) =>
+                    m.includes('Submission contains deprecated program(s)')
+                )
+            ).toBe(true)
+        })
+
+        it('rejects a health plan contract', async () => {
+            const prismaClient = await sharedTestPrismaClient()
+            const postgresStore = NewPostgresStore(prismaClient)
+            const contract = mockSubmittableHealthPlanContract()
+
+            const parsedContract = expectZodError(
+                parseILOSContract(contract, 'KY', postgresStore),
+                'parseILOSContract'
+            )
+
+            expect(parsedContract.issues).toContainEqual(
+                expect.objectContaining({ path: ['contractSubmissionType'] })
+            )
+        })
+    })
+})
+
 describe('eqroValidationAndReviewDetermination', () => {
     const defaultFormData = (
         overrides?: Partial<ContractFormData>
@@ -2064,6 +2730,8 @@ describe('eqroValidationAndReviewDetermination', () => {
         eqroProvisionNewMcoEqrRelatedActivities: false,
         eqroProvisionChipEqrRelatedActivities: null,
         eqroProvisionMcoEqrOrRelatedActivities: null,
+        ilosDocuments: [],
+        ilosExternalRates: [],
         ...overrides,
     })
 
@@ -2257,6 +2925,8 @@ describe('Enrollment Broker parsing and validation', () => {
                 email: 'state@example.com',
             },
         ],
+        ilosDocuments: [],
+        ilosExternalRates: [],
         ebNewContractor: true,
         ebStateContractIdentifier: 'STATE-123',
         ebContractorID: 'eb-contractor-1',

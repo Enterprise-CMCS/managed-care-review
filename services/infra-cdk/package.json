@@ -17,16 +17,16 @@
     "devDependencies": {
         "@luckycatfactory/esbuild-graphql-loader": "^3.8.1",
         "@types/node": "26.6.12",
-        "aws-cdk": "^2.1150.0",
+        "aws-cdk": "^2.1151.0",
         "esbuild": "^0.28.2",
         "fs-extra": "^11.4.1",
         "lint-staged": "^17.7.0",
-        "prettier": "^3.10.2",
+        "prettier": "^3.10.3",
         "tsx": "^4.23.16",
-        "typescript": "7.0.2"
+        "typescript": "7.1.2"
     },
     "dependencies": {
-        "@aws-sdk/client-secrets-manager": "^3.1189.0",
+        "@aws-sdk/client-secrets-manager": "^3.1193.0",
         "@aws-solutions-constructs/aws-apigateway-lambda": "2.107.1",
         "@aws-solutions-constructs/aws-cloudfront-s3": "2.107.1",
         "@aws-solutions-constructs/aws-cognito-apigateway-lambda": "2.107.1",

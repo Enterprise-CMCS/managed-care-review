@@ -1,4 +1,8 @@
-export { mockRateForm, mockActuaryContact } from './submissionDataMock'
+export {
+    mockRateForm,
+    mockActuaryContact,
+    type ContractFormData,
+} from './submissionDataMock'
 export { updateInfoMock, mockUpdatedBy } from './updateInfoMocks'
 export { s3DlUrl, mockDocument } from './documentDataMock'
 export * from './userGQLMock'

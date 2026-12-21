@@ -15,7 +15,9 @@ import {
 import { testCMSUser, testStateUser } from '../../testHelpers/userHelpers'
 import {
     createAndUpdateTestEQROContract,
+    createAndUpdateTestILOSContract,
     createTestContract,
+    mockGqlILOSContractDraftRevisionFormDataInput,
     updateTestContractDraftRevision,
 } from '../../testHelpers'
 import type { ContractDraftRevisionFormDataInput } from '../../gen/gqlClient'
@@ -25,7 +27,11 @@ import {
     fetchTestContract,
     submitTestContract,
 } from '../../testHelpers/gqlContractHelpers'
-import { mockGqlContractDraftRevisionFormDataInput } from '../../testHelpers'
+import {
+    mockGqlContractDraftRevisionFormDataInput,
+    mockGqlEBContractDraftRevisionFormDataInput,
+    mockGqlEQROContractDraftRevisionFormDataInput,
+} from '../../testHelpers'
 
 describe(`Tests UpdateContractDraftRevision`, () => {
     const cmsUser = testCMSUser()
@@ -111,6 +117,10 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 ebPreviousAmendmentInMCReview: null,
                 ebAmendmentNumber: null,
                 ebStateContractIdentifier: null,
+                ilosRateDateStart: null,
+                ilosRateDateEnd: null,
+                ilosDocuments: [],
+                ilosExternalRates: [],
                 stateContacts: [
                     {
                         name: `${testContact.givenName} ${testContact.familyName}`,
@@ -561,6 +571,41 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 'Error updating form data'
             )
         })
+
+        it('rejects every ILOS field on a health plan submission', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createTestContract(server)
+
+            const result = await executeGraphQLOperation(server, {
+                query: UpdateContractDraftRevisionDocument,
+                variables: {
+                    input: {
+                        contractID: draft.id,
+                        lastSeenUpdatedAt: draft.draftRevision?.updatedAt,
+                        formData: mockGqlContractDraftRevisionFormDataInput(
+                            draft.stateCode,
+                            {
+                                ilosRateDateStart: '2025-01-01',
+                                ilosRateDateEnd: '2025-12-31',
+                                ilosDocuments: [
+                                    {
+                                        name: 'ilosReport1.pdf',
+                                        s3URL: 's3://bucketname/key/ilosReport1.pdf',
+                                        sha256: 'needs-to-be-there',
+                                    },
+                                ],
+                            }
+                        ),
+                    },
+                },
+            })
+
+            expect(result.errors).toBeDefined()
+            expect(result.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT')
+            expect(result.errors?.[0].message).toContain('ilosRateDateStart')
+            expect(result.errors?.[0].message).toContain('ilosRateDateEnd')
+            expect(result.errors?.[0].message).toContain('ilosDocuments')
+        })
     })
 
     describe('Enrollment Broker contract tests', () => {
@@ -647,10 +692,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     server,
                     draft.id,
                     fetched.draftRevision?.updatedAt,
-                    mockGqlContractDraftRevisionFormDataInput(
-                        fetched.stateCode,
-                        fetched.draftRevision?.formData
-                    )
+                    fetched.draftRevision?.formData
                 )
                 expect(saved.draftRevision?.formData.ebContractor).toEqual(
                     expected
@@ -682,10 +724,11 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                         input: {
                             contractID: draft.id,
                             lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
-                            formData: mockGqlContractDraftRevisionFormDataInput(
-                                draft.stateCode,
-                                { ebContractorID: contractorID }
-                            ),
+                            formData:
+                                mockGqlEBContractDraftRevisionFormDataInput(
+                                    draft.stateCode,
+                                    { ebContractorID: contractorID }
+                                ),
                         },
                     },
                 })
@@ -721,7 +764,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     input: {
                         contractID: draft.id,
                         lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
-                        formData: mockGqlContractDraftRevisionFormDataInput(
+                        formData: mockGqlEBContractDraftRevisionFormDataInput(
                             draft.stateCode,
                             {
                                 ebContractorID:
@@ -757,10 +800,10 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 server,
                 draft.id,
                 draft.draftRevision?.updatedAt,
-                mockGqlContractDraftRevisionFormDataInput(draft.stateCode, {
+                {
                     contractType: 'AMENDMENT',
                     ...ebFields,
-                })
+                }
             )
 
             const { ebContractorID, ...expectedAnswers } = ebFields
@@ -778,6 +821,59 @@ describe(`Tests UpdateContractDraftRevision`, () => {
             )
         })
 
+        it('rejects fields Enrollment Broker does not collect', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createAndUpdateTestEBContract(server)
+
+            const result = await executeGraphQLOperation(server, {
+                query: UpdateContractDraftRevisionDocument,
+                variables: {
+                    input: {
+                        contractID: draft.id,
+                        lastSeenUpdatedAt: draft.draftRevision!.updatedAt,
+                        formData: mockGqlEBContractDraftRevisionFormDataInput(
+                            draft.stateCode,
+                            { populationCovered: 'MEDICAID' }
+                        ),
+                    },
+                },
+            })
+
+            expect(result.errors?.[0].message).toContain('populationCovered')
+            const fetched = await fetchTestContract(server, draft.id)
+            expect(fetched.draftRevision).toEqual(draft.draftRevision)
+        })
+
+        it('clears amendment-dependent fields when contractType changes', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createAndUpdateTestEBContract(server)
+            expect(draft.draftRevision?.formData).toEqual(
+                expect.objectContaining({
+                    contractType: 'AMENDMENT',
+                    ebAmendmentNumber: 'Amendment 2',
+                    ebBaseContractInMCReview: false,
+                    ebPreviousAmendmentInMCReview: true,
+                })
+            )
+
+            const updated = await updateTestContractDraftRevision(
+                server,
+                draft.id,
+                draft.draftRevision?.updatedAt,
+                { contractType: 'BASE' }
+            )
+
+            expect(updated.draftRevision?.formData).toEqual(
+                expect.objectContaining({
+                    contractType: 'BASE',
+                    ebAmendmentNumber: null,
+                    ebBaseContractInMCReview: null,
+                    ebPreviousAmendmentInMCReview: null,
+                    ebStateContractIdentifier: 'EB-2026-001',
+                })
+            )
+        })
+
         it.each([null, undefined])(
             'clears optional EB fields when updated with %s',
             async (emptyValue) => {
@@ -788,7 +884,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     server,
                     draft.id,
                     draft.draftRevision?.updatedAt,
-                    mockGqlContractDraftRevisionFormDataInput(draft.stateCode, {
+                    {
                         contractType: 'AMENDMENT',
                         ebNewContractor: emptyValue,
                         ebBaseContractInMCReview: emptyValue,
@@ -796,7 +892,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                         ebAmendmentNumber: emptyValue,
                         ebStateContractIdentifier: emptyValue,
                         ebContractorID: emptyValue,
-                    })
+                    }
                 )
 
                 expect(updated.draftRevision?.formData).toEqual(
@@ -811,6 +907,125 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 )
             }
         )
+    })
+
+    describe('ILOS submission tests', () => {
+        it('updates ILOS fields and contacts in the formData', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createAndUpdateTestILOSContract(server)
+            const ilosFields = {
+                ilosRateDateStart: '2026-01-01',
+                ilosRateDateEnd: '2026-12-31',
+                ilosDocuments: [
+                    {
+                        name: 'ilosReport2.pdf',
+                        s3URL: 's3://bucketname/key/ilosReport2.pdf',
+                        sha256: 'needs-to-be-there',
+                    },
+                ],
+                stateContacts: [
+                    {
+                        givenName: 'Updated',
+                        familyName: 'Contact',
+                        titleRole: 'Director',
+                        email: 'updated@example.com',
+                    },
+                ],
+            }
+
+            const updated = await updateTestContractDraftRevision(
+                server,
+                draft.id,
+                draft.draftRevision?.updatedAt,
+                ilosFields
+            )
+
+            expect(updated.contractSubmissionType).toBe('ILOS')
+            const fetched = await fetchTestContract(server, draft.id)
+            const formData = fetched.draftRevision?.formData
+            expect(formData).toEqual(
+                expect.objectContaining({
+                    ilosRateDateStart: '2026-01-01',
+                    ilosRateDateEnd: '2026-12-31',
+                    ilosDocuments: [
+                        expect.objectContaining(ilosFields.ilosDocuments[0]),
+                    ],
+                    stateContacts: [
+                        expect.objectContaining(ilosFields.stateContacts[0]),
+                    ],
+                })
+            )
+            // Health plan fields stay empty on an ILOS submission
+            expect(formData?.populationCovered).toBeNull()
+            expect(formData?.contractDocuments).toHaveLength(0)
+            expect(formData?.managedCareEntities).toHaveLength(0)
+        })
+
+        // This test asserts that save as draft can function properly as we allow partial updates using it.
+        it('clears ILOS fields when a draft is saved without them', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createAndUpdateTestILOSContract(server)
+
+            const updated = await updateTestContractDraftRevision(
+                server,
+                draft.id,
+                draft.draftRevision?.updatedAt,
+                {
+                    ilosRateDateStart: null,
+                    ilosRateDateEnd: null,
+                    ilosDocuments: null,
+                }
+            )
+
+            expect(updated.draftRevision?.formData).toEqual(
+                expect.objectContaining({
+                    ilosRateDateStart: null,
+                    ilosRateDateEnd: null,
+                    ilosDocuments: [],
+                })
+            )
+        })
+
+        it('rejects health plan fields and prefilled value changes on an ILOS submission', async () => {
+            const server = await constructTestPostgresServer()
+            const draft = await createAndUpdateTestILOSContract(server)
+
+            const result = await executeGraphQLOperation(server, {
+                query: UpdateContractDraftRevisionDocument,
+                variables: {
+                    input: {
+                        contractID: draft.id,
+                        lastSeenUpdatedAt: draft.draftRevision?.updatedAt,
+                        formData: mockGqlILOSContractDraftRevisionFormDataInput(
+                            draft.stateCode,
+                            {
+                                populationCovered: 'MEDICAID',
+                                riskBasedContract: true,
+                                managedCareEntities: ['MCO'],
+                                submissionType: 'CONTRACT_ONLY',
+                                contractType: 'AMENDMENT',
+                                contractDocuments: [
+                                    {
+                                        name: 'contract.pdf',
+                                        s3URL: 's3://bucketname/key/contract.pdf',
+                                        sha256: 'needs-to-be-there',
+                                    },
+                                ],
+                            }
+                        ),
+                    },
+                },
+            })
+
+            expect(result.errors).toBeDefined()
+            expect(result.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT')
+            expect(result.errors?.[0].message).toContain('populationCovered')
+            expect(result.errors?.[0].message).toContain('riskBasedContract')
+            expect(result.errors?.[0].message).toContain('managedCareEntities')
+            expect(result.errors?.[0].message).toContain('submissionType')
+            expect(result.errors?.[0].message).toContain('contractType')
+            expect(result.errors?.[0].message).toContain('contractDocuments')
+        })
     })
 
     describe('EQRO contract tests', () => {
@@ -858,10 +1073,10 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 server,
                 contract.id,
                 contract.draftRevision?.updatedAt,
-                mockGqlContractDraftRevisionFormDataInput(contract.stateCode, {
+                {
                     ...formData,
                     contractType: 'AMENDMENT',
-                })
+                }
             )
 
             const updatedFormData = updatedContract.draftRevision?.formData
@@ -882,11 +1097,11 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                 server,
                 contract.id,
                 updatedContract.draftRevision?.updatedAt,
-                mockGqlContractDraftRevisionFormDataInput(contract.stateCode, {
+                {
                     ...updatedFormData,
                     eqroNewContractor: true,
                     eqroProvisionMcoNewOptionalActivity: false,
-                })
+                }
             )
 
             const updatedEQROFormData = updateEQROFields.draftRevision?.formData
@@ -918,7 +1133,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     input: {
                         contractID: contract.id,
                         lastSeenUpdatedAt: contract.draftRevision?.updatedAt,
-                        formData: mockGqlContractDraftRevisionFormDataInput(
+                        formData: mockGqlEQROContractDraftRevisionFormDataInput(
                             contract.stateCode,
                             {
                                 ...formData,
@@ -956,7 +1171,7 @@ describe(`Tests UpdateContractDraftRevision`, () => {
                     input: {
                         contractID: contract.id,
                         lastSeenUpdatedAt: contract.draftRevision?.updatedAt,
-                        formData: mockGqlContractDraftRevisionFormDataInput(
+                        formData: mockGqlEQROContractDraftRevisionFormDataInput(
                             contract.stateCode,
                             {
                                 ...formData,
