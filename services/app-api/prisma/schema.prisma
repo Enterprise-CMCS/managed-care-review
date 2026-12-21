@@ -548,6 +548,7 @@ model User {
   email                       String
   role                        Role
   divisionAssignment          Division?
+  isDeactivated               Boolean                    @default(false)
   stateCode                   String?
   stateAssignments            State[]                    @relation("StateToAssignedCMSUser")
   questions                   ContractQuestion[]
