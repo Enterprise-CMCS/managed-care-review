@@ -13,12 +13,12 @@
         "@apollo/client": "^4.1.7",
         "rxjs": "^7.8.1",
         "graphql": "^16.14.2",
-        "@graphql-typed-document-node/core": "^3.2.0",
+        "@graphql-typed-document-node/core": "^3.3.0",
         "@mc-review/constants": "workspace:*",
         "@mc-review/submissions": "workspace:*",
         "@mc-review/mocks": "workspace:*",
         "@mc-review/otel": "workspace:*",
-        "typescript": "7.0.2",
+        "typescript": "7.1.2",
         "url-parse": "^1.5.10"
     },
     "devDependencies": {
