@@ -40,6 +40,7 @@ import {
     findUser,
     findStateUser,
     insertUser,
+    updateCmsUserDeactivationStatus,
     updateCmsUserProperties,
     updateUserInfo,
     findAllUsers,
@@ -210,6 +211,11 @@ type Store = {
         userID: string,
         args: UpdateUserInfoArgsType
     ) => Promise<UserType | Error>
+    updateCmsUserDeactivationStatus: (
+        userID: string,
+        idOfUserPerformingUpdate: string,
+        isDeactivated: boolean
+    ) => Promise<CMSUsersUnionType | Error>
     updateCmsUserProperties: (
         userID: string,
         idOfUserPerformingUpdate: string,
@@ -431,6 +437,17 @@ function NewPostgresStore(client: ExtendedPrismaClient): Store {
                 idOfUserPerformingUpdate,
                 stateCode,
                 assignedUserIDs
+            ),
+        updateCmsUserDeactivationStatus: (
+            userID,
+            idOfUserPerformingUpdate,
+            isDeactivated
+        ) =>
+            updateCmsUserDeactivationStatus(
+                client,
+                userID,
+                idOfUserPerformingUpdate,
+                isDeactivated
             ),
         updateCmsUserProperties: (
             userID,

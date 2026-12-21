@@ -80,6 +80,7 @@ function mockStoreThatErrors(): Store {
         updateUserInfo: async (_ID, _args) => {
             return genericError
         },
+        updateCmsUserDeactivationStatus: async () => genericError,
         updateCmsUserProperties: async (_ID, _State) => {
             return genericError
         },
