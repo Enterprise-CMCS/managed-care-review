@@ -244,7 +244,6 @@ const createContractMockSuccess = ({
                     submissionDescription: form.submissionDescription,
                     submissionType: form.submissionType,
                     riskBasedContract: form.riskBasedContract,
-                    dsnpContract: form.dsnpContract,
                     managedCareEntities: form.managedCareEntities,
                 },
             },

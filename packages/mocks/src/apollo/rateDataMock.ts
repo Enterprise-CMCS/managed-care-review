@@ -659,7 +659,7 @@ function mockRateSubmittedWithQuestions(
                         contractName: 'MCR-MN-0005-SNBC',
                         createdAt: '2024-01-01T00:00:00.000Z',
                         updatedAt: '2024-12-18T16:54:39.173Z',
-                        id: '123',
+                        id: `${rateID}-contract-revision`,
                         contractID: 'test-abc-123',
                         submitInfo: updateInfoMock({
                             updatedAt: new Date().toISOString(),
