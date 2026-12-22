@@ -8,3 +8,4 @@ export {
     cmsApproverUserResolver,
 } from './userResolver'
 export { indexUsersResolver } from './indexUsers'
+export { updateCmsUserDeactivationStatus } from './updateCmsUserDeactivationStatus'
