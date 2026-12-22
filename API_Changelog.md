@@ -1,6 +1,15 @@
 # Managed Care Review - API Changelog
 ## This document highlights API changes that have been introduced since May 2025. See the full [GraphQL schema](services/app-graphql/src/schema.graphql).
 
+### December 22, 2026
+#### Added
+- `CMSUser` and `CMSApproverUser` now expose the nullable Boolean field `isDeactivated`. The `indexUsers` query includes it for both roles.
+- The new mutation `updateCmsUserDeactivationStatus(input: UpdateCmsUserDeactivationStatusInput!)` lets Admin users change a CMS user’s or CMS approver’s deactivation status.
+    - Both `cmsUserID: ID!` and `isDeactivated: Boolean!` are required. Pass `true` to mark the user as deactivated or `false` to reactivate them.
+    - Returns the updated user in `UpdateCMSUserPayload.user`. Each status change creates an audit record. Repeating the current status creates no additional record.
+    - **AS OF NOW Deactivation does not block sign-in or application access.** Existing division and state assignments, email notifications, and historical submissions remain unchanged.
+    - Non-Admin users and OAuth clients receive `FORBIDDEN`. An unknown ID or an ID for another role returns `BAD_USER_INPUT`. A database failure returns `INTERNAL_SERVER_ERROR` and rolls back the change.
+
 ### December 9, 2026
 #### Updated
 - **Action required for upload clients:** The S3 PUT for `generateUploadURL` now requires `If-None-Match: *`. This is a header on the S3 request, not a GraphQL input. Existing required mutation inputs (`fileName`, `fileType`, and `bucketName`) are unchanged.
