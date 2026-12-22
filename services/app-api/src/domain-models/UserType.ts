@@ -42,12 +42,14 @@ const cmsUserSchema = baseUserSchema.extend({
     role: z.literal(userRolesSchema.enum.CMS_USER),
     stateAssignments: z.array(stateType.omit({ assignedCMSUsers: true })),
     divisionAssignment: divisionType.optional(),
+    isDeactivated: z.boolean().optional(),
 })
 
 const cmsApproverUserSchema = baseUserSchema.extend({
     role: z.literal(userRolesSchema.enum.CMS_APPROVER_USER),
     stateAssignments: z.array(stateType.omit({ assignedCMSUsers: true })),
     divisionAssignment: divisionType.optional(),
+    isDeactivated: z.boolean().optional(),
 })
 
 const cmsUsersUnionSchema = z.union([cmsUserSchema, cmsApproverUserSchema])

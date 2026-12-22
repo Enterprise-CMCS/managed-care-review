@@ -585,6 +585,7 @@ model User {
   email                       String
   role                        Role
   divisionAssignment          Division?
+  isDeactivated               Boolean                    @default(false)
   stateCode                   String?
   stateAssignments            State[]                    @relation("StateToAssignedCMSUser")
   questions                   ContractQuestion[]
@@ -888,6 +889,7 @@ enum RateActionType {
 enum AuditAction {
   CHANGED_STATE_ASSIGNMENT
   CHANGED_DIVISION_ASSIGNMENT
+  CHANGED_DEACTIVATION_STATUS
 }
 
 enum RateType {

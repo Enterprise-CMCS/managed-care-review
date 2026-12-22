@@ -6,9 +6,11 @@ query indexUsers {
                 __typename
                 ... on CMSUser {
                     ...cmsUserFragment
+                    isDeactivated
                 }
                 ... on CMSApproverUser {
                     ...cmsApproverUserFragment
+                    isDeactivated
                 }
                 ... on StateUser {
                     ...stateUserFragment

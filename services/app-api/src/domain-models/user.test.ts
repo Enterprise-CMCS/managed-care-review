@@ -1,4 +1,12 @@
-import { hasReadPermissions, isUser, isCMSUser, isStateUser } from './'
+import {
+    hasReadPermissions,
+    isUser,
+    isCMSUser,
+    isStateUser,
+    toDomainUser,
+} from './'
+import { cmsUsersUnionSchema } from './UserType'
+import { domainUserFromPrismaUser } from '../postgres/user/prismaDomainUser'
 import {
     testAdminUser,
     testBusinessOwnerUser,
@@ -7,7 +15,7 @@ import {
     testHelpdeskUser,
     testReadOnlyUser,
     testStateUser,
-} from '../testHelpers/userHelpers'
+} from '../testHelpers/userFactories'
 
 describe('user type assertions', () => {
     it('isUser returns as expected', () => {
@@ -91,4 +99,28 @@ describe('user type assertions', () => {
             expect(hasReadPermissions(user)).toBe(expected)
         }
     )
+})
+
+// isDeactivated tests for CMS users
+describe.each([testCMSUser(), testCMSApproverUser()])('$role', (user) => {
+    it.each([true, false])('preserves isDeactivated=%s', (isDeactivated) => {
+        const row = {
+            ...user,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            stateCode: null,
+            stateAssignments: [],
+            divisionAssignment: user.divisionAssignment ?? null,
+            isDeactivated,
+        }
+
+        for (const result of [
+            domainUserFromPrismaUser(row),
+            toDomainUser(row),
+        ]) {
+            expect(cmsUsersUnionSchema.parse(result).isDeactivated).toBe(
+                isDeactivated
+            )
+        }
+    })
 })

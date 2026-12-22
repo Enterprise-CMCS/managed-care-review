@@ -16,6 +16,7 @@ import {
 } from './questionResponse'
 import {
     fetchCurrentUserResolver,
+    updateCmsUserDeactivationStatus,
     updateDivisionAssignment,
     stateUserResolver,
     cmsUserResolver,
@@ -170,6 +171,8 @@ export function configureResolvers(
             undoWithdrawRate: undoWithdrawRate(store, emailer, launchDarkly),
             overrideContractData: overrideContractData(store),
             overrideRateData: overrideRateData(store),
+            updateCmsUserDeactivationStatus:
+                updateCmsUserDeactivationStatus(store),
             updateDivisionAssignment: updateDivisionAssignment(store),
             updateStateAssignment: updateStateAssignment(store),
             updateStateAssignmentsByState: updateStateAssignmentsByState(store),
