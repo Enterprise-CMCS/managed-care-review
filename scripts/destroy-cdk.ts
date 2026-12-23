@@ -4,9 +4,11 @@ import {
     DescribeStacksCommand,
     DescribeStackResourcesCommand,
     DeleteStackCommandInput,
+    paginateListStackResources,
     StackResource,
     waitUntilStackDeleteComplete,
 } from '@aws-sdk/client-cloudformation'
+import { setTimeout as delay } from 'node:timers/promises'
 import {
     S3Client,
     ListObjectVersionsCommand,
@@ -120,7 +122,24 @@ async function main() {
             }
 
             // Delete the stack
-            const deleteStackOutput = await deleteStack(stack)
+            let deleteStackOutput = await deleteStack(stack)
+            if (deleteStackOutput instanceof LambdaPermissionConflict) {
+                for (const seconds of [5, 10, 20]) {
+                    console.warn(
+                        `Lambda permission conflict deleting ${stack}; retrying in ${seconds}s`
+                    )
+                    await delay(seconds * 1000)
+                    deleteStackOutput = await deleteStack(
+                        deleteStackOutput.stackId
+                    )
+                    if (
+                        !(deleteStackOutput instanceof LambdaPermissionConflict)
+                    )
+                        break
+                }
+                // The stack still imports downstream exports if retries failed.
+                if (deleteStackOutput instanceof Error) throw deleteStackOutput
+            }
             if (deleteStackOutput instanceof Error) {
                 console.error(
                     `Could not delete ${stack}: ${deleteStackOutput.message}`
@@ -674,6 +693,42 @@ async function deleteKeysFromS3Bucket(
     }
 }
 
+class LambdaPermissionConflict extends Error {
+    constructor(readonly stackId: string) {
+        super(
+            `Concurrent Lambda permission updates blocked deletion of ${stackId}`
+        )
+    }
+}
+
+// CloudFormation can remove several permissions from one Lambda policy in
+// parallel. Retry only if every failed resource hit that race.
+async function hasLambdaConflict(stackId: string) {
+    const { Stacks } = await cf.send(
+        new DescribeStacksCommand({ StackName: stackId })
+    )
+    if (Stacks?.[0]?.StackStatus !== 'DELETE_FAILED') return false
+
+    let conflict = false
+    for await (const page of paginateListStackResources(
+        { client: cf },
+        { StackName: stackId }
+    )) {
+        for (const resource of page.StackResourceSummaries ?? []) {
+            if (resource.ResourceStatus !== 'DELETE_FAILED') continue
+            if (
+                resource.ResourceType !== 'AWS::Lambda::Permission' ||
+                !/concurrent update operation.*Status Code: 409/i.test(
+                    resource.ResourceStatusReason ?? ''
+                )
+            )
+                return false
+            conflict = true
+        }
+    }
+    return conflict
+}
+
 /**
  * Delete a CloudFormation stack and wait for completion
  */
@@ -733,6 +788,18 @@ export async function deleteStack(
             )
             console.info(`Stack ${stackName} deleted successfully`)
         } catch (waitErr: any) {
+            const stackId = stack.Stacks[0].StackId
+            if (!retainResources && stackId) {
+                try {
+                    if (await hasLambdaConflict(stackId)) {
+                        return new LambdaPermissionConflict(stackId)
+                    }
+                } catch (err) {
+                    console.warn(
+                        `Could not check ${stackName} for Lambda conflicts: ${err}`
+                    )
+                }
+            }
             return new Error(
                 `Timeout or error waiting for stack deletion: ${waitErr.message}`
             )
