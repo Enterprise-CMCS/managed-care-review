@@ -15,7 +15,7 @@ import { RoutesRecord } from '@mc-review/constants'
 import { RateSummary } from '../RateSummary'
 import { UndoRateWithdraw } from './UndoRateWithdraw'
 import { screen, waitFor } from '@testing-library/react'
-import { Rate } from '../../gen/gqlClient'
+
 import { Location, Routes, Route } from 'react-router-dom'
 
 describe('UndoRateWithdraw', () => {
@@ -47,7 +47,7 @@ describe('UndoRateWithdraw', () => {
             ],
         })
 
-        const undoWithdrawnRate: Rate = {
+        const undoWithdrawnRate: typeof rate = {
             ...rate,
             reviewStatus: 'UNDER_REVIEW',
             consolidatedStatus: 'RESUBMITTED',

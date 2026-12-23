@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../../testHelpers'
 import { ContractDetailsSummarySection } from './ContractDetailsSummarySection'
 import {
+    mockDocument,
     fetchCurrentUserMock,
     mockContractPackageDraft,
     mockContractPackageSubmitted,
@@ -28,24 +29,20 @@ describe('ContractDetailsSummarySection', () => {
         testContract.draftRevision.formData = {
             ...testContract.draftRevision.formData,
             supportingDocuments: [
-                {
-                    __typename: 'GenericDocument',
+                mockDocument({
                     id: 'supporting1',
                     s3URL: 's3://bucketname/key/test1',
                     name: 'supporting docs test 1',
-                    sha256: 'fakesha',
                     dateAdded: new Date().toISOString(),
                     downloadURL: s3DlUrl,
-                },
-                {
-                    __typename: 'GenericDocument',
+                }),
+                mockDocument({
                     id: 'supporting3',
                     s3URL: 's3://bucketname/key/test3',
                     name: 'supporting docs test 3',
-                    sha256: 'fakesha',
                     dateAdded: new Date().toISOString(),
                     downloadURL: s3DlUrl,
-                },
+                }),
             ],
         }
 
@@ -419,32 +416,28 @@ describe('ContractDetailsSummarySection', () => {
         contract.draftRevision.formData = {
             ...contract.draftRevision.formData,
             contractDocuments: [
-                {
+                mockDocument({
                     s3URL: 's3://foo/bar/contract',
                     name: 'contract test 1',
-                    sha256: 'fakesha',
                     dateAdded: new Date().toISOString(),
-                },
+                }),
             ],
             supportingDocuments: [
-                {
+                mockDocument({
                     s3URL: 's3://bucketname/key/test1',
                     name: 'supporting docs test 1',
-                    sha256: 'fakesha',
                     dateAdded: new Date().toISOString(),
-                },
-                {
+                }),
+                mockDocument({
                     s3URL: 's3://bucketname/key/test2',
                     name: 'supporting docs test 2',
-                    sha256: 'fakesha',
                     dateAdded: new Date().toISOString(),
-                },
-                {
+                }),
+                mockDocument({
                     s3URL: 's3://bucketname/key/test3',
                     name: 'supporting docs test 3',
-                    sha256: 'fakesha',
                     dateAdded: new Date().toISOString(),
-                },
+                }),
             ],
         }
 
@@ -501,9 +494,10 @@ describe('ContractDetailsSummarySection', () => {
                 isStateUser
                 contract={mockContractPackageDraft({
                     draftRevision: {
+                        documentZipPackages: null,
                         __typename: 'ContractRevision',
-                        submitInfo: undefined,
-                        unlockInfo: undefined,
+                        submitInfo: null,
+                        unlockInfo: null,
                         id: '123',
                         contractID: 'test-abc-123',
                         createdAt: new Date().toISOString(),
@@ -640,7 +634,7 @@ describe('ContractDetailsSummarySection', () => {
         const contract = mockContractPackageSubmitted()
         //Removing pre-existing zip package
         contract.packageSubmissions[0].contractRevision.documentZipPackages =
-            undefined
+            null
         renderWithProviders(
             <ContractDetailsSummarySection contract={contract} isStateUser />,
             {
@@ -903,25 +897,25 @@ describe('ContractDetailsSummarySection', () => {
             if (contract.draftRevision) {
                 contract.draftRevision.formData = {
                     ...contract.draftRevision.formData,
-                    inLieuServicesAndSettings: undefined,
-                    modifiedBenefitsProvided: undefined,
-                    modifiedGeoAreaServed: undefined,
-                    modifiedMedicaidBeneficiaries: undefined,
-                    modifiedRiskSharingStrategy: undefined,
-                    modifiedIncentiveArrangements: undefined,
-                    modifiedWitholdAgreements: undefined,
-                    modifiedStateDirectedPayments: undefined,
-                    modifiedPassThroughPayments: undefined,
-                    modifiedPaymentsForMentalDiseaseInstitutions: undefined,
-                    modifiedMedicalLossRatioStandards: undefined,
-                    modifiedOtherFinancialPaymentIncentive: undefined,
-                    modifiedEnrollmentProcess: undefined,
-                    modifiedGrevienceAndAppeal: undefined,
-                    modifiedNetworkAdequacyStandards: undefined,
-                    modifiedLengthOfContract: undefined,
-                    modifiedNonRiskPaymentArrangements: undefined,
-                    statutoryRegulatoryAttestation: undefined,
-                    statutoryRegulatoryAttestationDescription: undefined,
+                    inLieuServicesAndSettings: null,
+                    modifiedBenefitsProvided: null,
+                    modifiedGeoAreaServed: null,
+                    modifiedMedicaidBeneficiaries: null,
+                    modifiedRiskSharingStrategy: null,
+                    modifiedIncentiveArrangements: null,
+                    modifiedWitholdAgreements: null,
+                    modifiedStateDirectedPayments: null,
+                    modifiedPassThroughPayments: null,
+                    modifiedPaymentsForMentalDiseaseInstitutions: null,
+                    modifiedMedicalLossRatioStandards: null,
+                    modifiedOtherFinancialPaymentIncentive: null,
+                    modifiedEnrollmentProcess: null,
+                    modifiedGrevienceAndAppeal: null,
+                    modifiedNetworkAdequacyStandards: null,
+                    modifiedLengthOfContract: null,
+                    modifiedNonRiskPaymentArrangements: null,
+                    statutoryRegulatoryAttestation: null,
+                    statutoryRegulatoryAttestationDescription: null,
                 }
                 renderWithProviders(
                     <ContractDetailsSummarySection
@@ -1240,6 +1234,9 @@ describe('ContractDetailsSummarySection', () => {
             contract.packageSubmissions[0].contractRevision.documentZipPackages =
                 [
                     {
+                        __typename: 'DocumentZipPackage',
+                        s3BucketName: null,
+                        s3Key: null,
                         id: 'zip-package-123',
                         s3URL: 's3://bucket-name/zips/contracts/key/contract-documents.zip',
                         sha256: 'sha123',

@@ -323,6 +323,8 @@ describe('fetchRevisionDiff', () => {
         // Create test contract data using API to mimic real data.
         const contract = await createAndSubmitTestContract(stateServer, 'FL', {
             ...baseFormData,
+            ilosRateDateStart: undefined,
+            ilosRateDateEnd: undefined,
             populationCovered: 'MEDICAID',
             dsnpContract: undefined,
             riskBasedContract: false,

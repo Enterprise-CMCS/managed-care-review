@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../../testHelpers/jestHelpers'
 import { Contacts } from './index'
 import userEvent from '@testing-library/user-event'
 import {
+    type ContractWithQuestions,
     fetchCurrentUserMock,
     fetchContractMockSuccess,
     mockContractPackageDraft,
@@ -13,7 +14,6 @@ import {
 } from '@mc-review/mocks'
 import {
     UpdateContractDraftRevisionDocument,
-    type Contract,
     type UpdateContractDraftRevisionMutation,
     type UpdateContractDraftRevisionMutationVariables,
 } from '../../../gen/gqlClient'
@@ -226,6 +226,7 @@ describe('Contacts', () => {
         const draftContract = mockContractPackageUnlockedWithUnlockedType()
         draftContract.draftRevision.formData.stateContacts = [
             {
+                __typename: 'StateContact',
                 name: '',
                 givenName: '',
                 familyName: '',
@@ -416,6 +417,7 @@ describe('Contacts', () => {
         const draftContract = mockContractPackageUnlockedWithUnlockedType()
         draftContract.draftRevision.formData.stateContacts = [
             {
+                __typename: 'StateContact',
                 name: '',
                 givenName: '',
                 familyName: '',
@@ -636,7 +638,7 @@ describe('Contacts', () => {
     })
     describe('ILOS submissions', () => {
         // A new ILOS draft with one empty state contact, as a state user sees it on first visit
-        const ilosDraft = (): Contract => {
+        const ilosDraft = (): ContractWithQuestions => {
             const draft = mockContractPackageDraft()
             return {
                 ...draft,
@@ -654,7 +656,7 @@ describe('Contacts', () => {
 
         // Accepts any save of this draft whose first contact has the given first name
         const updateIlosContactsMock = (
-            contract: Contract,
+            contract: ContractWithQuestions,
             givenName: string
         ): MockLink.MockedResponse<UpdateContractDraftRevisionMutation> => ({
             request: {
@@ -668,7 +670,10 @@ describe('Contacts', () => {
             },
             result: {
                 data: {
-                    updateContractDraftRevision: { contract },
+                    updateContractDraftRevision: {
+                        __typename: 'UpdateContractDraftRevisionPayload',
+                        contract,
+                    },
                 },
             },
         })
@@ -678,7 +683,7 @@ describe('Contacts', () => {
             extraMocks = [],
             onLocation,
         }: {
-            contract?: Contract
+            contract?: ContractWithQuestions
             extraMocks?: MockLink.MockedResponse[]
             onLocation?: (location: Location) => Location
         } = {}) =>
@@ -852,7 +857,10 @@ describe('Contacts', () => {
             const contract = ilosDraft()
             const saveResult = vi.fn(() => ({
                 data: {
-                    updateContractDraftRevision: { contract },
+                    updateContractDraftRevision: {
+                        __typename: 'UpdateContractDraftRevisionPayload',
+                        contract,
+                    },
                 },
             }))
             let testLocation: Location | undefined

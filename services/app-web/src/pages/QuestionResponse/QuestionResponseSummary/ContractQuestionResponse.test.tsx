@@ -1,5 +1,7 @@
 //@eslint-gignore  jest/no-disabled-tests
 import {
+    mockContractQuestions,
+    mockEmptyContractQuestions,
     fetchContractWithQuestionsMockSuccess,
     fetchCurrentUserMock,
     fetchRateMockSuccess,
@@ -10,7 +12,7 @@ import {
     mockValidAdminUser,
     mockContractPackageApprovedWithQuestions,
 } from '@mc-review/mocks'
-import { IndexContractQuestionsPayload } from '../../../gen/gqlClient'
+
 import { renderWithProviders } from '../../../testHelpers'
 import { Route, Routes } from 'react-router-dom'
 import { SubmissionSideNav } from '../../SubmissionSideNav'
@@ -354,72 +356,15 @@ describe('ContractQuestionResponse', () => {
             </Routes>
         )
 
-        const mockSubmittedContractWithAnsweredQuestions = () => {
-            const contract = mockContractPackageSubmittedWithQuestions()
-
-            return {
-                ...contract,
-                questions: {
-                    ...contract.questions!,
-                    DMCOQuestions: {
-                        ...contract.questions!.DMCOQuestions,
-                        edges: contract.questions!.DMCOQuestions.edges.map(
-                            (edge) =>
-                                edge.node.id === 'dmco-question-2-id'
-                                    ? {
-                                          ...edge,
-                                          node: {
-                                              ...edge.node,
-                                              responses: [
-                                                  {
-                                                      __typename:
-                                                          'QuestionResponse' as const,
-                                                      id: 'response-to-dmco-2-id',
-                                                      questionID:
-                                                          'dmco-question-2-id',
-                                                      addedBy:
-                                                          mockValidStateUser(),
-                                                      createdAt:
-                                                          '2022-12-20T00:00:00.000Z',
-                                                      documents: [
-                                                          {
-                                                              id: 'response-to-dmco-2-document-1',
-                                                              s3URL: 's3://bucketname/key/response-to-dmco-2-document-1',
-                                                              name: 'response-to-dmco-2-document-1',
-                                                              downloadURL:
-                                                                  'https://example.com/response-to-dmco-2-document-1',
-                                                          },
-                                                      ],
-                                                  },
-                                              ],
-                                          },
-                                      }
-                                    : edge
-                        ),
-                    },
-                },
-            }
-        }
+        const mockSubmittedContractWithAnsweredQuestions = () =>
+            mockContractPackageSubmittedWithQuestions('test-abc-123', {
+                questions: mockContractQuestions('test-abc-123', {
+                    allAnswered: true,
+                }),
+            })
 
         it('renders no questions text', async () => {
-            const indexContractQuestions: IndexContractQuestionsPayload = {
-                __typename: 'IndexContractQuestionsPayload',
-                DMCOQuestions: {
-                    __typename: 'ContractQuestionList',
-                    totalCount: 0,
-                    edges: [],
-                },
-                DMCPQuestions: {
-                    __typename: 'ContractQuestionList',
-                    totalCount: 0,
-                    edges: [],
-                },
-                OACTQuestions: {
-                    __typename: 'ContractQuestionList',
-                    totalCount: 0,
-                    edges: [],
-                },
-            }
+            const indexContractQuestions = mockEmptyContractQuestions()
             renderWithProviders(<CommonCMSRoutes />, {
                 apolloProvider: {
                     mocks: [

@@ -1,17 +1,18 @@
 import {
     FetchContractQuery,
-    Contract,
-    UnlockedContract,
     FetchContractDocument,
     FetchContractWithQuestionsDocument,
     FetchContractWithQuestionsQuery,
     UpdateDraftContractRatesDocument,
+    type UpdateDraftContractRatesMutationVariables,
+    type UpdateContractRateInput,
     UpdateContractDraftRevisionMutation,
     UpdateContractDraftRevisionDocument,
     UpdateDraftContractRatesMutation,
     SubmitContractMutation,
     SubmitContractDocument,
     CreateContractMutation,
+    CreateContractMutationVariables,
     CreateContractDocument,
     IndexContractsForDashboardDocument,
     IndexContractsForDashboardQuery,
@@ -22,21 +23,20 @@ import {
     UnlockContractMutation,
     UnlockContractDocument,
 } from '../gen/gqlClient'
-import type {
-    ContractStripped,
-    UpdateContractRateInput,
-} from '../gen/gqlClient'
+
 import { MockLink } from '@apollo/client/testing'
 import {
+    type ContractWithQuestions,
+    type ContractStripped,
+    type ILOSContractStripped,
+    type UnlockedContract,
     mockContractPackageDraft,
     mockContractPackageSubmittedWithQuestions,
     mockContractPackageSubmittedWithRevisions,
     mockContractPackageUnlockedWithUnlockedType,
     mockUpdateContractDraftRevisionInput,
     mockContractStripped,
-    mockEQROContractStripped,
     mockILOSContractStripped,
-    mockUnlockedContractStripped,
 } from './contractPackageDataMock'
 import {
     GRAPHQL_ERROR_CAUSE_MESSAGES,
@@ -45,28 +45,28 @@ import {
 } from './apolloErrorCodeMocks'
 import { GraphQLError } from 'graphql'
 
+function asContract(
+    contract: ContractWithQuestions | UnlockedContract
+): ContractWithQuestions {
+    if (contract.__typename === 'Contract') return contract
+
+    // UnlockContract omits the questions and undo history selected by fetchContractWithQuestions.
+    return {
+        ...contract,
+        __typename: 'Contract',
+        questions: null,
+        undoUnlockPackages: null,
+    }
+}
+
 const fetchContractMockSuccess = ({
     contract,
 }: {
-    contract?: Contract | UnlockedContract
+    contract?: ContractWithQuestions | UnlockedContract
 }): MockLink.MockedResponse<FetchContractQuery> => {
-    let newContract: Contract | undefined
-    // contract can be an unlockedContract type
-    // however this API returns a contract type
-    // check which type contract is and if it's UnlockedContract type
-    // to pass the correct mocked type from the API
-    if (contract && contract.__typename === 'UnlockedContract') {
-        newContract = {
-            ...contract,
-            __typename: 'Contract',
-        }
-    } else if (contract && contract.__typename === 'Contract') {
-        newContract = contract
-    } else {
-        newContract = undefined
-    }
-
-    const contractData = newContract ? newContract : mockContractPackageDraft()
+    const { questions: _questions, ...contractData } = asContract(
+        contract ?? mockContractPackageDraft()
+    )
 
     return {
         request: {
@@ -76,9 +76,8 @@ const fetchContractMockSuccess = ({
         result: {
             data: {
                 fetchContract: {
-                    contract: {
-                        ...contractData,
-                    },
+                    __typename: 'FetchContractPayload',
+                    contract: contractData,
                 },
             },
         },
@@ -122,27 +121,11 @@ const fetchContractMockFail = ({
 const fetchContractWithQuestionsMockSuccess = ({
     contract,
 }: {
-    contract?: Contract | UnlockedContract
+    contract?: ContractWithQuestions | UnlockedContract
 }): MockLink.MockedResponse<FetchContractWithQuestionsQuery> => {
-    let newContract: Contract | undefined
-    // contract can be an unlockedContract type
-    // however this API returns a contract type
-    // check which type contract is and if it's UnlockedContract type
-    // to pass the correct mocked type from the API
-    if (contract && contract.__typename === 'UnlockedContract') {
-        newContract = {
-            ...contract,
-            __typename: 'Contract',
-        }
-    } else if (contract && contract.__typename === 'Contract') {
-        newContract = contract
-    } else {
-        newContract = undefined
-    }
-
-    const contractData = newContract
-        ? newContract
-        : mockContractPackageSubmittedWithQuestions()
+    const contractData = asContract(
+        contract ?? mockContractPackageSubmittedWithQuestions()
+    )
     return {
         request: {
             query: FetchContractWithQuestionsDocument,
@@ -151,9 +134,8 @@ const fetchContractWithQuestionsMockSuccess = ({
         result: {
             data: {
                 fetchContract: {
-                    contract: {
-                        ...contractData,
-                    },
+                    __typename: 'FetchContractPayload',
+                    contract: contractData,
                 },
             },
         },
@@ -238,44 +220,64 @@ const fetchContractWithQuestionsMockFail = ({
 const createContractMockSuccess = ({
     contract,
 }: {
-    contract?: Partial<Contract>
-}): MockLink.MockedResponse<CreateContractMutation> => {
+    contract?: Partial<ContractWithQuestions>
+}): MockLink.MockedResponse<
+    CreateContractMutation,
+    CreateContractMutationVariables
+> => {
     const contractData = mockContractPackageDraft(contract)
-
+    const form = contractData.draftRevision?.formData
+    if (!form?.contractType || !form.populationCovered) {
+        throw new Error(
+            'Creating a contract requires a contract type and population'
+        )
+    }
     return {
         request: {
-            query: FetchContractDocument,
-            variables: { input: { contractID: contractData.id } },
+            query: CreateContractDocument,
+            variables: {
+                input: {
+                    contractSubmissionType: contractData.contractSubmissionType,
+                    contractType: form.contractType,
+                    populationCovered: form.populationCovered,
+                    programIDs: form.programIDs,
+                    submissionDescription: form.submissionDescription,
+                    submissionType: form.submissionType,
+                    riskBasedContract: form.riskBasedContract,
+                    managedCareEntities: form.managedCareEntities,
+                },
+            },
         },
         result: {
             data: {
                 createContract: {
-                    contract: {
-                        ...contractData,
-                    },
+                    __typename: 'CreateContractPayload',
+                    contract: contractData,
                 },
             },
         },
     }
 }
 
-/**
- * Mocks a successful updateDraftContractRates mutation.
- *
- * @param contract - Overrides for the draft contract the mutation is sent for and returns.
- * @param updatedRates - Rates the request must send to match this mock. Defaults to one empty new rate.
- */
+function requireDraftRevision(contract: ContractWithQuestions) {
+    if (!contract.draftRevision) {
+        throw new Error('Updating a draft requires a draft revision')
+    }
+    return contract.draftRevision
+}
+
 const updateDraftContractRatesMockSuccess = ({
     contract,
     updatedRates,
 }: {
-    contract?: Partial<Contract>
+    contract?: Partial<ContractWithQuestions>
     updatedRates?: UpdateContractRateInput[]
 }): MockLink.MockedResponse<UpdateDraftContractRatesMutation> => {
     const contractData = mockContractPackageDraft(contract)
-    const contractInput = {
+    const revision = requireDraftRevision(contractData)
+    const contractInput: UpdateDraftContractRatesMutationVariables['input'] = {
         contractID: contractData.id,
-        lastSeenUpdatedAt: contractData.draftRevision?.updatedAt,
+        lastSeenUpdatedAt: revision.updatedAt,
         updatedRates: updatedRates ?? [
             {
                 formData: {
@@ -318,9 +320,8 @@ const updateDraftContractRatesMockSuccess = ({
         result: {
             data: {
                 updateDraftContractRates: {
-                    contract: {
-                        ...contractData,
-                    },
+                    __typename: 'UpdateDraftContractRatesPayload',
+                    contract: contractData,
                 },
             },
         },
@@ -337,15 +338,13 @@ const updateDraftContractRatesMockFail = ({
     contract,
     updatedRates,
 }: {
-    contract?: Partial<Contract>
+    contract?: Partial<ContractWithQuestions>
     updatedRates: UpdateContractRateInput[]
-}): MockLink.MockedResponse<
-    UpdateDraftContractRatesMutation | GraphQLError
-> => {
+}): MockLink.MockedResponse<UpdateDraftContractRatesMutation> => {
     const contractData = mockContractPackageDraft(contract)
-    const contractInput = {
+    const contractInput: UpdateDraftContractRatesMutationVariables['input'] = {
         contractID: contractData.id,
-        lastSeenUpdatedAt: contractData.draftRevision?.updatedAt,
+        lastSeenUpdatedAt: requireDraftRevision(contractData).updatedAt,
         updatedRates,
     }
 
@@ -364,15 +363,14 @@ const updateDraftContractRatesMockFail = ({
 const updateContractDraftRevisionMockSuccess = ({
     contract,
 }: {
-    contract?: Partial<Contract>
+    contract?: Partial<ContractWithQuestions>
 }): MockLink.MockedResponse<UpdateContractDraftRevisionMutation> => {
     const contractData = mockContractPackageDraft(contract)
+    const revision = requireDraftRevision(contractData)
     const contractInput = {
         contractID: contractData.id,
-        lastSeenUpdatedAt: contractData.draftRevision?.updatedAt,
-        formData: mockUpdateContractDraftRevisionInput(
-            contractData.draftRevision?.formData
-        ),
+        lastSeenUpdatedAt: revision.updatedAt,
+        formData: mockUpdateContractDraftRevisionInput(revision.formData),
     }
     return {
         request: {
@@ -382,9 +380,8 @@ const updateContractDraftRevisionMockSuccess = ({
         result: {
             data: {
                 updateContractDraftRevision: {
-                    contract: {
-                        ...contractData,
-                    },
+                    __typename: 'UpdateContractDraftRevisionPayload',
+                    contract: contractData,
                 },
             },
         },
@@ -394,12 +391,14 @@ const updateContractDraftRevisionMockFail = ({
     contract,
     error,
 }: {
-    contract?: Partial<Contract>
+    contract?: Partial<ContractWithQuestions>
     error?: {
         code: GraphQLErrorCodeTypes
         cause: GraphQLErrorCauseTypes
     }
-}): MockLink.MockedResponse<UpdateContractDraftRevisionMutation | GraphQLError> => {
+}): MockLink.MockedResponse<
+    UpdateContractDraftRevisionMutation | GraphQLError
+> => {
     const contractData = mockContractPackageDraft(contract)
     const contractInput = {
         contractID: contractData.id,
@@ -444,7 +443,14 @@ const submitContractMockSuccess = ({
             query: SubmitContractDocument,
             variables: { input: { contractID: id, submittedReason } },
         },
-        result: { data: { submitContract: { contract: { ...contractData } } } },
+        result: {
+            data: {
+                submitContract: {
+                    __typename: 'SubmitContractPayload',
+                    contract: contractData,
+                },
+            },
+        },
     }
 }
 
@@ -483,17 +489,16 @@ const submitContractMockError = ({
 }
 
 const indexContractsMockSuccess = (
-    submissions: Contract[] = [
-        {
-            ...mockContractPackageUnlockedWithUnlockedType(),
-            id: 'test-id-123',
-            __typename: 'Contract',
-        },
+    submissions: ContractWithQuestions[] = [
+        asContract(
+            mockContractPackageUnlockedWithUnlockedType({ id: 'test-id-123' })
+        ),
         { ...mockContractPackageSubmittedWithRevisions(), id: 'test-id-124' },
     ]
 ): MockLink.MockedResponse<IndexContractsForDashboardQuery> => {
     const submissionEdges = submissions.map((sub) => {
         return {
+            __typename: 'ContractEdge' as const,
             node: sub,
         }
     })
@@ -504,6 +509,7 @@ const indexContractsMockSuccess = (
         result: {
             data: {
                 indexContracts: {
+                    __typename: 'IndexContractsPayload',
                     totalCount: submissionEdges.length,
                     edges: submissionEdges,
                 },
@@ -518,6 +524,7 @@ const indexContractsStrippedMockSuccess = (
     ]
 ): MockLink.MockedResponse<IndexContractsStrippedQuery> => {
     const edges = contracts.map((contract) => ({
+        __typename: 'ContractStrippedEdge' as const,
         node: contract,
     }))
     return {
@@ -527,6 +534,7 @@ const indexContractsStrippedMockSuccess = (
         result: {
             data: {
                 indexContractsStripped: {
+                    __typename: 'IndexContractsStrippedPayload',
                     totalCount: edges.length,
                     edges,
                 },
@@ -536,9 +544,10 @@ const indexContractsStrippedMockSuccess = (
 }
 
 const indexIlosSubmissionsStrippedMockSuccess = (
-    ilosSubmissions: ContractStripped[] = [mockILOSContractStripped()]
+    ilosSubmissions: ILOSContractStripped[] = [mockILOSContractStripped()]
 ): MockLink.MockedResponse<IndexIlosSubmissionsStrippedQuery> => {
     const edges = ilosSubmissions.map((ilosSubmission) => ({
+        __typename: 'ContractStrippedEdge' as const,
         node: ilosSubmission,
     }))
     return {
@@ -548,6 +557,7 @@ const indexIlosSubmissionsStrippedMockSuccess = (
         result: {
             data: {
                 indexIlosSubmissionsStripped: {
+                    __typename: 'IndexContractsStrippedPayload',
                     totalCount: edges.length,
                     edges,
                 },
@@ -557,36 +567,29 @@ const indexIlosSubmissionsStrippedMockSuccess = (
 }
 
 type unlockContractMockSuccessProps = {
-    contract?: Contract
+    contract?: UnlockedContract
     id: string
     reason: string
 }
 
-const transformUnlockedContractToContract = (
-    contract: UnlockedContract
-): Contract => {
-    return {
-        ...contract,
-        __typename: 'Contract',
-    }
-}
 const unlockContractMockSuccess = ({
-    contract = transformUnlockedContractToContract(
-        mockContractPackageUnlockedWithUnlockedType()
-    ),
+    contract = mockContractPackageUnlockedWithUnlockedType(),
     id,
     reason,
 }: unlockContractMockSuccessProps): MockLink.MockedResponse<UnlockContractMutation> => {
-    // HACK, for some reason tests started failing with getting the types just right
-    // As we get those types everywhere we can revisit this.
-    const unlockedContract = contract as UnlockedContract
-
     return {
         request: {
             query: UnlockContractDocument,
             variables: { input: { contractID: id, unlockedReason: reason } },
         },
-        result: { data: { unlockContract: { contract: unlockedContract } } },
+        result: {
+            data: {
+                unlockContract: {
+                    __typename: 'UnlockContractPayload',
+                    contract: contract,
+                },
+            },
+        },
     }
 }
 

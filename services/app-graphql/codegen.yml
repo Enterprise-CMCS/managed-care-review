@@ -5,7 +5,6 @@ hooks:
     # Forgive me. This hook passes the edited files in as argv, so we && echo to make them harmless
     - cp src/schema.graphql ../app-web/src/gen/ && echo "HI"
     - cp src/schema.graphql ../cypress/gen/ && echo "HI"
-    - cp ../app-web/src/gen/gqlClient.tsx ../app-api/src/gen/ && echo "HI"
 generates:
   ../app-api/src/gen/gqlServer.d.ts:
     plugins:
@@ -16,6 +15,10 @@ generates:
       useIndexSignature: true # Don't forget this or Apollo will give an inscrutable error
       defaultMapper: Partial<{T}>
       enumsAsTypes: true
+      scalars:
+        Date: Date
+        DateTime: Date
+        JSON: unknown
       mappers:
         User: ../domain-models#UserType
         StateUser: ../domain-models#StateUserType
@@ -31,103 +34,71 @@ generates:
         ContractRevision: ../domain-models#ContractRevisionType
         ContractPackageSubmission: ../domain-models#ContractPackageSubmissionWithCauseType
         RatePackageSubmission: ../domain-models#RatePackageSubmissionWithCauseType
-  ../app-web/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
+
+  # Keep full schema types separate from v6 operation results and documents.
+  ../app-web/src/gen/gqlSchema.ts: &clientSchema
     plugins:
       - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
     config:
       enumsAsTypes: true
-      # Client inputs and results use the serialized GraphQL date formats.
       scalars: &clientDateScalars
         Date: string
         DateTime: string
-  ../../packages/common-code/src/gen/gqlClient.tsx:
+        JSON: unknown
+  ../cypress/gen/gqlSchema.ts: *clientSchema
+  ../cypress/gen/gqlClient.ts: &client
     documents:
       - src/fragments/*.graphql
       - src/queries/*.graphql
       - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
+    plugins: &clientPlugins
       - 'typescript-operations'
       - 'typed-document-node'
+      # Keep existing gqlClient imports while generating schema types only once.
+      - add:
+          content: "export type * from './gqlSchema'"
+    config: &clientConfig
+      # Resolve the schema import relative to each generated client.
+      importSchemaTypesFrom: '~./gqlSchema'
+      useTypeImports: true
+      scalars: *clientDateScalars
+
+  # Apollo Client adds __typename to nested selections.
+  ../app-web/src/gen/gqlClient.tsx: &apolloClient
+    <<: *client
+    config:
+      <<: *clientConfig
+      nonOptionalTypename: true
+      skipTypeNameForRoot: true
+
+  # Apollo executeOperation returns DateTime objects before JSON serialization.
+  ../app-api/src/gen/gqlSchema.ts:
+    <<: *clientSchema
     config:
       enumsAsTypes: true
-      scalars: *clientDateScalars
-  ../../packages/helpers/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
+      scalars: &apiTestScalars
+        Date: string
+        DateTime: Date
+        JSON: unknown
+  ../app-api/src/gen/gqlClient.tsx:
+    <<: *client
     config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
-  ../../packages/constants/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
-    config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
-  ../../packages/submissions/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
-    config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
-  ../cypress/gen/gqlClient.ts:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
-    config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
+      <<: *clientConfig
+      scalars: *apiTestScalars
+
+  ../../packages/common-code/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/common-code/src/gen/gqlClient.tsx: *client
+  ../../packages/helpers/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/helpers/src/gen/gqlClient.tsx: *apolloClient
+  ../../packages/constants/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/constants/src/gen/gqlClient.tsx: *client
+  ../../packages/submissions/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/submissions/src/gen/gqlClient.tsx: *client
+  ../../packages/mocks/src/gen/gqlSchema.ts: *clientSchema
+  ../../packages/mocks/src/gen/gqlClient.tsx: *apolloClient
+  ../synthetic-data/src/gen/gqlSchema.ts: *clientSchema
   ../synthetic-data/src/gen/gqlClient.ts:
     documents:
       - ../synthetic-data/src/graphql/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
-    config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
-  ../../packages/mocks/src/gen/gqlClient.tsx:
-    documents:
-      - src/fragments/*.graphql
-      - src/queries/*.graphql
-      - src/mutations/*.graphql
-    plugins:
-      - 'typescript'
-      - 'typescript-operations'
-      - 'typed-document-node'
-    config:
-      enumsAsTypes: true
-      scalars: *clientDateScalars
-  # ./src/common-code/graphql/generated/graphql.schema.json:
-  #   plugins:
-  #     - 'introspection'
+    plugins: *clientPlugins
+    config: *clientConfig

@@ -4,6 +4,9 @@ import type { MockLink } from '@apollo/client/testing'
 import { Location, Route, Routes } from 'react-router-dom'
 import { RoutesRecord } from '@mc-review/constants'
 import {
+    type ContractWithQuestions,
+    type ContractFormData,
+    type Rate,
     fetchContractMockSuccess,
     fetchCurrentUserMock,
     fetchRateMockSuccess,
@@ -17,12 +20,7 @@ import {
     getExternalInputFromDateRange,
     renderWithProviders,
 } from '../../../../testHelpers'
-import type {
-    Contract,
-    IlosExternalRate,
-    Rate,
-    UpdateContractRateInput,
-} from '../../../../gen/gqlClient'
+import type { UpdateContractRateInput } from '../../../../gen/gqlClient'
 import { ILOSAssociatedRateCertifications } from './ILOSAssociatedRateCertifications'
 
 const PAGE_URL =
@@ -43,8 +41,8 @@ const RATE_NAME = 'MCR-MN-0003-PMAP-RATE-20240301-20250301-AMENDMENT-20240301'
 // An ILOS draft with the given linked and external rates
 const ilosDraftMock = (rates?: {
     draftRates?: Rate[]
-    ilosExternalRates?: IlosExternalRate[]
-}): Contract => {
+    ilosExternalRates?: ContractFormData['ilosExternalRates']
+}): ContractWithQuestions => {
     const contract = mockContractPackageDraft({
         contractSubmissionType: 'ILOS',
         draftRates: rates?.draftRates ?? [],
@@ -78,7 +76,7 @@ const reusableMock = (
 })
 
 const renderPage = (options?: {
-    contract?: Contract
+    contract?: ContractWithQuestions
     mocks?: MockLink.MockedResponse[]
     onLocation?: (location: Location) => Location
 }) =>

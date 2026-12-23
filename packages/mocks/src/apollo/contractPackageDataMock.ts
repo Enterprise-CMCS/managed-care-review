@@ -1,152 +1,168 @@
+import { mockDmcoResponse } from './questionResponseDataMocks'
+import { updateInfoMock, mockUpdatedBy } from './updateInfoMocks'
 import {
-    Contract,
-    ContractFormData,
-    ContractRevision,
-    ContractStripped,
-    RateRevision,
-    UnlockedContract,
-    CmsUser,
-    StateUser,
-    Rate,
-    IndexContractQuestionsPayload,
+    type ContractFormData,
+    type ContractWithQuestions,
+    mockContract,
+    mockActuaryContact,
+    mockStateContact,
+    mockAmendmentForm,
+    mockEqroForm,
+    mockChipForm,
+    mockRateForm,
+    mockBaseContractForm,
+} from './submissionDataMock'
+import {
+    mockEqroDocument,
+    s3DlUrl,
+    mockDocument,
+    mockQuestionDocument,
+} from './documentDataMock'
+import type {
+    ContractRevisionFragmentFragment as ContractRevision,
+    UpdateInformationFieldsFragment,
+    IndexContractsStrippedQuery,
+    IndexIlosSubmissionsStrippedQuery,
+    RateRevisionFragmentFragment as RateRevision,
+    UnlockContractMutation,
     ContractDraftRevisionFormDataInput,
     GenericDocumentInput,
     StateContactInput,
 } from '../gen/gqlClient'
-import { s3DlUrl } from './documentDataMock'
 import { mockMNState } from './stateMock'
 
 import { mockValidCMSUser, mockValidUser } from './userGQLMock'
 
-function mockEmptyContractQuestions(): IndexContractQuestionsPayload {
+export type { ContractWithQuestions } from './submissionDataMock'
+export type UnlockedContract =
+    UnlockContractMutation['unlockContract']['contract']
+export type ContractStripped =
+    IndexContractsStrippedQuery['indexContractsStripped']['edges'][number]['node']
+
+export type ILOSContractStripped =
+    IndexIlosSubmissionsStrippedQuery['indexIlosSubmissionsStripped']['edges'][number]['node']
+
+export type ContractQuestions = NonNullable<ContractWithQuestions['questions']>
+
+export function mockEmptyContractQuestions(): ContractQuestions {
     return {
+        __typename: 'IndexContractQuestionsPayload',
         DMCOQuestions: {
+            __typename: 'ContractQuestionList',
             totalCount: 0,
             edges: [],
         },
         OACTQuestions: {
+            __typename: 'ContractQuestionList',
             totalCount: 0,
             edges: [],
         },
         DMCPQuestions: {
+            __typename: 'ContractQuestionList',
             totalCount: 0,
             edges: [],
         },
     }
 }
 
-function mockContractQuestions(
-    contractID: string
-): IndexContractQuestionsPayload {
+export function mockContractQuestions(
+    contractID: string,
+    { allAnswered = false } = {}
+): ContractQuestions {
     return {
+        __typename: 'IndexContractQuestionsPayload',
         DMCOQuestions: {
+            __typename: 'ContractQuestionList',
             totalCount: 2,
             edges: [
                 {
-                    __typename: 'ContractQuestionEdge' as const,
+                    __typename: 'ContractQuestionEdge',
                     node: {
-                        __typename: 'ContractQuestion' as const,
+                        actions: null,
+                        __typename: 'ContractQuestion',
                         id: 'dmco-question-1-id',
                         contractID,
                         createdAt: '2022-12-16T00:00:00.000Z',
                         addedBy: mockValidCMSUser({
                             divisionAssignment: null,
-                        }) as CmsUser,
+                        }),
                         round: 1,
                         documents: [
-                            {
-                                id: 'dmco-question-1-document-1',
-                                s3URL: 's3://bucketname/key/dmco-question-1-document-1',
-                                name: 'dmco-question-1-document-1',
-                                downloadURL: s3DlUrl,
-                            },
+                            mockQuestionDocument('dmco-question-1-document-1'),
                         ],
                         division: 'DMCO',
                         responses: [
                             {
-                                __typename: 'QuestionResponse' as const,
+                                __typename: 'QuestionResponse',
                                 id: 'response-to-dmco-1-id',
                                 questionID: 'dmco-question-1-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
-                                    {
-                                        id: 'response-to-dmco-1-document-1',
-                                        s3URL: 's3://bucketname/key/response-to-dmco-1-document-1',
-                                        name: 'response-to-dmco-1-document-1',
-                                        downloadURL: s3DlUrl,
-                                    },
+                                    mockQuestionDocument(
+                                        'response-to-dmco-1-document-1'
+                                    ),
                                 ],
                             },
                         ],
                     },
                 },
                 {
-                    __typename: 'ContractQuestionEdge' as const,
+                    __typename: 'ContractQuestionEdge',
                     node: {
-                        __typename: 'ContractQuestion' as const,
+                        actions: null,
+                        __typename: 'ContractQuestion',
                         id: 'dmco-question-2-id',
                         contractID,
                         createdAt: '2022-12-18T00:00:00.000Z',
-                        addedBy: mockValidCMSUser() as CmsUser,
+                        addedBy: mockValidCMSUser(),
                         round: 2,
                         documents: [
-                            {
-                                id: 'dmco-question-2-document-1',
-                                s3URL: 's3://bucketname/key/dmco-question-2-document-1',
-                                name: 'dmco-question-2-document-1',
-                                downloadURL: s3DlUrl,
-                            },
-                            {
-                                id: 'dmco-question-2-document-2',
-                                s3URL: 's3://bucketname/key/question-2-document-2',
-                                name: 'dmco-question-2-document-2',
-                                downloadURL: s3DlUrl,
-                            },
+                            mockQuestionDocument('dmco-question-2-document-1'),
+                            mockQuestionDocument(
+                                'dmco-question-2-document-2',
+                                's3://bucketname/key/question-2-document-2'
+                            ),
                         ],
                         division: 'DMCO',
-                        responses: [],
+                        responses: allAnswered
+                            ? [mockDmcoResponse(2, '2022-12-20T00:00:00.000Z')]
+                            : [],
                     },
                 },
             ],
         },
         DMCPQuestions: {
+            __typename: 'ContractQuestionList',
             totalCount: 1,
             edges: [
                 {
-                    __typename: 'ContractQuestionEdge' as const,
+                    __typename: 'ContractQuestionEdge',
                     node: {
-                        __typename: 'ContractQuestion' as const,
+                        actions: null,
+                        __typename: 'ContractQuestion',
                         id: 'dmcp-question-1-id',
                         contractID,
                         createdAt: '2022-12-15T00:00:00.000Z',
                         round: 1,
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'DMCP',
-                        }) as CmsUser,
+                        }),
                         documents: [
-                            {
-                                id: 'dmcp-question-1-document-1',
-                                s3URL: 's3://bucketname/key/dmcp-question-1-document-1',
-                                name: 'dmcp-question-1-document-1',
-                                downloadURL: s3DlUrl,
-                            },
+                            mockQuestionDocument('dmcp-question-1-document-1'),
                         ],
                         division: 'DMCP',
                         responses: [
                             {
-                                __typename: 'QuestionResponse' as const,
+                                __typename: 'QuestionResponse',
                                 id: 'response-to-dmcp-1-id',
                                 questionID: 'dmcp-question-1-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
-                                    {
-                                        id: 'response-to-dmcp-1-document-1',
-                                        s3URL: 's3://bucketname/key/response-to-dmcp-1-document-1',
-                                        name: 'response-to-dmcp-1-document-1',
-                                        downloadURL: s3DlUrl,
-                                    },
+                                    mockQuestionDocument(
+                                        'response-to-dmcp-1-document-1'
+                                    ),
                                 ],
                             },
                         ],
@@ -155,81 +171,72 @@ function mockContractQuestions(
             ],
         },
         OACTQuestions: {
+            __typename: 'ContractQuestionList',
             totalCount: 2,
             edges: [
                 {
-                    __typename: 'ContractQuestionEdge' as const,
+                    __typename: 'ContractQuestionEdge',
                     node: {
-                        __typename: 'ContractQuestion' as const,
+                        actions: null,
+                        __typename: 'ContractQuestion',
                         id: 'oact-question-1-id',
                         contractID,
                         createdAt: '2022-12-14T00:00:00.000Z',
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'OACT',
-                        }) as CmsUser,
+                        }),
                         round: 1,
                         documents: [
-                            {
-                                id: 'oact-question-1-document-1',
-                                s3URL: 's3://bucketname/key/oact-question-1-document-1',
-                                name: 'oact-question-1-document-1',
-                                downloadURL: s3DlUrl,
-                            },
+                            mockQuestionDocument('oact-question-1-document-1'),
                         ],
                         division: 'OACT',
                         responses: [
                             {
-                                __typename: 'QuestionResponse' as const,
+                                __typename: 'QuestionResponse',
                                 id: 'response-to-oact-1-id',
                                 questionID: 'oact-question-1-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-17T00:00:00.000Z',
                                 documents: [
-                                    {
-                                        id: 'response-to-oact-1-document-1',
-                                        s3URL: 's3://bucketname/key/response-to-oact-1-document-1',
-                                        name: 'response-to-oact-1-document-1',
-                                        downloadURL: s3DlUrl,
-                                    },
+                                    mockQuestionDocument(
+                                        'response-to-oact-1-document-1'
+                                    ),
                                 ],
                             },
                         ],
                     },
                 },
                 {
-                    __typename: 'ContractQuestionEdge' as const,
+                    __typename: 'ContractQuestionEdge',
                     node: {
-                        __typename: 'ContractQuestion' as const,
+                        actions: null,
+                        __typename: 'ContractQuestion',
                         id: 'oact-question-2-id',
                         contractID: 'test-abc-123',
                         createdAt: '2022-12-17T00:00:00.000Z',
                         round: 2,
                         addedBy: mockValidCMSUser({
                             divisionAssignment: 'OACT',
-                        }) as CmsUser,
+                        }),
                         documents: [
-                            {
-                                id: 'oact-question-2-document-1',
-                                s3URL: 's3://bucketname/key/oact-question-1-document-1',
-                                name: 'oact-question-2-document-1',
-                                downloadURL: s3DlUrl,
-                            },
+                            mockQuestionDocument(
+                                'oact-question-2-document-1',
+                                's3://bucketname/key/oact-question-1-document-1'
+                            ),
                         ],
                         division: 'OACT',
                         responses: [
                             {
-                                __typename: 'QuestionResponse' as const,
+                                __typename: 'QuestionResponse',
                                 id: 'response-to-oact-2-id',
                                 questionID: 'oact-question-2-id',
-                                addedBy: mockValidUser() as StateUser,
+                                addedBy: mockValidUser(),
                                 createdAt: '2022-12-16T00:00:00.000Z',
                                 documents: [
-                                    {
-                                        id: 'response-to-oact-2-document-1',
-                                        s3URL: 's3://bucketname/key/response-to-oact-1-document-1',
-                                        name: 'response-to-oact-2-document-1',
-                                        downloadURL: s3DlUrl,
-                                    },
+                                    mockQuestionDocument(
+                                        'response-to-oact-2-document-1',
+                                        's3://bucketname/key/response-to-oact-1-document-1'
+                                    ),
                                 ],
                             },
                         ],
@@ -238,6 +245,44 @@ function mockContractQuestions(
             ],
         },
     }
+}
+
+function mockContractSupportingDocuments() {
+    return [
+        mockDocument({
+            id: 'contractSupporting1',
+            s3URL: 's3://bucketname/key/contractsupporting1',
+            name: 'contractSupporting1',
+            dateAdded: '2024-01-15T00:00:00.000Z',
+            downloadURL: s3DlUrl,
+        }),
+        mockDocument({
+            id: 'contractSupporting2',
+            s3URL: 's3://bucketname/key/contractSupporting2',
+            name: 'contractSupporting2',
+            dateAdded: '2024-01-13T00:00:00.000Z',
+            downloadURL: s3DlUrl,
+        }),
+    ]
+}
+
+function mockRateSupportingDocuments() {
+    return [
+        mockDocument({
+            id: 'rate supporting 1',
+            s3URL: 's3://bucketname/key/rateSupporting1',
+            name: 'rate supporting 1',
+            dateAdded: '2023-01-15T00:00:00.000Z',
+            downloadURL: s3DlUrl,
+        }),
+        mockDocument({
+            id: 'rate supporting 2',
+            s3URL: 's3://bucketname/key/rateSupporting1',
+            name: 'rate supporting 2',
+            dateAdded: '2023-01-15T00:00:00.000Z',
+            downloadURL: s3DlUrl,
+        }),
+    ]
 }
 
 function mockContractRevision(
@@ -246,99 +291,46 @@ function mockContractRevision(
 ): ContractRevision {
     name = name || '1'
     return {
+        documentZipPackages: null,
         __typename: 'ContractRevision',
         contractName: 'MCR-MN-0005-SNBC',
         createdAt: '2024-01-01T00:00:00.000Z',
         updatedAt: '2024-12-31T00:00:00.000Z',
         id: `123${name}`,
         contractID: `contract-123-${name}`,
-        submitInfo: {
+        submitInfo: updateInfoMock({
             updatedAt: `2024-02-17T03:2${name}:00.000Z`,
-            updatedBy: {
-                email: 'example@state.com',
-                role: 'STATE_USER',
-                givenName: 'John',
-                familyName: 'Vila',
-            },
             updatedReason: 'contract submit',
-        },
+        }),
         unlockInfo: null,
-        formData: {
-            __typename: 'ContractFormData',
-            programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-            populationCovered: 'MEDICAID',
-            submissionType: 'CONTRACT_AND_RATES',
-            riskBasedContract: true,
-            dsnpContract: true,
+        formData: mockAmendmentForm({
             submissionDescription: `Submission ${name}`,
             supportingDocuments: [
-                {
-                    __typename: 'GenericDocument',
+                mockDocument({
                     id: `contractSupporting${name}1`,
                     s3URL: `s3://bucketname/key/contractsupporting${name}1`,
-                    sha256: 'fakesha',
                     name: `contractSupporting${name}1`,
                     dateAdded: '2024-01-15T00:00:00.000Z',
                     downloadURL: s3DlUrl,
-                },
-                {
-                    __typename: 'GenericDocument',
+                }),
+                mockDocument({
                     id: `s3://bucketname/key/contractsupporting${name}2`,
                     s3URL: `s3://bucketname/key/contractsupporting${name}2`,
-                    sha256: 'fakesha',
                     name: `contractSupporting${name}2`,
                     dateAdded: '2024-01-13T00:00:00.000Z',
                     downloadURL: s3DlUrl,
-                },
+                }),
             ],
-            stateContacts: [],
-            contractType: 'AMENDMENT',
-            contractExecutionStatus: 'EXECUTED',
             contractDocuments: [
-                {
-                    __typename: 'GenericDocument',
+                mockDocument({
                     id: `contract${name}`,
                     s3URL: `s3://bucketname/key/contract${name}`,
-                    sha256: 'fakesha',
                     name: `contract${name}`,
                     dateAdded: '2024-02-17T00:00:00.000Z',
                     downloadURL: s3DlUrl,
-                },
+                }),
             ],
-            contractDateStart: new Date().toISOString().slice(0, 10),
-            contractDateEnd: new Date().toISOString().slice(0, 10),
-            managedCareEntities: ['MCO'],
-            federalAuthorities: ['STATE_PLAN'],
-            inLieuServicesAndSettings: true,
-            modifiedBenefitsProvided: true,
-            modifiedGeoAreaServed: false,
-            modifiedMedicaidBeneficiaries: true,
-            modifiedRiskSharingStrategy: true,
-            modifiedIncentiveArrangements: false,
-            modifiedWitholdAgreements: false,
-            modifiedStateDirectedPayments: true,
-            modifiedPassThroughPayments: true,
-            modifiedPaymentsForMentalDiseaseInstitutions: false,
-            modifiedMedicalLossRatioStandards: true,
-            modifiedOtherFinancialPaymentIncentive: false,
-            modifiedEnrollmentProcess: true,
-            modifiedGrevienceAndAppeal: false,
-            modifiedNetworkAdequacyStandards: true,
-            modifiedLengthOfContract: false,
-            modifiedNonRiskPaymentArrangements: true,
-            statutoryRegulatoryAttestation: true,
-            statutoryRegulatoryAttestationDescription:
-                'everything meets regulatory attestation',
-            eqroNewContractor: null,
-            eqroProvisionMcoNewOptionalActivity: null,
-            eqroProvisionNewMcoEqrRelatedActivities: null,
-            eqroProvisionChipEqrRelatedActivities: null,
-            eqroProvisionMcoEqrOrRelatedActivities: null,
-            ilosRateDateStart: null,
-            ilosRateDateEnd: null,
-            ilosDocuments: [],
-            ilosExternalRates: [],
-        },
+        }),
         ...partial,
     }
 }
@@ -349,141 +341,97 @@ function mockRateRevision(
 ): RateRevision {
     name = name || '1'
     return {
+        documentZipPackages: null,
         __typename: 'RateRevision',
+        ratePosition: null,
         id: `1234${name}`,
         rateID: '123',
         createdAt: '2023-01-01T00:00:00.000Z',
         updatedAt: '2023-01-01T00:00:00.000Z',
-        submitInfo: {
+        submitInfo: updateInfoMock({
             updatedAt: '2023-01-01T16:54:39.173Z',
-            updatedBy: {
-                email: 'example@state.com',
-                role: 'STATE_USER',
-                givenName: 'John',
-                familyName: 'Vila',
-            },
             updatedReason: 'contract submit',
-        },
-        unlockInfo: {
+        }),
+        unlockInfo: updateInfoMock({
             updatedAt: '2023-01-01T18:54:39.173Z',
-            updatedBy: {
+            updatedBy: mockUpdatedBy({
                 email: 'example@cms.com',
                 role: 'CMS_USER',
                 givenName: 'Bob',
-                familyName: 'Vila',
-            },
+            }),
             updatedReason: 'contract unlock',
-        },
-        formData: {
-            __typename: 'RateFormData',
-            rateType: 'AMENDMENT',
-            rateCapitationType: 'RATE_CELL',
+        }),
+        formData: mockRateForm({
             rateCertificationName: 'fooname',
             rateDocuments: [
-                {
-                    __typename: 'GenericDocument',
+                mockDocument({
                     id: `rate${name} doc`,
                     s3URL: 's3://bucketname/key/rate',
-                    sha256: 'fakesha',
                     name: `rate${name} doc`,
                     dateAdded: '2023-01-01T00:00:00.000Z',
-                },
+                }),
             ],
             supportingDocuments: [
-                {
-                    __typename: 'GenericDocument',
+                mockDocument({
                     id: `rate supporting ${name}1`,
                     s3URL: 's3://bucketname/key/rateSupporting1',
-                    sha256: 'fakesha',
                     name: `rate supporting ${name}1`,
                     dateAdded: '2023-01-15T00:00:00.000Z',
-                },
-                {
-                    __typename: 'GenericDocument',
+                }),
+                mockDocument({
                     id: `rate supporting ${name}2`,
                     s3URL: 's3://bucketname/key/rateSupporting1',
-                    sha256: 'fakesha',
                     name: `rate supporting ${name}2`,
                     dateAdded: '2023-01-15T00:00:00.000Z',
-                },
-            ],
-            rateDateStart: new Date().toISOString().slice(0, 10),
-            rateDateEnd: new Date().toISOString().slice(0, 10),
-            rateDateCertified: new Date().toISOString().slice(0, 10),
-            amendmentEffectiveDateStart: new Date().toISOString().slice(0, 10),
-            amendmentEffectiveDateEnd: new Date().toISOString().slice(0, 10),
-            deprecatedRateProgramIDs: [],
-            rateProgramIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-            consolidatedRateProgramIDs: [
-                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
+                }),
             ],
             certifyingActuaryContacts: [
-                {
-                    id: null,
-                    actuarialFirmOther: null,
-                    actuarialFirm: 'DELOITTE',
+                mockActuaryContact({
                     name: `Actuary Contact ${name}`,
-                    givenName: 'Actuary',
                     familyName: `Contact ${name}`,
                     suffix: '',
                     titleRole: `Test Actuary Contact ${name}`,
-                    email: 'actuarycontact1@test.com',
-                },
+                }),
             ],
             addtlActuaryContacts: [
-                {
-                    id: null,
-                    actuarialFirmOther: null,
-                    actuarialFirm: 'DELOITTE',
+                mockActuaryContact({
                     name: `Additional Actuary Contact ${name}`,
                     givenName: 'Additional',
                     familyName: `Actuary Contact ${name}`,
                     suffix: '',
-                    titleRole: 'Test Actuary Contact 1',
-                    email: 'actuarycontact1@test.com',
-                },
+                }),
             ],
-            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-            packagesWithSharedRateCerts: [],
-        },
+        }),
         ...partial,
     }
 }
 
-// Assemble versions of Contract data (with or without rates) for jest testing. Intended for use with related GQL Moc file.
-function mockContractPackageDraft(partial?: Partial<Contract>): Contract {
-    return {
-        __typename: 'Contract',
-        initiallySubmittedAt: null,
-        status: 'DRAFT',
-        consolidatedStatus: 'DRAFT',
-        webURL: 'https://testmcreview.example/submissions/123',
-        reviewStatus: 'UNDER_REVIEW',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: new Date().toISOString(),
-        lastUpdatedForDisplay: new Date().toISOString(),
-        id: partial?.id ?? 'test-abc-123',
-        stateCode: 'MN',
-        state: mockMNState(),
-        stateNumber: 5,
-        contractSubmissionType: 'HEALTH_PLAN',
-        mccrsID: null,
+type DraftContractOverrides = Partial<ContractWithQuestions> & {
+    formData?: Partial<ContractFormData>
+}
+
+function mockContractPackageDraft({
+    formData,
+    ...partial
+}: DraftContractOverrides = {}): ContractWithQuestions {
+    return mockContract({
         draftRevision: {
             __typename: 'ContractRevision',
             submitInfo: null,
             unlockInfo: null,
             id: '123',
-            contractID: 'test-abc-123',
+            contractID: partial.id ?? 'test-abc-123',
             createdAt: '2023-01-01T00:00:00.000Z',
             updatedAt: '2023-11-01T00:00:00.000Z',
             contractName: 'MCR-0005-alvhalfhdsalfee',
             documentZipPackages: [],
-            formData: mockContractFormData(partial?.draftRevision?.formData),
+            formData: mockContractFormData(formData),
         },
-
-        draftRates: partial?.draftRates ?? [
+        draftRates: partial.draftRates ?? [
             {
                 __typename: 'Rate',
+                ratePosition: null,
+                initiallySubmittedAt: null,
                 id: '123',
                 webURL: 'https://testmcreview.example/rate/123',
                 createdAt: new Date().toISOString(),
@@ -496,346 +444,119 @@ function mockContractPackageDraft(partial?: Partial<Contract>): Contract {
                 revisions: [],
                 state: mockMNState(),
                 stateNumber: 5,
-                parentContractID: partial?.id ?? 'test-abc-123',
+                parentContractID: partial.id ?? 'test-abc-123',
                 draftRevision: {
+                    unlockInfo: null,
+                    submitInfo: null,
+                    documentZipPackages: null,
                     __typename: 'RateRevision',
+                    ratePosition: null,
                     id: '123',
                     rateID: '456',
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
-                    formData: {
-                        __typename: 'RateFormData',
-                        rateType: 'AMENDMENT',
-                        rateCapitationType: 'RATE_CELL',
+                    formData: mockRateForm({
                         rateDocuments: [
-                            {
-                                __typename: 'GenericDocument',
+                            mockDocument({
                                 s3URL: 's3://bucketname/key/rate',
-                                sha256: 'fakesha',
                                 name: 'rate certification',
                                 dateAdded: '2024-01-13T00:00:00.000Z',
-                            },
+                            }),
                         ],
                         supportingDocuments: [
-                            {
-                                __typename: 'GenericDocument',
+                            mockDocument({
                                 s3URL: 's3://bucketname/key/ratesupporting1',
-                                sha256: 'fakesha',
                                 name: 'rateSupporting1',
                                 dateAdded: '2024-01-15T00:00:00.000Z',
-                            },
-                            {
-                                __typename: 'GenericDocument',
+                            }),
+                            mockDocument({
                                 s3URL: 's3://bucketname/key/rateSupporting2',
-                                sha256: 'fakesha',
                                 name: 'rateSupporting2',
                                 dateAdded: '2024-01-13T00:00:00.000Z',
-                            },
+                            }),
                         ],
-                        rateDateStart: new Date().toISOString().slice(0, 10),
-                        rateDateEnd: new Date().toISOString().slice(0, 10),
-                        rateDateCertified: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        amendmentEffectiveDateStart: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        amendmentEffectiveDateEnd: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        deprecatedRateProgramIDs: [],
-                        rateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                        ],
-                        consolidatedRateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                        ],
-                        certifyingActuaryContacts: [
-                            {
-                                id: null,
-                                actuarialFirmOther: null,
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Actuary Contact',
-                                givenName: 'Actuary',
-                                familyName: 'Contact',
-                                suffix: '1',
-                                titleRole: 'Test Actuary Contact 1',
-                                email: 'actuarycontact1@test.com',
-                            },
-                        ],
-                        addtlActuaryContacts: [
-                            {
-                                id: null,
-                                actuarialFirmOther: null,
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Actuary Contact',
-                                givenName: 'Actuary',
-                                familyName: 'Contact',
-                                suffix: '1',
-                                titleRole: 'Test Actuary Contact 1',
-                                email: 'additionalactuarycontact1@test.com',
-                            },
-                        ],
-                        actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                        packagesWithSharedRateCerts: [],
-                    },
+                    }),
                 },
             },
         ],
         withdrawnRates: [],
-        packageSubmissions: [],
+        status: 'DRAFT',
+        consolidatedStatus: 'DRAFT',
+        webURL: 'https://testmcreview.example/submissions/123',
+        createdAt: '2024-01-01T00:00:00.000Z',
+        id: partial.id ?? 'test-abc-123',
         ...partial,
-    }
+    })
 }
-// Assemble versions of Contract data (with or without rates) for jest testing. Intended for use with related GQL Moc file.
 function mockContractPackageSubmittedWithQuestions(
     contractId?: string,
-    partial?: Partial<Contract>
-): Contract {
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
     const contractID = contractId || 'test-abc-123'
-    return {
-        status: 'SUBMITTED',
-        reviewStatus: 'UNDER_REVIEW',
-        consolidatedStatus: 'SUBMITTED',
-        __typename: 'Contract',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastUpdatedForDisplay: new Date().toISOString(),
-        id: 'test-abc-123',
-        webURL: 'https://testmcreview.example/submissions/test-abc-123',
-        stateCode: 'MN',
-        state: mockMNState(),
-        contractSubmissionType: 'HEALTH_PLAN',
-        stateNumber: 5,
+    return mockContract({
         initiallySubmittedAt: '2024-12-18T16:54:39.173Z',
-        mccrsID: null,
         draftRates: [],
-        draftRevision: null,
         withdrawnRates: [],
+        questions: mockContractQuestions(contractID),
         packageSubmissions: [
             {
                 cause: 'CONTRACT_SUBMISSION',
                 __typename: 'ContractPackageSubmission',
-                submitInfo: {
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-12-18T16:54:39.173Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'contract submit',
-                },
+                }),
                 submittedRevisions: [],
                 contractRevision: {
+                    documentZipPackages: null,
+                    __typename: 'ContractRevision',
                     contractName: 'MCR-MN-0005-SNBC',
                     createdAt: '2024-01-01T00:00:00.000Z',
                     updatedAt: '2024-12-18T16:54:39.173Z',
                     id: '123',
                     contractID: 'test-abc-123',
-                    submitInfo: {
+                    submitInfo: updateInfoMock({
                         updatedAt: new Date().toISOString(),
-                        updatedBy: {
-                            email: 'example@state.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
                         updatedReason: 'contract submit',
-                    },
+                    }),
                     unlockInfo: null,
-                    formData: {
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_AND_RATES',
-                        riskBasedContract: true,
-                        dsnpContract: true,
-                        submissionDescription: 'A real submission',
-                        supportingDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contractSupporting1',
-                                s3URL: 's3://bucketname/key/contractsupporting1',
-                                sha256: 'fakesha',
-                                name: 'contractSupporting1',
-                                dateAdded: '2024-01-15T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contractSupporting2',
-                                s3URL: 's3://bucketname/key/contractSupporting2',
-                                sha256: 'fakesha',
-                                name: 'contractSupporting2',
-                                dateAdded: '2024-01-13T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
-                        stateContacts: [],
-                        contractType: 'AMENDMENT',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contract',
-                                s3URL: 's3://bucketname/key/contract',
-                                sha256: 'fakesha',
-                                name: 'contract',
-                                dateAdded: '2024-01-01T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
-                        contractDateStart: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        contractDateEnd: new Date().toISOString().slice(0, 10),
-                        managedCareEntities: ['MCO'],
-                        federalAuthorities: ['STATE_PLAN'],
-                        inLieuServicesAndSettings: true,
-                        modifiedBenefitsProvided: true,
-                        modifiedGeoAreaServed: false,
-                        modifiedMedicaidBeneficiaries: true,
-                        modifiedRiskSharingStrategy: true,
-                        modifiedIncentiveArrangements: false,
-                        modifiedWitholdAgreements: false,
-                        modifiedStateDirectedPayments: true,
-                        modifiedPassThroughPayments: true,
-                        modifiedPaymentsForMentalDiseaseInstitutions: false,
-                        modifiedMedicalLossRatioStandards: true,
-                        modifiedOtherFinancialPaymentIncentive: false,
-                        modifiedEnrollmentProcess: true,
-                        modifiedGrevienceAndAppeal: false,
-                        modifiedNetworkAdequacyStandards: true,
-                        modifiedLengthOfContract: false,
-                        modifiedNonRiskPaymentArrangements: true,
-                        statutoryRegulatoryAttestation: true,
-                        statutoryRegulatoryAttestationDescription:
-                            'everything meets regulatory attestation',
-                        eqroNewContractor: null,
-                        eqroProvisionMcoNewOptionalActivity: null,
-                        eqroProvisionNewMcoEqrRelatedActivities: null,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
+                    formData: mockAmendmentForm({
+                        supportingDocuments: mockContractSupportingDocuments(),
+                    }),
                 },
                 rateRevisions: [
                     {
+                        unlockInfo: null,
+                        submitInfo: null,
+                        documentZipPackages: null,
+                        __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '1234',
                         rateID: '123',
                         createdAt: '2023-01-01T00:00:00.000Z',
                         updatedAt: '2023-01-01T00:00:00.000Z',
-                        formData: {
+                        formData: mockRateForm({
                             rateCertificationName: 'rate cert',
-                            rateType: 'AMENDMENT',
-                            rateCapitationType: 'RATE_CELL',
-                            rateDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate',
-                                    s3URL: 's3://bucketname/key/rate',
-                                    sha256: 'fakesha',
-                                    name: 'rate',
-                                    dateAdded: '2023-01-01T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                            ],
-                            supportingDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate supporting 1',
-                                    s3URL: 's3://bucketname/key/rateSupporting1',
-                                    sha256: 'fakesha',
-                                    name: 'rate supporting 1',
-                                    dateAdded: '2023-01-15T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate supporting 2',
-                                    s3URL: 's3://bucketname/key/rateSupporting1',
-                                    sha256: 'fakesha',
-                                    name: 'rate supporting 2',
-                                    dateAdded: '2023-01-15T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                            ],
-                            rateDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateDateEnd: new Date().toISOString().slice(0, 10),
-                            rateDateCertified: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateEnd: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            consolidatedRateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            deprecatedRateProgramIDs: [],
-                            certifyingActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            addtlActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                            packagesWithSharedRateCerts: [],
-                        },
+                            supportingDocuments: mockRateSupportingDocuments(),
+                            addtlActuaryContacts: [mockActuaryContact()],
+                        }),
                     },
                 ],
             },
         ],
-        questions: mockContractQuestions(contractID),
         ...partial,
-    }
+    })
 }
-function mockContractWithLinkedRateDraft(
-    partial?: Partial<Contract>
-): Contract {
-    return {
-        __typename: 'Contract',
-        initiallySubmittedAt: null,
-        status: 'DRAFT',
-        reviewStatus: 'UNDER_REVIEW',
-        consolidatedStatus: 'DRAFT',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastUpdatedForDisplay: new Date().toISOString(),
-        id: 'test-abc-123',
-        webURL: 'https://testmcreview.example/submissions/test-abc-123',
-        stateCode: 'MN',
-        state: mockMNState(),
-        stateNumber: 5,
-        contractSubmissionType: 'HEALTH_PLAN',
-        mccrsID: null,
+
+function mockContractWithLinkedRateDraft({
+    submittedRateForm,
+    ...partial
+}: Partial<ContractWithQuestions> & {
+    submittedRateForm?: Partial<RateRevision['formData']>
+} = {}): ContractWithQuestions {
+    return mockContract({
         draftRevision: {
+            documentZipPackages: null,
             __typename: 'ContractRevision',
             submitInfo: null,
             unlockInfo: null,
@@ -844,75 +565,25 @@ function mockContractWithLinkedRateDraft(
             createdAt: '2023-01-01T00:00:00.000Z',
             updatedAt: '2023-11-01T00:00:00.000Z',
             contractName: 'MCR-0005-alvhalfhdsalfss',
-            formData: {
-                programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                populationCovered: 'MEDICAID',
-                submissionType: 'CONTRACT_AND_RATES',
-                riskBasedContract: true,
-                dsnpContract: true,
-                submissionDescription: 'A real submission',
-                supportingDocuments: [],
-                stateContacts: [
-                    {
-                        name: 'State Contact',
-                        givenName: 'State',
-                        familyName: 'Contact',
-                        suffix: '1',
-                        titleRole: 'Test State Contact 1',
-                        email: 'actuarycontact1@test.com',
-                    },
-                ],
-                contractType: 'AMENDMENT',
-                contractExecutionStatus: 'EXECUTED',
-                contractDocuments: [
-                    {
-                        __typename: 'GenericDocument',
-                        s3URL: 's3://bucketname/one-two/one-two.png',
-                        sha256: 'fakesha',
-                        name: 'one two',
-                        dateAdded: new Date().toISOString(),
-                    },
-                ],
+            formData: mockAmendmentForm({
                 contractDateStart: '2023-01-01',
                 contractDateEnd: '2023-12-31',
-                managedCareEntities: ['MCO'],
-                federalAuthorities: ['STATE_PLAN'],
-                inLieuServicesAndSettings: true,
-                modifiedBenefitsProvided: true,
-                modifiedGeoAreaServed: false,
-                modifiedMedicaidBeneficiaries: true,
-                modifiedRiskSharingStrategy: true,
-                modifiedIncentiveArrangements: false,
-                modifiedWitholdAgreements: false,
-                modifiedStateDirectedPayments: true,
-                modifiedPassThroughPayments: true,
-                modifiedPaymentsForMentalDiseaseInstitutions: false,
-                modifiedMedicalLossRatioStandards: true,
-                modifiedOtherFinancialPaymentIncentive: false,
-                modifiedEnrollmentProcess: true,
-                modifiedGrevienceAndAppeal: false,
-                modifiedNetworkAdequacyStandards: true,
-                modifiedLengthOfContract: false,
-                modifiedNonRiskPaymentArrangements: true,
-                statutoryRegulatoryAttestation: true,
-                statutoryRegulatoryAttestationDescription:
-                    'everything meets regulatory attestation',
-                eqroNewContractor: null,
-                eqroProvisionMcoNewOptionalActivity: null,
-                eqroProvisionNewMcoEqrRelatedActivities: null,
-                eqroProvisionChipEqrRelatedActivities: null,
-                eqroProvisionMcoEqrOrRelatedActivities: null,
-                ilosRateDateStart: null,
-                ilosRateDateEnd: null,
-                ilosDocuments: [],
-                ilosExternalRates: [],
-            },
+                stateContacts: [mockStateContact()],
+                contractDocuments: [
+                    mockDocument({
+                        s3URL: 's3://bucketname/one-two/one-two.png',
+                        name: 'one two',
+                        dateAdded: new Date().toISOString(),
+                    }),
+                ],
+            }),
         },
-
         draftRates: [
             // a linked, unlocked, rate.
             {
                 __typename: 'Rate',
+                ratePosition: null,
+                initiallySubmittedAt: null,
                 id: 'rate-123',
                 webURL: 'https://testmcreview.example/rates/rate-123',
                 createdAt: new Date().toISOString(),
@@ -926,402 +597,182 @@ function mockContractWithLinkedRateDraft(
                 consolidatedStatus: 'UNLOCKED',
                 reviewStatusActions: [],
                 draftRevision: {
+                    documentZipPackages: null,
                     __typename: 'RateRevision',
+                    ratePosition: null,
                     id: '123',
                     rateID: 'rate-123',
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
-                    submitInfo: {
+                    submitInfo: updateInfoMock({
                         updatedAt: '2023-12-18T00:00:00.000Z',
-                        updatedBy: {
-                            email: 'example@state.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
                         updatedReason: 'contract submit',
-                    },
-                    unlockInfo: {
-                        __typename: 'UpdateInformation',
+                    }),
+                    unlockInfo: updateInfoMock({
                         updatedAt: '2023-12-19T00:00:00.000Z',
-                        updatedBy: {
+                        updatedBy: mockUpdatedBy({
                             email: 'example@cms.com',
                             role: 'CMS_USER',
                             givenName: 'Bob',
-                            familyName: 'Vila',
-                        },
+                        }),
                         updatedReason: 'rate unlock maybe',
-                    },
-                    formData: {
-                        __typename: 'RateFormData',
-                        rateType: 'AMENDMENT',
-                        rateCapitationType: 'RATE_CELL',
-                        rateDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                s3URL: 's3://bucketname/key/rate',
-                                sha256: 'fakesha',
-                                name: 'rate',
-                                dateAdded: new Date().toISOString(),
-                            },
-                        ],
-                        supportingDocuments: [],
+                    }),
+                    formData: mockRateForm({
                         rateDateStart: '2020-02-02',
                         rateDateEnd: '2021-02-02',
-                        rateDateCertified: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        amendmentEffectiveDateStart: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        amendmentEffectiveDateEnd: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        rateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
+                        rateDocuments: [
+                            mockDocument({
+                                s3URL: 's3://bucketname/key/rate',
+                                name: 'rate',
+                                dateAdded: new Date().toISOString(),
+                            }),
                         ],
-                        consolidatedRateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                        ],
-                        deprecatedRateProgramIDs: [],
-                        certifyingActuaryContacts: [
-                            {
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Actuary Contact',
-                                givenName: 'Actuary',
-                                familyName: 'Contact',
-                                suffix: '1',
-                                titleRole: 'Test Actuary Contact 1',
-                                email: 'actuarycontact1@test.com',
-                            },
-                        ],
-                        addtlActuaryContacts: [
-                            {
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Actuary Contact',
-                                givenName: 'Actuary',
-                                familyName: 'Contact',
-                                suffix: '1',
-                                titleRole: 'Test Actuary Contact 1',
-                                email: 'additionalactuarycontact1@test.com',
-                            },
-                        ],
-                        actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                        packagesWithSharedRateCerts: [],
-                    },
+                    }),
                 },
                 revisions: [
                     {
+                        documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '456',
                         rateID: 'rate-123',
                         createdAt: new Date().toISOString(),
                         updatedAt: new Date().toISOString(),
                         submitInfo: null,
                         unlockInfo: null,
-                        formData: {
-                            __typename: 'RateFormData',
-                            rateType: 'AMENDMENT',
-                            rateCapitationType: 'RATE_CELL',
-                            rateDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    s3URL: 's3://bucketname/key/rate',
-                                    sha256: 'fakesha',
-                                    name: 'rate',
-                                    dateAdded: new Date().toISOString(),
-                                },
-                            ],
-                            supportingDocuments: [],
+                        formData: mockRateForm({
                             rateDateStart: '2020-01-01',
                             rateDateEnd: '2021-01-01',
-                            rateDateCertified: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateEnd: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
+                            rateDocuments: [
+                                mockDocument({
+                                    s3URL: 's3://bucketname/key/rate',
+                                    name: 'rate',
+                                    dateAdded: new Date().toISOString(),
+                                }),
                             ],
-                            consolidatedRateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            deprecatedRateProgramIDs: [],
-                            certifyingActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            addtlActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'additionalactuarycontact1@test.com',
-                                },
-                            ],
-                            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                            packagesWithSharedRateCerts: [],
-                        },
+                            ...submittedRateForm,
+                        }),
                     },
                 ],
             },
         ],
         withdrawnRates: [],
-        packageSubmissions: [],
+        status: 'DRAFT',
+        consolidatedStatus: 'DRAFT',
         ...partial,
-    }
+    })
 }
 
 function mockContractWithLinkedRateSubmitted(
-    partial?: Partial<Contract>
-): Contract {
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
     const contractID = partial?.id ?? 'test-abc-123'
-    return {
-        __typename: 'Contract',
+    return mockContract({
         initiallySubmittedAt: '2023-12-18T00:00:00.000Z',
-        status: 'SUBMITTED',
-        reviewStatus: 'UNDER_REVIEW',
-        consolidatedStatus: 'SUBMITTED',
+        withdrawnRates: [],
+        questions: mockContractQuestions(contractID),
         createdAt: '2023-12-10T00:00:00.000Z',
         updatedAt: '2023-12-17T00:00:00.000Z',
         lastUpdatedForDisplay: '2023-12-17T00:00:00.000Z',
         id: contractID,
-        webURL: 'https://testmcreview.example/submissions/test-abc-123',
-        stateCode: 'MN',
-        state: mockMNState(),
-        stateNumber: 5,
-        mccrsID: null,
-        contractSubmissionType: 'HEALTH_PLAN',
-        withdrawnRates: [],
         packageSubmissions: [
             {
                 cause: 'CONTRACT_SUBMISSION',
                 __typename: 'ContractPackageSubmission',
-                submitInfo: {
+                submitInfo: updateInfoMock({
                     updatedAt: '2023-12-18T00:00:00.000Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'contract submit',
-                },
+                }),
                 submittedRevisions: [],
                 contractRevision: {
+                    documentZipPackages: null,
+                    __typename: 'ContractRevision',
                     contractName: 'MCR-MN-0005-SNBC',
                     createdAt: '2024-01-01T00:00:00.000Z',
                     updatedAt: '2024-12-31T00:00:00.000Z',
                     id: '123',
                     contractID: contractID,
-                    submitInfo: {
+                    submitInfo: updateInfoMock({
                         updatedAt: new Date().toISOString(),
-                        updatedBy: {
-                            email: 'example@state.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
                         updatedReason: 'contract submit',
-                    },
+                    }),
                     unlockInfo: null,
-                    formData: {
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_AND_RATES',
-                        riskBasedContract: true,
-                        dsnpContract: true,
-                        submissionDescription: 'A real submission',
+                    formData: mockAmendmentForm({
                         supportingDocuments: [
-                            {
+                            mockDocument({
                                 id: 'contractSupporting1',
                                 s3URL: 's3://bucketname/key/contractsupporting1',
-                                sha256: 'fakesha',
                                 name: 'contractSupporting1',
                                 dateAdded: '2024-01-15T00:00:00.000Z',
-                            },
-                            {
+                            }),
+                            mockDocument({
                                 id: 'contractSupporting2',
                                 s3URL: 's3://bucketname/key/contractSupporting2',
-                                sha256: 'fakesha',
                                 name: 'contractSupporting2',
                                 dateAdded: '2024-01-13T00:00:00.000Z',
-                            },
+                            }),
                         ],
-                        stateContacts: [],
-                        contractType: 'AMENDMENT',
-                        contractExecutionStatus: 'EXECUTED',
                         contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
+                            mockDocument({
                                 id: 'contract',
                                 s3URL: 's3://bucketname/key/contract',
-                                sha256: 'fakesha',
                                 name: 'contract',
                                 dateAdded: '2024-01-01T00:00:00.000Z',
-                            },
+                            }),
                         ],
-                        contractDateStart: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        contractDateEnd: new Date().toISOString().slice(0, 10),
-                        managedCareEntities: ['MCO'],
-                        federalAuthorities: ['STATE_PLAN'],
-                        inLieuServicesAndSettings: true,
-                        modifiedBenefitsProvided: true,
-                        modifiedGeoAreaServed: false,
-                        modifiedMedicaidBeneficiaries: true,
-                        modifiedRiskSharingStrategy: true,
-                        modifiedIncentiveArrangements: false,
-                        modifiedWitholdAgreements: false,
-                        modifiedStateDirectedPayments: true,
-                        modifiedPassThroughPayments: true,
-                        modifiedPaymentsForMentalDiseaseInstitutions: false,
-                        modifiedMedicalLossRatioStandards: true,
-                        modifiedOtherFinancialPaymentIncentive: false,
-                        modifiedEnrollmentProcess: true,
-                        modifiedGrevienceAndAppeal: false,
-                        modifiedNetworkAdequacyStandards: true,
-                        modifiedLengthOfContract: false,
-                        modifiedNonRiskPaymentArrangements: true,
-                        statutoryRegulatoryAttestation: true,
-                        statutoryRegulatoryAttestationDescription:
-                            'everything meets regulatory attestation',
-                        eqroNewContractor: null,
-                        eqroProvisionMcoNewOptionalActivity: null,
-                        eqroProvisionNewMcoEqrRelatedActivities: null,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
+                    }),
                 },
                 rateRevisions: [
                     {
+                        unlockInfo: null,
+                        submitInfo: null,
+                        documentZipPackages: null,
+                        __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '123',
                         rateID: 'rate-123',
                         createdAt: '2023-12-18T00:00:00.000Z',
                         updatedAt: '2023-12-18T00:00:00.000Z',
-                        formData: {
-                            rateType: 'AMENDMENT',
-                            rateCapitationType: 'RATE_CELL',
-                            rateDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate',
-                                    s3URL: 's3://bucketname/key/rate',
-                                    sha256: 'fakesha',
-                                    name: 'rate',
-                                    dateAdded: new Date().toISOString(),
-                                },
-                            ],
-                            supportingDocuments: [],
+                        formData: mockRateForm({
                             rateDateStart: '2020-02-02',
                             rateDateEnd: '2021-02-02',
-                            rateDateCertified: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateEnd: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
+                            rateDocuments: [
+                                mockDocument({
+                                    id: 'rate',
+                                    s3URL: 's3://bucketname/key/rate',
+                                    name: 'rate',
+                                    dateAdded: new Date().toISOString(),
+                                }),
                             ],
-                            consolidatedRateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            deprecatedRateProgramIDs: [],
-                            certifyingActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            addtlActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'additionalactuarycontact1@test.com',
-                                },
-                            ],
-                            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                            packagesWithSharedRateCerts: [],
-                        },
+                        }),
                     },
                 ],
             },
         ],
-        questions: mockContractQuestions(contractID),
         ...partial,
-    }
+    })
 }
 
-function mockContractPackageSubmitted(partial?: Partial<Contract>): Contract {
+function mockContractPackageSubmitted(
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
     const contractID = partial?.id ?? 'test-abc-123'
-    return {
-        status: 'SUBMITTED',
-        reviewStatus: 'UNDER_REVIEW',
-        consolidatedStatus: 'SUBMITTED',
-        reviewStatusActions: [],
-        __typename: 'Contract',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastUpdatedForDisplay: new Date().toISOString(),
-        dateContractDocsExecuted: new Date().toISOString(),
-        webURL: 'https://testmcreview.example/submissions/test-abc-123',
+    return mockContract({
         initiallySubmittedAt: '2024-11-27T00:00:00.000Z',
-        id: contractID,
-        stateCode: 'MN',
-        state: mockMNState(),
-        stateNumber: 5,
-        contractSubmissionType: 'HEALTH_PLAN',
-        mccrsID: null,
-        draftRevision: null,
+        dateContractDocsExecuted: new Date().toISOString(),
         draftRates: [],
+        reviewStatusActions: [],
         withdrawnRates: [],
+        questions: mockContractQuestions(contractID),
+        id: contractID,
         packageSubmissions: [
             {
                 cause: 'CONTRACT_SUBMISSION',
                 __typename: 'ContractPackageSubmission',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-12-18T16:54:39.173Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'contract submit',
-                },
+                }),
                 submittedRevisions: [],
                 contractRevision: {
                     __typename: 'ContractRevision',
@@ -1332,6 +783,9 @@ function mockContractPackageSubmitted(partial?: Partial<Contract>): Contract {
                     contractID: contractID,
                     documentZipPackages: [
                         {
+                            __typename: 'DocumentZipPackage',
+                            s3BucketName: null,
+                            s3Key: null,
                             id: 'zip-package-123',
                             s3URL: 's3://bucket-name/zips/contracts/key/contract-documents.zip',
                             sha256: 'sha123',
@@ -1340,119 +794,33 @@ function mockContractPackageSubmitted(partial?: Partial<Contract>): Contract {
                             downloadUrl: s3DlUrl,
                         },
                     ],
-                    submitInfo: {
-                        __typename: 'UpdateInformation',
+                    submitInfo: updateInfoMock({
                         updatedAt: new Date().toISOString(),
-                        updatedBy: {
-                            email: 'example@state.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
                         updatedReason: 'contract submit',
-                    },
+                    }),
                     unlockInfo: null,
-                    formData: {
-                        __typename: 'ContractFormData',
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_AND_RATES',
-                        riskBasedContract: true,
-                        dsnpContract: true,
-                        submissionDescription: 'A real submission',
-                        supportingDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contractSupporting1',
-                                s3URL: 's3://bucketname/key/contractsupporting1',
-                                sha256: 'fakesha',
-                                name: 'contractSupporting1',
-                                dateAdded: '2024-01-15T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contractSupporting2',
-                                s3URL: 's3://bucketname/key/contractSupporting2',
-                                sha256: 'fakesha',
-                                name: 'contractSupporting2',
-                                dateAdded: '2024-01-13T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
-                        stateContacts: [],
-                        contractType: 'AMENDMENT',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contract',
-                                s3URL: 's3://bucketname/key/contract',
-                                sha256: 'fakesha',
-                                name: 'contract',
-                                dateAdded: '2024-01-01T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
-                        contractDateStart: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        contractDateEnd: new Date().toISOString().slice(0, 10),
-                        managedCareEntities: ['MCO'],
-                        federalAuthorities: ['STATE_PLAN'],
-                        inLieuServicesAndSettings: true,
-                        modifiedBenefitsProvided: true,
-                        modifiedGeoAreaServed: false,
-                        modifiedMedicaidBeneficiaries: true,
-                        modifiedRiskSharingStrategy: true,
-                        modifiedIncentiveArrangements: false,
-                        modifiedWitholdAgreements: false,
-                        modifiedStateDirectedPayments: true,
-                        modifiedPassThroughPayments: true,
-                        modifiedPaymentsForMentalDiseaseInstitutions: false,
-                        modifiedMedicalLossRatioStandards: true,
-                        modifiedOtherFinancialPaymentIncentive: false,
-                        modifiedEnrollmentProcess: true,
-                        modifiedGrevienceAndAppeal: false,
-                        modifiedNetworkAdequacyStandards: true,
-                        modifiedLengthOfContract: false,
-                        modifiedNonRiskPaymentArrangements: true,
-                        statutoryRegulatoryAttestation: true,
-                        statutoryRegulatoryAttestationDescription:
-                            'everything meets regulatory attestation',
-                        eqroNewContractor: null,
-                        eqroProvisionMcoNewOptionalActivity: null,
-                        eqroProvisionNewMcoEqrRelatedActivities: null,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
+                    formData: mockAmendmentForm({
+                        supportingDocuments: mockContractSupportingDocuments(),
+                    }),
                 },
                 rateRevisions: [
                     {
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '1234',
                         rateID: '123',
                         createdAt: '2023-01-01T00:00:00.000Z',
                         updatedAt: '2023-01-01T00:00:00.000Z',
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
+                        submitInfo: updateInfoMock({
                             updatedAt: new Date().toISOString(),
-                            updatedBy: {
-                                email: 'example@state.com',
-                                role: 'STATE_USER',
-                                givenName: 'John',
-                                familyName: 'Vila',
-                            },
                             updatedReason: 'contract submit',
-                        },
+                        }),
                         unlockInfo: null,
-                        rate: null,
                         documentZipPackages: [
                             {
+                                __typename: 'DocumentZipPackage',
+                                s3BucketName: null,
+                                s3Key: null,
                                 id: 'zip-package-321',
                                 s3URL: 's3://bucket-name/zips/rates/key/rate-documents.zip',
                                 sha256: 'sha123',
@@ -1461,357 +829,140 @@ function mockContractPackageSubmitted(partial?: Partial<Contract>): Contract {
                                 downloadUrl: s3DlUrl,
                             },
                         ],
-                        formData: {
-                            __typename: 'RateFormData',
+                        formData: mockRateForm({
                             rateCertificationName:
                                 'MCR-MN-0003-PMAP-RATE-20240301-20250301-AMENDMENT-20240301',
-                            rateType: 'AMENDMENT',
-                            rateCapitationType: 'RATE_CELL',
-                            rateDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate',
-                                    s3URL: 's3://bucketname/key/rate',
-                                    sha256: 'fakesha',
-                                    name: 'rate',
-                                    dateAdded: '2023-01-01T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                            ],
-                            supportingDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate supporting 1',
-                                    s3URL: 's3://bucketname/key/rateSupporting1',
-                                    sha256: 'fakesha',
-                                    name: 'rate supporting 1',
-                                    dateAdded: '2023-01-15T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate supporting 2',
-                                    s3URL: 's3://bucketname/key/rateSupporting1',
-                                    sha256: 'fakesha',
-                                    name: 'rate supporting 2',
-                                    dateAdded: '2023-01-15T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                            ],
-                            rateDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateDateEnd: new Date().toISOString().slice(0, 10),
-                            rateDateCertified: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateEnd: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            consolidatedRateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            deprecatedRateProgramIDs: [],
+                            supportingDocuments: mockRateSupportingDocuments(),
                             certifyingActuaryContacts: [
-                                {
+                                mockActuaryContact({
                                     id: 'certifyingActuaryContacts1',
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                    actuarialFirmOther: null,
-                                },
+                                }),
                             ],
                             addtlActuaryContacts: [
-                                {
+                                mockActuaryContact({
                                     id: 'addtlActuaryContacts1',
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                    actuarialFirmOther: null,
-                                },
+                                }),
                             ],
-                            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                            packagesWithSharedRateCerts: [],
-                        },
+                        }),
                     },
                 ],
             },
         ],
-        questions: mockContractQuestions(contractID),
         ...partial,
+    })
+}
+
+function mockContractPackageWithdrawn(
+    contract: ContractWithQuestions
+): ContractWithQuestions {
+    return {
+        ...contract,
+        reviewStatus: 'WITHDRAWN',
+        consolidatedStatus: 'WITHDRAWN',
+        status: 'RESUBMITTED',
+        reviewStatusActions: [
+            {
+                __typename: 'ContractReviewStatusActions',
+                dateApprovalReleasedToState: null,
+                contractID: contract.id,
+                updatedAt: new Date().toISOString(),
+                updatedBy: {
+                    __typename: 'UpdatedBy',
+                    role: 'CMS_USER',
+                    givenName: 'bob',
+                    familyName: 'ddmas',
+                    email: 'bob@dmas.mn.gov',
+                },
+                actionType: 'WITHDRAW',
+                updatedReason: 'a valid note',
+            },
+        ],
     }
 }
 
 function mockContractPackageApproved(
-    partial?: Partial<Contract>,
+    partial?: Partial<ContractWithQuestions>,
     contractId?: string
-): Contract {
+): ContractWithQuestions {
     const contractID = contractId || 'test-abc-123'
-    return {
-        status: 'SUBMITTED',
-        reviewStatus: 'APPROVED',
-        consolidatedStatus: 'APPROVED',
+    return mockContract({
+        initiallySubmittedAt: '2024-11-27T00:00:00.000Z',
+        draftRates: [],
         reviewStatusActions: [
             {
+                dateApprovalReleasedToState: null,
                 updatedAt: '2100-01-01T00:00:00.000Z',
-                updatedBy: {
+                updatedBy: mockUpdatedBy({
                     email: 'zuko@example.com',
                     role: 'CMS_USER',
                     familyName: 'Hotman',
                     givenName: 'Zuko',
-                    __typename: 'UpdatedBy',
-                },
+                }),
                 updatedReason: 'all required documents sent',
                 contractID,
                 actionType: 'MARK_AS_APPROVED',
                 __typename: 'ContractReviewStatusActions',
             },
         ],
-        __typename: 'Contract',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastUpdatedForDisplay: new Date().toISOString(),
-        webURL: 'https://testmcreview.example/submissions/test-abc-123',
-        initiallySubmittedAt: '2024-11-27T00:00:00.000Z',
-        id: contractID,
-        stateCode: 'MN',
-        state: mockMNState(),
-        stateNumber: 5,
-        contractSubmissionType: 'HEALTH_PLAN',
-        mccrsID: null,
-        draftRevision: null,
-        draftRates: [],
         withdrawnRates: [],
+        questions: mockContractQuestions(contractID),
+        reviewStatus: 'APPROVED',
+        consolidatedStatus: 'APPROVED',
+        id: contractID,
         packageSubmissions: [
             {
                 cause: 'CONTRACT_SUBMISSION',
                 __typename: 'ContractPackageSubmission',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-12-18T16:54:39.173Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'contract submit',
-                },
+                }),
                 submittedRevisions: [],
                 contractRevision: {
+                    documentZipPackages: null,
                     __typename: 'ContractRevision',
                     contractName: 'MCR-MN-0005-SNBC',
                     createdAt: '2024-01-01T00:00:00.000Z',
                     updatedAt: '2024-12-18T16:54:39.173Z',
                     id: '123',
                     contractID,
-                    submitInfo: {
-                        __typename: 'UpdateInformation',
+                    submitInfo: updateInfoMock({
                         updatedAt: new Date().toISOString(),
-                        updatedBy: {
-                            email: 'example@state.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
                         updatedReason: 'contract submit',
-                    },
+                    }),
                     unlockInfo: null,
-                    formData: {
-                        __typename: 'ContractFormData',
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_AND_RATES',
-                        riskBasedContract: true,
-                        dsnpContract: true,
-                        submissionDescription: 'A real submission',
-                        supportingDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contractSupporting1',
-                                s3URL: 's3://bucketname/key/contractsupporting1',
-                                sha256: 'fakesha',
-                                name: 'contractSupporting1',
-                                dateAdded: '2024-01-15T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contractSupporting2',
-                                s3URL: 's3://bucketname/key/contractSupporting2',
-                                sha256: 'fakesha',
-                                name: 'contractSupporting2',
-                                dateAdded: '2024-01-13T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
-                        stateContacts: [],
-                        contractType: 'AMENDMENT',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contract',
-                                s3URL: 's3://bucketname/key/contract',
-                                sha256: 'fakesha',
-                                name: 'contract',
-                                dateAdded: '2024-01-01T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
-                        contractDateStart: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        contractDateEnd: new Date().toISOString().slice(0, 10),
-                        managedCareEntities: ['MCO'],
-                        federalAuthorities: ['STATE_PLAN'],
-                        inLieuServicesAndSettings: true,
-                        modifiedBenefitsProvided: true,
-                        modifiedGeoAreaServed: false,
-                        modifiedMedicaidBeneficiaries: true,
-                        modifiedRiskSharingStrategy: true,
-                        modifiedIncentiveArrangements: false,
-                        modifiedWitholdAgreements: false,
-                        modifiedStateDirectedPayments: true,
-                        modifiedPassThroughPayments: true,
-                        modifiedPaymentsForMentalDiseaseInstitutions: false,
-                        modifiedMedicalLossRatioStandards: true,
-                        modifiedOtherFinancialPaymentIncentive: false,
-                        modifiedEnrollmentProcess: true,
-                        modifiedGrevienceAndAppeal: false,
-                        modifiedNetworkAdequacyStandards: true,
-                        modifiedLengthOfContract: false,
-                        modifiedNonRiskPaymentArrangements: true,
-                        statutoryRegulatoryAttestation: true,
-                        statutoryRegulatoryAttestationDescription:
-                            'everything meets regulatory attestation',
-                        eqroNewContractor: null,
-                        eqroProvisionMcoNewOptionalActivity: null,
-                        eqroProvisionNewMcoEqrRelatedActivities: null,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
+                    formData: mockAmendmentForm({
+                        supportingDocuments: mockContractSupportingDocuments(),
+                    }),
                 },
                 rateRevisions: [
                     {
+                        unlockInfo: null,
+                        submitInfo: null,
+                        documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: '1234',
                         rateID: '123',
                         createdAt: '2023-01-01T00:00:00.000Z',
                         updatedAt: '2023-01-01T00:00:00.000Z',
-                        rate: null,
-                        formData: {
-                            __typename: 'RateFormData',
+                        formData: mockRateForm({
                             rateCertificationName: 'rate cert',
-                            rateType: 'AMENDMENT',
-                            rateCapitationType: 'RATE_CELL',
-                            rateDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate',
-                                    s3URL: 's3://bucketname/key/rate',
-                                    sha256: 'fakesha',
-                                    name: 'rate',
-                                    dateAdded: '2023-01-01T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                            ],
-                            supportingDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate supporting 1',
-                                    s3URL: 's3://bucketname/key/rateSupporting1',
-                                    sha256: 'fakesha',
-                                    name: 'rate supporting 1',
-                                    dateAdded: '2023-01-15T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate supporting 2',
-                                    s3URL: 's3://bucketname/key/rateSupporting1',
-                                    sha256: 'fakesha',
-                                    name: 'rate supporting 2',
-                                    dateAdded: '2023-01-15T00:00:00.000Z',
-                                    downloadURL: s3DlUrl,
-                                },
-                            ],
-                            rateDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateDateEnd: new Date().toISOString().slice(0, 10),
-                            rateDateCertified: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateEnd: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            consolidatedRateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            deprecatedRateProgramIDs: [],
-                            certifyingActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            addtlActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                            packagesWithSharedRateCerts: [],
-                        },
+                            supportingDocuments: mockRateSupportingDocuments(),
+                            addtlActuaryContacts: [mockActuaryContact()],
+                        }),
                     },
                 ],
             },
         ],
-        questions: mockContractQuestions(contractID),
         ...partial,
-    }
+    })
 }
 
 function mockContractPackageApprovedWithQuestions(
-    partial?: Partial<Contract>,
+    partial?: Partial<ContractWithQuestions>,
     contractId?: string
-): Contract {
+): ContractWithQuestions {
     const contractID = contractId || 'test-abc-123'
 
     return {
@@ -1822,135 +973,97 @@ function mockContractPackageApprovedWithQuestions(
 }
 
 function mockContractPackageSubmittedWithRevisions(
-    partial?: Partial<Contract>
-): Contract {
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
     const contractID = partial?.id || 'test-abc-123'
-    return {
-        __typename: 'Contract',
-        status: 'SUBMITTED',
-        reviewStatus: 'UNDER_REVIEW',
-        consolidatedStatus: 'SUBMITTED',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastUpdatedForDisplay: new Date().toISOString(),
+    return mockContract({
         initiallySubmittedAt: '2024-01-01T00:00:00.000Z',
-        mccrsID: null,
-        id: contractID,
-        webURL: 'https://testmcreview.example/submissions/test-abc-123',
-        stateCode: 'MN',
-        state: mockMNState(),
-        stateNumber: 5,
-        contractSubmissionType: 'HEALTH_PLAN',
-        draftRevision: null,
-        draftRates: null,
         withdrawnRates: [],
+        questions: mockContractQuestions(contractID),
+        id: contractID,
         packageSubmissions: [
             {
                 __typename: 'ContractPackageSubmission',
                 cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-03-03T16:54:39.173Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'submit 3',
-                },
+                }),
                 submittedRevisions: [mockContractRevision('3', { contractID })],
                 contractRevision: mockContractRevision('3', {
                     contractID,
-                    unlockInfo: {
-                        __typename: 'UpdateInformation',
+                    unlockInfo: updateInfoMock({
                         updatedAt: '2024-03-01T17:54:39.173Z',
-                        updatedBy: {
+                        updatedBy: mockUpdatedBy({
                             email: 'zuko@example.com',
                             role: 'CMS_USER',
                             givenName: 'Zuko',
                             familyName: 'Hotman',
-                        },
+                        }),
                         updatedReason: 'prepare to add documents',
-                    },
+                    }),
                 }),
                 rateRevisions: [mockRateRevision('3')],
             },
             {
                 __typename: 'ContractPackageSubmission',
                 cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-02-02T17:45:39.173Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'submit 2',
-                },
+                }),
                 submittedRevisions: [mockContractRevision('2', { contractID })],
                 contractRevision: mockContractRevision('2', {
                     contractID,
-                    unlockInfo: {
-                        __typename: 'UpdateInformation',
+                    unlockInfo: updateInfoMock({
                         updatedAt: '2024-01-25T21:13:56.174Z',
-                        updatedBy: {
+                        updatedBy: mockUpdatedBy({
                             email: 'zuko@example.com',
                             role: 'CMS_USER',
                             givenName: 'Zuko',
                             familyName: 'Hotman',
-                        },
+                        }),
                         updatedReason: 'test',
-                    },
+                    }),
                 }),
                 rateRevisions: [mockRateRevision('2')],
             },
             {
                 __typename: 'ContractPackageSubmission',
                 cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-01-01T11:14:39.173Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'submit 1',
-                },
+                }),
                 submittedRevisions: [mockContractRevision('1', { contractID })],
                 contractRevision: mockContractRevision('1', { contractID }),
                 rateRevisions: [mockRateRevision('1')],
             },
         ],
-        questions: mockContractQuestions(contractID),
         ...partial,
-    }
+    })
 }
 
 // this package has val-like data - different versions have different descriptions and programs and package names
-function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
-    return {
+function mockContractPackageWithDifferentProgramsInRevisions(): ContractWithQuestions {
+    return mockContract({
+        initiallySubmittedAt: '2024-05-07T00:00:00Z',
+        withdrawnRates: [],
+        questions: mockEmptyContractQuestions(),
         id: 'e670adsfdfadsfc',
         status: 'RESUBMITTED',
-        reviewStatus: 'UNDER_REVIEW',
         consolidatedStatus: 'RESUBMITTED',
         createdAt: '2024-05-07T19:44:53.732Z',
         updatedAt: '2024-05-07T19:44:53.732Z',
         lastUpdatedForDisplay: '2024-05-07T19:44:53.732Z',
         webURL: 'https://testmcreview.example/submissions/e670adsfdfadsfc',
-        initiallySubmittedAt: '2024-05-07T00:00:00Z',
         stateCode: 'FL',
-        contractSubmissionType: 'HEALTH_PLAN',
-        mccrsID: null,
         state: {
             code: 'FL',
             name: 'Florida',
             programs: [
                 {
+                    deprecatedByProgramId: null,
                     id: '712277fb-f43f-4eb5-98c5-6c6a97509201',
                     name: 'NEMT',
                     fullName: 'Non-Emergency Medical Transportation',
@@ -1959,6 +1072,7 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
                     __typename: 'Program',
                 },
                 {
+                    deprecatedByProgramId: null,
                     id: '037af66b-81eb-4472-8b80-01edf17d12d9',
                     name: 'PCCMe',
                     fullName: 'Healthy Start MomCare Network, Inc.',
@@ -1967,6 +1081,7 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
                     __typename: 'Program',
                 },
                 {
+                    deprecatedByProgramId: null,
                     id: '5c10fe9f-bec9-416f-a20c-718b152ad633',
                     name: 'MMA',
                     fullName: 'Managed Medical Assistance Program',
@@ -1975,6 +1090,7 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
                     __typename: 'Program',
                 },
                 {
+                    deprecatedByProgramId: null,
                     id: '3b8d8fa1-1fa6-4504-9c5b-ef522877fe1e',
                     name: 'LTC',
                     fullName: 'Long-term Care Program',
@@ -1983,6 +1099,7 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
                     __typename: 'Program',
                 },
                 {
+                    deprecatedByProgramId: null,
                     id: '08d114c2-0c01-4a1a-b8ff-e2b79336672d',
                     name: 'Dental',
                     fullName: 'Prepaid Dental Health Program',
@@ -1994,24 +1111,16 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
             __typename: 'State',
         },
         stateNumber: 221,
-        __typename: 'Contract',
-        draftRevision: null,
-        draftRates: null,
-        withdrawnRates: [],
         packageSubmissions: [
             {
                 cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-05-08T17:42:52.696Z',
-                    updatedBy: {
+                    updatedBy: mockUpdatedBy({
                         email: 'mc-review-team@truss.works',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
+                    }),
                     updatedReason: 'testing 4100',
-                    __typename: 'UpdateInformation',
-                },
+                }),
                 submittedRevisions: [
                     {
                         id: 'a334b516-f219-47ac-aedf-97c93b18d7d6',
@@ -2019,193 +1128,79 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
                         updatedAt: '2024-05-08T17:42:52.696Z',
                         contractName: 'MCR-FL-0221-DENTAL',
                         contractID: 'e670adsfdfadsfc',
-                        submitInfo: {
+                        submitInfo: updateInfoMock({
                             updatedAt: '2024-05-08T17:42:52.696Z',
-                            updatedBy: {
+                            updatedBy: mockUpdatedBy({
                                 email: 'team@example.com',
-                                role: 'STATE_USER',
-                                givenName: 'John',
-                                familyName: 'Vila',
-                            },
+                            }),
                             updatedReason: 'testing 4100',
-                            __typename: 'UpdateInformation',
-                        },
-                        unlockInfo: {
+                        }),
+                        unlockInfo: updateInfoMock({
                             updatedAt: '2024-05-07T19:49:36.175Z',
-                            updatedBy: {
+                            updatedBy: mockUpdatedBy({
                                 email: 'team@example.com',
                                 role: 'CMS_USER',
                                 givenName: 'Zuko',
                                 familyName: 'Hotman',
-                            },
+                            }),
                             updatedReason: 'test',
-                            __typename: 'UpdateInformation',
-                        },
-                        formData: {
-                            programIDs: [
-                                '08d114c2-0c01-4a1a-b8ff-e2b79336672d',
-                            ],
-                            populationCovered: 'CHIP',
-                            submissionType: 'CONTRACT_ONLY',
-                            riskBasedContract: true,
-                            dsnpContract: true,
-                            submissionDescription:
-                                'This amendment revises calendar year (CY) 2019 capitation rates, adds new language concerning capitation payments related to a program no longer authorized by law, and changes the requirement that the MCO pay or deny clean paper claims within thirty (30), rather than twenty-one (21) calendar days of receipt.',
-                            stateContacts: [
-                                {
-                                    name: 'Raymond Holt',
-                                    givenName: 'Raymond',
-                                    familyName: 'Holt',
-                                    suffix: '',
-                                    titleRole: 'test',
-                                    email: 'kaleigh@example.com',
-                                    __typename: 'StateContact',
-                                },
-                            ],
+                        }),
+                        formData: mockChipForm({
                             supportingDocuments: [
-                                {
+                                mockDocument({
                                     id: 'State User Manual - MC-Review - January 2024.pdf',
                                     name: 'State User Manual - MC-Review - January 2024.pdf',
                                     s3URL: 's3://uploads-val-uploads-798659716464/b88e8dd1-f4f1-4d39-8591-645b64a15e27.pdf/State User Manual - MC-Review - January 2024.pdf',
                                     sha256: 'fakeSha',
                                     dateAdded: '2024-05-08T00:00:00.000Z',
-                                    __typename: 'GenericDocument',
-                                },
+                                }),
                             ],
-                            contractType: 'BASE',
-                            contractExecutionStatus: 'EXECUTED',
                             contractDocuments: [
-                                {
+                                mockDocument({
                                     id: 'Test document.pdf',
                                     name: 'Test document.pdf',
                                     s3URL: 's3://uploads-val-uploads-798659716464/63f44255-e82a-4156-996c-876a1ca86768.pdf/Test document.pdf',
                                     sha256: 'fakeSha',
                                     dateAdded: '2024-05-08T00:00:00.000Z',
-                                    __typename: 'GenericDocument',
-                                },
+                                }),
                             ],
-                            contractDateStart: '2024-07-01',
-                            contractDateEnd: '2025-06-30',
-                            managedCareEntities: ['MCO'],
-                            federalAuthorities: ['WAIVER_1115'],
-                            inLieuServicesAndSettings: null,
-                            modifiedBenefitsProvided: null,
-                            modifiedGeoAreaServed: null,
-                            modifiedMedicaidBeneficiaries: null,
-                            modifiedRiskSharingStrategy: null,
-                            modifiedIncentiveArrangements: null,
-                            modifiedWitholdAgreements: null,
-                            modifiedStateDirectedPayments: null,
-                            modifiedPassThroughPayments: null,
-                            modifiedPaymentsForMentalDiseaseInstitutions: null,
-                            modifiedMedicalLossRatioStandards: null,
-                            modifiedOtherFinancialPaymentIncentive: null,
-                            modifiedEnrollmentProcess: null,
-                            modifiedGrevienceAndAppeal: null,
-                            modifiedNetworkAdequacyStandards: null,
-                            modifiedLengthOfContract: null,
-                            modifiedNonRiskPaymentArrangements: null,
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                            __typename: 'ContractFormData',
-                        },
+                        }),
                         __typename: 'ContractRevision',
                     },
                 ],
                 contractRevision: {
+                    documentZipPackages: null,
                     id: 'a334b516-f219-47ac-aedf-97c93b18d7d6',
                     createdAt: '2024-05-07T19:49:36.173Z',
                     updatedAt: '2024-05-08T17:42:52.696Z',
                     contractName: 'MCR-FL-0221-DENTAL',
                     contractID: 'e670adsfdfadsfc',
-                    submitInfo: {
+                    submitInfo: updateInfoMock({
                         updatedAt: '2024-05-08T17:42:52.696Z',
-                        updatedBy: {
-                            email: 'team@example.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
+                        updatedBy: mockUpdatedBy({ email: 'team@example.com' }),
                         updatedReason: 'testing 4100',
-                        __typename: 'UpdateInformation',
-                    },
-                    unlockInfo: {
+                    }),
+                    unlockInfo: updateInfoMock({
                         updatedAt: '2024-05-07T19:49:36.175Z',
-                        updatedBy: {
+                        updatedBy: mockUpdatedBy({
                             email: 'team@example.com',
                             role: 'CMS_USER',
                             givenName: 'Zuko',
                             familyName: 'Hotman',
-                        },
+                        }),
                         updatedReason: 'test',
-                        __typename: 'UpdateInformation',
-                    },
-                    formData: {
-                        programIDs: ['08d114c2-0c01-4a1a-b8ff-e2b79336672d'],
-                        populationCovered: 'CHIP',
-                        submissionType: 'CONTRACT_ONLY',
-                        riskBasedContract: true,
-                        dsnpContract: true,
-                        submissionDescription:
-                            'This amendment revises calendar year (CY) 2019 capitation rates, adds new language concerning capitation payments related to a program no longer authorized by law, and changes the requirement that the MCO pay or deny clean paper claims within thirty (30), rather than twenty-one (21) calendar days of receipt.',
-                        stateContacts: [
-                            {
-                                name: 'Raymond Holt',
-                                givenName: 'Raymond',
-                                familyName: 'Holt',
-                                suffix: '',
-                                titleRole: 'test',
-                                email: 'kaleigh@example.com',
-                                __typename: 'StateContact',
-                            },
-                        ],
+                    }),
+                    formData: mockChipForm({
                         supportingDocuments: [
-                            {
+                            mockDocument({
                                 id: 'State User Manual - MC-Review - January 2024.pdf',
                                 name: 'State User Manual - MC-Review - January 2024.pdf',
                                 s3URL: 's3://uploads-val-uploads-798659716464/b88e8dd1-f4f1-4d39-8591-645b64a15e27.pdf/State User Manual - MC-Review - January 2024.pdf',
                                 sha256: 'fakeSha',
                                 dateAdded: '2024-05-08T00:00:00.000Z',
-                                __typename: 'GenericDocument',
-                            },
+                            }),
                         ],
-                        contractType: 'BASE',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                id: 'Test document.pdf',
-                                name: 'Test document.pdf',
-                                s3URL: 's3://uploads-val-uploads-798659716464/63f44255-e82a-4156-996c-876a1ca86768.pdf/Test document.pdf',
-                                sha256: 'fakeSha',
-                                dateAdded: '2024-05-07T00:00:00.000Z',
-                                __typename: 'GenericDocument',
-                            },
-                        ],
-                        contractDateStart: '2024-07-01',
-                        contractDateEnd: '2025-06-30',
-                        managedCareEntities: ['MCO'],
-                        federalAuthorities: ['WAIVER_1115'],
-                        inLieuServicesAndSettings: null,
-                        modifiedBenefitsProvided: null,
-                        modifiedGeoAreaServed: null,
-                        modifiedMedicaidBeneficiaries: null,
-                        modifiedRiskSharingStrategy: null,
-                        modifiedIncentiveArrangements: null,
-                        modifiedWitholdAgreements: null,
-                        modifiedStateDirectedPayments: null,
-                        modifiedPassThroughPayments: null,
-                        modifiedPaymentsForMentalDiseaseInstitutions: null,
-                        modifiedMedicalLossRatioStandards: null,
-                        modifiedOtherFinancialPaymentIncentive: null,
-                        modifiedEnrollmentProcess: null,
-                        modifiedGrevienceAndAppeal: null,
-                        modifiedNetworkAdequacyStandards: null,
-                        modifiedLengthOfContract: null,
-                        modifiedNonRiskPaymentArrangements: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                        __typename: 'ContractFormData',
-                    },
+                    }),
                     __typename: 'ContractRevision',
                 },
                 rateRevisions: [],
@@ -2213,17 +1208,11 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
             },
             {
                 cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
+                submitInfo: updateInfoMock({
                     updatedAt: '2024-05-07T19:46:19.376Z',
-                    updatedBy: {
-                        email: 'team@example.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
+                    updatedBy: mockUpdatedBy({ email: 'team@example.com' }),
                     updatedReason: 'Initial submission',
-                    __typename: 'UpdateInformation',
-                },
+                }),
                 submittedRevisions: [
                     {
                         id: '5e124160-8ac5-4d6f-9733-c5e8723c5af6',
@@ -2231,168 +1220,59 @@ function mockContractPackageWithDifferentProgramsInRevisions(): Contract {
                         updatedAt: '2024-05-07T19:46:19.377Z',
                         contractName: 'MCR-FL-0221-PCCME',
                         contractID: 'e670adsfdfadsfc',
-                        submitInfo: {
+                        submitInfo: updateInfoMock({
                             updatedAt: '2024-05-07T19:46:19.376Z',
-                            updatedBy: {
+                            updatedBy: mockUpdatedBy({
                                 email: 'team@example.com',
-                                role: 'STATE_USER',
-                                givenName: 'John',
-                                familyName: 'Vila',
-                            },
+                            }),
                             updatedReason: 'Initial submission',
-                            __typename: 'UpdateInformation',
-                        },
+                        }),
                         unlockInfo: null,
-                        formData: {
+                        formData: mockChipForm({
                             programIDs: [
                                 '037af66b-81eb-4472-8b80-01edf17d12d9',
                             ],
-                            populationCovered: 'CHIP',
-                            submissionType: 'CONTRACT_ONLY',
-                            riskBasedContract: true,
-                            dsnpContract: true,
                             submissionDescription: 'test',
-                            stateContacts: [
-                                {
-                                    name: 'Raymond Holt',
-                                    givenName: 'Raymond',
-                                    familyName: 'Holt',
-                                    suffix: '',
-                                    titleRole: 'test',
-                                    email: 'kaleigh@example.com',
-                                    __typename: 'StateContact',
-                                },
-                            ],
-                            supportingDocuments: [],
-                            contractType: 'BASE',
-                            contractExecutionStatus: 'EXECUTED',
-                            contractDocuments: [
-                                {
-                                    id: 'Test document.pdf',
-                                    name: 'Test document.pdf',
-                                    s3URL: 's3://uploads-val-uploads-798659716464/63f44255-e82a-4156-996c-876a1ca86768.pdf/Test document.pdf',
-                                    sha256: 'fakeSha',
-                                    dateAdded: '2024-05-07T00:00:00.000Z',
-                                    __typename: 'GenericDocument',
-                                },
-                            ],
-                            contractDateStart: '2024-07-01',
-                            contractDateEnd: '2025-06-30',
-                            managedCareEntities: ['MCO'],
-                            federalAuthorities: ['WAIVER_1115'],
-                            inLieuServicesAndSettings: null,
-                            modifiedBenefitsProvided: null,
-                            modifiedGeoAreaServed: null,
-                            modifiedMedicaidBeneficiaries: null,
-                            modifiedRiskSharingStrategy: null,
-                            modifiedIncentiveArrangements: null,
-                            modifiedWitholdAgreements: null,
-                            modifiedStateDirectedPayments: null,
-                            modifiedPassThroughPayments: null,
-                            modifiedPaymentsForMentalDiseaseInstitutions: null,
-                            modifiedMedicalLossRatioStandards: null,
-                            modifiedOtherFinancialPaymentIncentive: null,
-                            modifiedEnrollmentProcess: null,
-                            modifiedGrevienceAndAppeal: null,
-                            modifiedNetworkAdequacyStandards: null,
-                            modifiedLengthOfContract: null,
-                            modifiedNonRiskPaymentArrangements: null,
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                            __typename: 'ContractFormData',
-                        },
+                        }),
                         __typename: 'ContractRevision',
                     },
                 ],
                 contractRevision: {
+                    documentZipPackages: null,
                     id: '5e124160-8ac5-4d6f-9733-c5e8723c5af6',
                     createdAt: '2024-05-07T19:44:53.732Z',
                     updatedAt: '2024-05-07T19:46:19.377Z',
                     contractName: 'MCR-FL-0221-PCCME',
                     contractID: 'e670adsfdfadsfc',
-                    submitInfo: {
+                    submitInfo: updateInfoMock({
                         updatedAt: '2024-05-07T19:46:19.376Z',
-                        updatedBy: {
-                            email: 'team@example.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
+                        updatedBy: mockUpdatedBy({ email: 'team@example.com' }),
                         updatedReason: 'Initial submission',
-                        __typename: 'UpdateInformation',
-                    },
+                    }),
                     unlockInfo: null,
-                    formData: {
+                    formData: mockChipForm({
                         programIDs: ['037af66b-81eb-4472-8b80-01edf17d12d9'],
-                        populationCovered: 'CHIP',
-                        submissionType: 'CONTRACT_ONLY',
-                        riskBasedContract: true,
-                        dsnpContract: true,
                         submissionDescription: 'test',
-                        stateContacts: [
-                            {
-                                name: 'Raymond Holt',
-                                givenName: 'Raymond',
-                                familyName: 'Holt',
-                                suffix: '',
-                                titleRole: 'test',
-                                email: 'kaleigh@example.com',
-                                __typename: 'StateContact',
-                            },
-                        ],
-                        supportingDocuments: [],
-                        contractType: 'BASE',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                id: 'Test document.pdf',
-                                name: 'Test document.pdf',
-                                s3URL: 's3://uploads-val-uploads-798659716464/63f44255-e82a-4156-996c-876a1ca86768.pdf/Test document.pdf',
-                                sha256: 'fakeSha',
-                                dateAdded: '2024-05-07T00:00:00.000Z',
-                                __typename: 'GenericDocument',
-                            },
-                        ],
-                        contractDateStart: '2024-07-01',
-                        contractDateEnd: '2025-06-30',
-                        managedCareEntities: ['MCO'],
-                        federalAuthorities: ['WAIVER_1115'],
-                        inLieuServicesAndSettings: null,
-                        modifiedBenefitsProvided: null,
-                        modifiedGeoAreaServed: null,
-                        modifiedMedicaidBeneficiaries: null,
-                        modifiedRiskSharingStrategy: null,
-                        modifiedIncentiveArrangements: null,
-                        modifiedWitholdAgreements: null,
-                        modifiedStateDirectedPayments: null,
-                        modifiedPassThroughPayments: null,
-                        modifiedPaymentsForMentalDiseaseInstitutions: null,
-                        modifiedMedicalLossRatioStandards: null,
-                        modifiedOtherFinancialPaymentIncentive: null,
-                        modifiedEnrollmentProcess: null,
-                        modifiedGrevienceAndAppeal: null,
-                        modifiedNetworkAdequacyStandards: null,
-                        modifiedLengthOfContract: null,
-                        modifiedNonRiskPaymentArrangements: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                        __typename: 'ContractFormData',
-                    },
+                    }),
                     __typename: 'ContractRevision',
                 },
                 rateRevisions: [],
                 __typename: 'ContractPackageSubmission',
             },
         ],
-        questions: mockEmptyContractQuestions(),
-    }
+    })
 }
 
-function mockContractPackageUnlockedWithUnlockedType(
-    partial?: Partial<UnlockedContract>
-): UnlockedContract {
-    const contractID = partial?.id ?? 'test-abc-123'
+function mockContractPackageUnlockedWithUnlockedType({
+    formData,
+    ...partial
+}: Partial<UnlockedContract> & {
+    formData?: Partial<ContractFormData>
+} = {}): UnlockedContract {
+    const contractID = partial.id ?? 'test-abc-123'
     return {
+        dateContractDocsExecuted: null,
+        reviewStatusActions: null,
         status: 'UNLOCKED',
         reviewStatus: 'UNDER_REVIEW',
         consolidatedStatus: 'UNLOCKED',
@@ -2409,94 +1289,41 @@ function mockContractPackageUnlockedWithUnlockedType(
         contractSubmissionType: 'HEALTH_PLAN',
         mccrsID: '1234',
         draftRevision: {
+            documentZipPackages: null,
             __typename: 'ContractRevision',
             contractID,
             submitInfo: null,
-            unlockInfo: {
-                __typename: 'UpdateInformation',
+            unlockInfo: updateInfoMock({
                 updatedAt: '2023-01-05T16:54:39.173Z',
-                updatedBy: {
-                    email: 'cms@example.com',
-                    role: 'STATE_USER',
-                    givenName: 'John',
-                    familyName: 'Vila',
-                },
+                updatedBy: mockUpdatedBy({ email: 'cms@example.com' }),
                 updatedReason: 'unlocked for a test',
-            },
+            }),
             id: 'unlocked-123',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             contractName: 'MCR-MN-0005-SNBC',
-            formData: {
-                __typename: 'ContractFormData',
-                programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                populationCovered: 'MEDICAID',
-                submissionType: 'CONTRACT_AND_RATES',
-                riskBasedContract: true,
-                dsnpContract: true,
-                submissionDescription: 'An updated submission',
-                supportingDocuments: [],
-                stateContacts: [
-                    {
-                        name: 'State Contact',
-                        givenName: 'State',
-                        familyName: 'Contact',
-                        suffix: '1',
-                        titleRole: 'Test State Contact 1',
-                        email: 'actuarycontact1@test.com',
-                    },
-                ],
-                contractType: 'AMENDMENT',
-                contractExecutionStatus: 'EXECUTED',
-                contractDocuments: [
-                    {
-                        __typename: 'GenericDocument',
-                        id: 'one two',
-                        s3URL: 's3://bucketname/one-two/one-two.png',
-                        sha256: 'fakesha',
-                        name: 'one two',
-                        dateAdded: '2023-02-02T00:00:00.000Z',
-                    },
-                ],
+            formData: mockAmendmentForm({
                 contractDateStart: '2023-02-02',
                 contractDateEnd: '2024-02-02',
-                managedCareEntities: ['MCO'],
-                federalAuthorities: ['STATE_PLAN'],
-                inLieuServicesAndSettings: true,
-                modifiedBenefitsProvided: true,
-                modifiedGeoAreaServed: false,
-                modifiedMedicaidBeneficiaries: true,
-                modifiedRiskSharingStrategy: true,
-                modifiedIncentiveArrangements: false,
-                modifiedWitholdAgreements: false,
-                modifiedStateDirectedPayments: true,
-                modifiedPassThroughPayments: true,
-                modifiedPaymentsForMentalDiseaseInstitutions: false,
-                modifiedMedicalLossRatioStandards: true,
-                modifiedOtherFinancialPaymentIncentive: false,
-                modifiedEnrollmentProcess: true,
-                modifiedGrevienceAndAppeal: false,
-                modifiedNetworkAdequacyStandards: true,
-                modifiedLengthOfContract: false,
-                modifiedNonRiskPaymentArrangements: true,
-                statutoryRegulatoryAttestation: true,
-                statutoryRegulatoryAttestationDescription:
-                    'everything meets regulatory attestation',
-                eqroNewContractor: null,
-                eqroProvisionMcoNewOptionalActivity: null,
-                eqroProvisionNewMcoEqrRelatedActivities: null,
-                eqroProvisionChipEqrRelatedActivities: null,
-                eqroProvisionMcoEqrOrRelatedActivities: null,
-                ilosRateDateStart: null,
-                ilosRateDateEnd: null,
-                ilosDocuments: [],
-                ilosExternalRates: [],
-            },
+                submissionDescription: 'An updated submission',
+                stateContacts: [mockStateContact()],
+                contractDocuments: [
+                    mockDocument({
+                        id: 'one two',
+                        s3URL: 's3://bucketname/one-two/one-two.png',
+                        name: 'one two',
+                        dateAdded: '2023-02-02T00:00:00.000Z',
+                    }),
+                ],
+                ...formData,
+            }),
         },
 
         draftRates: [
             {
                 __typename: 'Rate',
+                ratePosition: null,
+                initiallySubmittedAt: null,
                 id: 'unlocked-rate-123',
                 webURL: 'https://testmcreview.example/rates/unlocked-rate-123',
                 createdAt: new Date().toISOString(),
@@ -2511,81 +1338,33 @@ function mockContractPackageUnlockedWithUnlockedType(
                 stateNumber: 5,
                 parentContractID: contractID,
                 draftRevision: {
+                    submitInfo: null,
+                    documentZipPackages: null,
                     __typename: 'RateRevision',
+                    ratePosition: null,
                     id: 'unlocked-rr-123',
                     rateID: '456',
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
-                    unlockInfo: {
-                        __typename: 'UpdateInformation',
+                    unlockInfo: updateInfoMock({
                         updatedAt: new Date().toISOString(),
-                        updatedBy: {
-                            email: 'cms@example.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
+                        updatedBy: mockUpdatedBy({ email: 'cms@example.com' }),
                         updatedReason: 'unlocked for a test',
-                    },
-                    formData: {
-                        __typename: 'RateFormData',
-                        rateType: 'AMENDMENT',
-                        rateCapitationType: 'RATE_CELL',
-                        rateDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                s3URL: 's3://bucketname/key/rate',
-                                sha256: 'fakesha',
-                                name: 'rate',
-                                dateAdded: '2023-03-02T00:00:00.000Z',
-                            },
-                        ],
-                        supportingDocuments: [],
+                    }),
+                    formData: mockRateForm({
                         rateDateStart: '2020-02-02',
                         rateDateEnd: '2021-02-02',
-                        rateDateCertified: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        amendmentEffectiveDateStart: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        amendmentEffectiveDateEnd: new Date()
-                            .toISOString()
-                            .slice(0, 10),
-                        rateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                        ],
-                        consolidatedRateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
+                        rateDocuments: [
+                            mockDocument({
+                                s3URL: 's3://bucketname/key/rate',
+                                name: 'rate',
+                                dateAdded: '2023-03-02T00:00:00.000Z',
+                            }),
                         ],
                         deprecatedRateProgramIDs: [
                             'd95394e5-44d1-45df-8151-1cc1ee66f10',
                         ],
-                        certifyingActuaryContacts: [
-                            {
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Actuary Contact',
-                                givenName: 'Actuary',
-                                familyName: 'Contact',
-                                suffix: '1',
-                                titleRole: 'Test Actuary Contact 1',
-                                email: 'actuarycontact1@test.com',
-                            },
-                        ],
-                        addtlActuaryContacts: [
-                            {
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Actuary Contact',
-                                givenName: 'Actuary',
-                                familyName: 'Contact',
-                                suffix: '1',
-                                titleRole: 'Test Actuary Contact 1',
-                                email: 'additionalactuarycontact1@test.com',
-                            },
-                        ],
-                        actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                        packagesWithSharedRateCerts: [],
-                    },
+                    }),
                 },
             },
         ],
@@ -2594,17 +1373,10 @@ function mockContractPackageUnlockedWithUnlockedType(
             {
                 __typename: 'ContractPackageSubmission',
                 cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+                submitInfo: updateInfoMock({
                     updatedAt: '2023-01-01T16:54:39.173Z',
-                    updatedBy: {
-                        email: 'example@state.com',
-                        role: 'STATE_USER',
-                        givenName: 'John',
-                        familyName: 'Vila',
-                    },
                     updatedReason: 'initial submission',
-                },
+                }),
                 submittedRevisions: [
                     {
                         __typename: 'ContractRevision',
@@ -2612,259 +1384,96 @@ function mockContractPackageUnlockedWithUnlockedType(
                         createdAt: '2024-01-01T00:00:00.000Z',
                         updatedAt: '2023-01-01T16:54:39.173Z',
                         contractID,
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
+                        submitInfo: updateInfoMock({
                             updatedAt: '2023-01-01T16:54:39.173Z',
-                            updatedBy: {
-                                email: 'example@state.com',
-                                role: 'STATE_USER',
-                                givenName: 'John',
-                                familyName: 'Vila',
-                            },
                             updatedReason: 'initial submission',
-                        },
+                        }),
                         unlockInfo: null,
                         id: 'unlocked-2234',
-                        formData: {
-                            __typename: 'ContractFormData',
-                            programIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            populationCovered: 'MEDICAID',
-                            submissionType: 'CONTRACT_AND_RATES',
-                            riskBasedContract: true,
-                            dsnpContract: true,
-                            submissionDescription: 'An initial submission',
-                            supportingDocuments: [],
-                            stateContacts: [],
-                            contractType: 'AMENDMENT',
-                            contractExecutionStatus: 'EXECUTED',
-                            contractDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'contract',
-                                    s3URL: 's3://bucketname/key/contract',
-                                    sha256: 'fakesha',
-                                    name: 'contract',
-                                    dateAdded: new Date().toISOString(),
-                                },
-                            ],
+                        formData: mockAmendmentForm({
                             contractDateStart: '2023-01-01',
                             contractDateEnd: '2024-01-01',
-                            managedCareEntities: ['MCO'],
-                            federalAuthorities: ['STATE_PLAN'],
-                            inLieuServicesAndSettings: true,
-                            modifiedBenefitsProvided: true,
-                            modifiedGeoAreaServed: false,
-                            modifiedMedicaidBeneficiaries: true,
-                            modifiedRiskSharingStrategy: true,
-                            modifiedIncentiveArrangements: false,
-                            modifiedWitholdAgreements: false,
-                            modifiedStateDirectedPayments: true,
-                            modifiedPassThroughPayments: true,
-                            modifiedPaymentsForMentalDiseaseInstitutions: false,
-                            modifiedMedicalLossRatioStandards: true,
-                            modifiedOtherFinancialPaymentIncentive: false,
-                            modifiedEnrollmentProcess: true,
-                            modifiedGrevienceAndAppeal: false,
-                            modifiedNetworkAdequacyStandards: true,
-                            modifiedLengthOfContract: false,
-                            modifiedNonRiskPaymentArrangements: true,
-                            statutoryRegulatoryAttestation: true,
-                            statutoryRegulatoryAttestationDescription:
-                                'everything meets regulatory attestation',
-                            eqroNewContractor: null,
-                            eqroProvisionMcoNewOptionalActivity: null,
-                            eqroProvisionNewMcoEqrRelatedActivities: null,
-                            eqroProvisionChipEqrRelatedActivities: null,
-                            eqroProvisionMcoEqrOrRelatedActivities: null,
-                            ilosRateDateStart: null,
-                            ilosRateDateEnd: null,
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                        },
+                            submissionDescription: 'An initial submission',
+                            contractDocuments: [
+                                mockDocument({
+                                    id: 'contract',
+                                    s3URL: 's3://bucketname/key/contract',
+                                    name: 'contract',
+                                    dateAdded: new Date().toISOString(),
+                                }),
+                            ],
+                        }),
                     },
                 ],
                 contractRevision: {
+                    documentZipPackages: null,
                     __typename: 'ContractRevision',
                     contractID,
                     contractName: 'MCR-MN-0005-SNBC',
                     createdAt: '2024-01-01T00:00:00.000Z',
                     updatedAt: '2024-01-01T18:54:39.173Z',
-                    submitInfo: {
-                        __typename: 'UpdateInformation',
+                    submitInfo: updateInfoMock({
                         updatedAt: '2024-01-01T18:54:39.173Z',
-                        updatedBy: {
-                            email: 'example@state.com',
-                            role: 'STATE_USER',
-                            givenName: 'John',
-                            familyName: 'Vila',
-                        },
                         updatedReason: 'initial submission',
-                    },
+                    }),
                     unlockInfo: null,
                     id: 'unlocked-2234',
-                    formData: {
-                        __typename: 'ContractFormData',
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_AND_RATES',
-                        riskBasedContract: true,
-                        dsnpContract: true,
-                        submissionDescription: 'An initial submission',
-                        supportingDocuments: [],
-                        stateContacts: [],
-                        contractType: 'AMENDMENT',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'contract',
-                                s3URL: 's3://bucketname/key/contract',
-                                sha256: 'fakesha',
-                                name: 'contract',
-                                dateAdded: new Date().toISOString(),
-                            },
-                        ],
+                    formData: mockAmendmentForm({
                         contractDateStart: '2023-01-01',
                         contractDateEnd: '2024-01-01',
-                        managedCareEntities: ['MCO'],
-                        federalAuthorities: ['STATE_PLAN'],
-                        inLieuServicesAndSettings: true,
-                        modifiedBenefitsProvided: true,
-                        modifiedGeoAreaServed: false,
-                        modifiedMedicaidBeneficiaries: true,
-                        modifiedRiskSharingStrategy: true,
-                        modifiedIncentiveArrangements: false,
-                        modifiedWitholdAgreements: false,
-                        modifiedStateDirectedPayments: true,
-                        modifiedPassThroughPayments: true,
-                        modifiedPaymentsForMentalDiseaseInstitutions: false,
-                        modifiedMedicalLossRatioStandards: true,
-                        modifiedOtherFinancialPaymentIncentive: false,
-                        modifiedEnrollmentProcess: true,
-                        modifiedGrevienceAndAppeal: false,
-                        modifiedNetworkAdequacyStandards: true,
-                        modifiedLengthOfContract: false,
-                        modifiedNonRiskPaymentArrangements: true,
-                        statutoryRegulatoryAttestation: true,
-                        statutoryRegulatoryAttestationDescription:
-                            'everything meets regulatory attestation',
-                        eqroNewContractor: null,
-                        eqroProvisionMcoNewOptionalActivity: null,
-                        eqroProvisionNewMcoEqrRelatedActivities: null,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
+                        submissionDescription: 'An initial submission',
+                        contractDocuments: [
+                            mockDocument({
+                                id: 'contract',
+                                s3URL: 's3://bucketname/key/contract',
+                                name: 'contract',
+                                dateAdded: new Date().toISOString(),
+                            }),
+                        ],
+                    }),
                 },
                 rateRevisions: [
                     {
+                        unlockInfo: null,
+                        documentZipPackages: null,
                         __typename: 'RateRevision',
+                        ratePosition: null,
                         id: 'unlocked-rr-1234',
                         rateID: '456',
-                        rate: {
-                            __typename: 'Rate',
-                            id: 'unlocked-rate-123',
-                            webURL: 'https://testmcreview.example/rates/unlocked-rate-123',
-                            createdAt: new Date().toISOString(),
-                            updatedAt: new Date().toISOString(),
-                            status: 'SUBMITTED',
-                            reviewStatus: 'UNDER_REVIEW',
-                            consolidatedStatus: 'SUBMITTED',
-                            reviewStatusActions: [],
-                            stateCode: 'MN',
-                            revisions: [],
-                            state: mockMNState(),
-                            stateNumber: 5,
-                            parentContractID: contractID,
-                        },
                         createdAt: '2023-01-01T00:00:00.000Z',
                         updatedAt: '2023-01-01T00:00:00.000Z',
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
+                        submitInfo: updateInfoMock({
                             updatedAt: '2024-01-01T00:00:00.000Z',
-                            updatedBy: {
-                                email: 'example@state.com',
-                                role: 'STATE_USER',
-                                givenName: 'John',
-                                familyName: 'Vila',
-                            },
                             updatedReason: 'initial submission',
-                        },
-                        formData: {
-                            __typename: 'RateFormData',
-                            rateType: 'AMENDMENT',
-                            rateCapitationType: 'RATE_CELL',
-                            rateDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'rate',
-                                    s3URL: 's3://bucketname/key/rate',
-                                    sha256: 'fakesha',
-                                    name: 'rate',
-                                    dateAdded: new Date().toISOString(),
-                                },
-                            ],
-                            supportingDocuments: [],
+                        }),
+                        formData: mockRateForm({
                             rateDateStart: '2020-01-01',
                             rateDateEnd: '2021-01-01',
-                            rateDateCertified: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateStart: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            amendmentEffectiveDateEnd: new Date()
-                                .toISOString()
-                                .slice(0, 10),
-                            rateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            consolidatedRateProgramIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
+                            rateDocuments: [
+                                mockDocument({
+                                    id: 'rate',
+                                    s3URL: 's3://bucketname/key/rate',
+                                    name: 'rate',
+                                    dateAdded: new Date().toISOString(),
+                                }),
                             ],
                             deprecatedRateProgramIDs: [
                                 'ea16a6c0-5fc6-4df8-adac-c627e76660ab',
                             ],
-                            certifyingActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            addtlActuaryContacts: [
-                                {
-                                    actuarialFirm: 'DELOITTE',
-                                    name: 'Actuary Contact',
-                                    givenName: 'Actuary',
-                                    familyName: 'Contact',
-                                    suffix: '1',
-                                    titleRole: 'Test Actuary Contact 1',
-                                    email: 'actuarycontact1@test.com',
-                                },
-                            ],
-                            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
+                            addtlActuaryContacts: [mockActuaryContact()],
                             packagesWithSharedRateCerts: [
                                 {
+                                    __typename: 'PackageWithSameRate',
+                                    packageStatus: null,
                                     packageName: 'testABC1',
                                     packageId: 'test-abc-1',
                                 },
                             ],
-                        },
+                        }),
                     },
                 ],
             },
         ],
-        questions: mockEmptyContractQuestions(),
         ...partial,
     }
 }
@@ -2872,102 +1481,58 @@ function mockContractPackageUnlockedWithUnlockedType(
 function mockContractFormData(
     partial?: Partial<ContractFormData>
 ): ContractFormData {
-    return {
-        __typename: 'ContractFormData',
-        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-        populationCovered: 'MEDICAID',
-        submissionType: 'CONTRACT_AND_RATES',
-        riskBasedContract: true,
-        dsnpContract: true,
-        submissionDescription: 'A real submission',
-        supportingDocuments: [
-            {
-                __typename: 'GenericDocument',
-                id: 'contractSupporting1',
-                s3URL: 's3://bucketname/key/contractsupporting1',
-                sha256: 'fakesha',
-                name: 'contractSupporting1',
-                dateAdded: '2024-01-15T00:00:00.000Z',
-                downloadURL: s3DlUrl,
-            },
-            {
-                __typename: 'GenericDocument',
-                id: 'contractSupporting2',
-                s3URL: 's3://bucketname/key/contractSupporting2',
-                sha256: 'fakesha',
-                name: 'contractSupporting2',
-                dateAdded: '2024-01-13T00:00:00.000Z',
-                downloadURL: s3DlUrl,
-            },
-        ],
-        stateContacts: [
-            {
-                __typename: 'StateContact',
-                name: 'State Contact',
-                givenName: 'State',
-                familyName: 'Contact',
-                suffix: '1',
-                titleRole: 'Test State Contact 1',
-                email: 'actuarycontact1@test.com',
-            },
-        ],
-        contractType: 'AMENDMENT',
-        contractExecutionStatus: 'EXECUTED',
+    return mockAmendmentForm({
+        contractDateStart: '2023-01-01',
+        contractDateEnd: '2023-12-31',
+        supportingDocuments: mockContractSupportingDocuments(),
+        stateContacts: [mockStateContact()],
         contractDocuments: [
-            {
-                __typename: 'GenericDocument',
+            mockDocument({
                 id: 'contract document',
                 s3URL: 's3://bucketname/one-two/one-two.png',
-                sha256: 'fakesha',
                 name: 'contract document',
                 dateAdded: '2024-01-01T00:00:00.000Z',
                 downloadURL: s3DlUrl,
-            },
+            }),
         ],
-        contractDateStart: '2023-01-01',
-        contractDateEnd: '2023-12-31',
-        managedCareEntities: ['MCO'],
-        federalAuthorities: ['STATE_PLAN'],
-        inLieuServicesAndSettings: true,
-        modifiedBenefitsProvided: true,
-        modifiedGeoAreaServed: false,
-        modifiedMedicaidBeneficiaries: true,
-        modifiedRiskSharingStrategy: true,
-        modifiedIncentiveArrangements: false,
-        modifiedWitholdAgreements: false,
-        modifiedStateDirectedPayments: true,
-        modifiedPassThroughPayments: true,
-        modifiedPaymentsForMentalDiseaseInstitutions: false,
-        modifiedMedicalLossRatioStandards: true,
-        modifiedOtherFinancialPaymentIncentive: false,
-        modifiedEnrollmentProcess: true,
-        modifiedGrevienceAndAppeal: false,
-        modifiedNetworkAdequacyStandards: true,
-        modifiedLengthOfContract: false,
-        modifiedNonRiskPaymentArrangements: true,
-        statutoryRegulatoryAttestation: true,
-        statutoryRegulatoryAttestationDescription:
-            'everything meets regulatory attestation',
-        ebNewContractor: null,
-        ebBaseContractInMCReview: null,
-        ebPreviousAmendmentInMCReview: null,
-        ebAmendmentNumber: null,
-        ebStateContractIdentifier: null,
-        ebContractor: null,
-        eqroNewContractor: null,
-        eqroProvisionMcoNewOptionalActivity: null,
-        eqroProvisionNewMcoEqrRelatedActivities: null,
-        eqroProvisionChipEqrRelatedActivities: null,
-        eqroProvisionMcoEqrOrRelatedActivities: null,
-        ilosRateDateStart: null,
-        ilosRateDateEnd: null,
-        ilosDocuments: [],
-        ilosExternalRates: [],
         ...partial,
-    }
+    })
 }
 
-function mockEBContractPackageDraft(partial?: Partial<Contract>): Contract {
+function mockEQRODraftFormData(
+    overrides?: Partial<ContractFormData>
+): ContractFormData {
+    return mockEqroForm({
+        populationCovered: 'MEDICAID_AND_CHIP',
+        managedCareEntities: ['MCO'],
+        eqroProvisionNewMcoEqrRelatedActivities: false,
+        ...overrides,
+    })
+}
+
+function mockEQROContractPackageDraft({
+    formData,
+    ...partial
+}: DraftContractOverrides = {}): ContractWithQuestions {
+    return mockContractPackageDraft({
+        contractSubmissionType: 'EQRO',
+        draftRates: [],
+        draftRevision: mockContractRevision(undefined, {
+            submitInfo: null,
+            unlockInfo: null,
+            contractID: partial.id ?? 'test-abc-123',
+            formData: mockEQRODraftFormData({
+                eqroProvisionChipEqrRelatedActivities: true,
+                ...formData,
+            }),
+        }),
+        ...partial,
+    })
+}
+
+function mockEBContractPackageDraft(
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
     return mockContractPackageDraft({
         contractSubmissionType: 'ENROLLMENT_BROKER',
         draftRates: [],
@@ -2984,6 +1549,7 @@ function mockEBContractPackageDraft(partial?: Partial<Contract>): Contract {
                 ebAmendmentNumber: 'Amendment 2',
                 ebStateContractIdentifier: 'EB-2026-001',
                 ebContractor: {
+                    __typename: 'EBContractor',
                     id: '161a7110-e8fc-43d3-b859-8c75f4680a3b',
                     name: 'ALIGHT SOLUTIONS CARIBE Inc.',
                     isDeprecated: false,
@@ -2997,14 +1563,16 @@ function mockEBContractPackageDraft(partial?: Partial<Contract>): Contract {
 function mockUpdateContractDraftRevisionInput(
     partial?: Partial<
         ContractDraftRevisionFormDataInput &
-            Pick<ContractFormData, 'ebContractor'>
+            Pick<
+                ContractFormData,
+                'ebContractor' | 'ilosExternalRates' | '__typename'
+            >
     >
 ): ContractDraftRevisionFormDataInput {
     const {
         __typename, // strip out __typename. arguments could contain them, but input type errors when present
-        ilosExternalRates: _ilosExternalRates, // output-only, external rates are managed through updateDraftContractRates
         ...formData
-    } = partial ?? ({} as any)
+    } = partial ?? {}
     if (
         formData.ebContractorID === undefined &&
         formData.ebContractor !== undefined
@@ -3012,6 +1580,7 @@ function mockUpdateContractDraftRevisionInput(
         formData.ebContractorID = formData.ebContractor?.id ?? null
     }
     delete formData.ebContractor
+    delete formData.ilosExternalRates
 
     const contractDocuments: GenericDocumentInput[] = partial?.contractDocuments
         ? partial?.contractDocuments.map((doc) => ({
@@ -3112,88 +1681,44 @@ function mockUpdateContractDraftRevisionInput(
     }
 }
 
-const mockEmptyDraftContractAndRate = (): Contract =>
+const mockEmptyDraftContractAndRate = (): ContractWithQuestions =>
     mockContractPackageDraft({
         draftRevision: {
+            documentZipPackages: null,
             __typename: 'ContractRevision',
             submitInfo: null,
             unlockInfo: null,
             id: '123',
+            contractID: 'test-abc-123',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             contractName: 'MCR-0005-alvhalfhdsalfee',
-            formData: {
-                programIDs: [],
+            formData: mockBaseContractForm({
                 populationCovered: null,
-                // oxlint-disable-next-line typescript/ban-ts-comment
-                // @ts-ignore
-                submissionType: null,
-                riskBasedContract: null,
-                dsnpContract: null,
-                // oxlint-disable-next-line typescript/ban-ts-comment
-                // @ts-ignore
-                submissionDescription: null,
-                supportingDocuments: [
-                    {
-                        __typename: 'GenericDocument',
-                        id: 'contractSupporting1',
-                        s3URL: 's3://bucketname/key/contractsupporting1',
-                        sha256: 'fakesha',
-                        name: 'contractSupporting1',
-                        dateAdded: '2024-01-15T00:00:00.000Z',
-                        downloadURL: s3DlUrl,
-                    },
-                    {
-                        __typename: 'GenericDocument',
-                        id: 'contractSupporting2',
-                        s3URL: 's3://bucketname/key/contractSupporting2',
-                        sha256: 'fakesha',
-                        name: 'contractSupporting2',
-                        dateAdded: '2024-01-13T00:00:00.000Z',
-                        downloadURL: s3DlUrl,
-                    },
-                ],
-                stateContacts: [],
                 contractType: null,
                 contractExecutionStatus: null,
+                statutoryRegulatoryAttestation: false,
+                programIDs: [],
+                submissionType: 'CONTRACT_AND_RATES',
+                supportingDocuments: mockContractSupportingDocuments(),
                 contractDocuments: [
-                    {
-                        __typename: 'GenericDocument',
+                    mockDocument({
                         id: 'contract document',
                         s3URL: 's3://bucketname/one-two/one-two.png',
-                        sha256: 'fakesha',
                         name: 'contract document',
                         dateAdded: '2024-01-01T00:00:00.000Z',
                         downloadURL: s3DlUrl,
-                    },
+                    }),
                 ],
-                contractDateStart: null,
-                contractDateEnd: null,
                 managedCareEntities: [],
                 federalAuthorities: [],
-                inLieuServicesAndSettings: null,
-                modifiedBenefitsProvided: null,
-                modifiedGeoAreaServed: null,
-                modifiedMedicaidBeneficiaries: null,
-                modifiedRiskSharingStrategy: null,
-                modifiedIncentiveArrangements: null,
-                modifiedWitholdAgreements: null,
-                modifiedStateDirectedPayments: null,
-                modifiedPassThroughPayments: null,
-                modifiedPaymentsForMentalDiseaseInstitutions: null,
-                modifiedMedicalLossRatioStandards: null,
-                modifiedOtherFinancialPaymentIncentive: null,
-                modifiedEnrollmentProcess: null,
-                modifiedGrevienceAndAppeal: null,
-                modifiedNetworkAdequacyStandards: null,
-                modifiedLengthOfContract: null,
-                modifiedNonRiskPaymentArrangements: null,
-                statutoryRegulatoryAttestation: false,
-                statutoryRegulatoryAttestationDescription: null,
-            },
+            }),
         },
         draftRates: [
             {
+                __typename: 'Rate',
+                ratePosition: null,
+                initiallySubmittedAt: null,
                 id: '123',
                 webURL: 'https://testmcreview.example/rates/123',
                 createdAt: new Date().toISOString(),
@@ -3208,56 +1733,53 @@ const mockEmptyDraftContractAndRate = (): Contract =>
                 stateNumber: 5,
                 parentContractID: 'test-abc-123',
                 draftRevision: {
+                    unlockInfo: null,
+                    submitInfo: null,
+                    documentZipPackages: null,
+                    __typename: 'RateRevision',
+                    ratePosition: null,
                     id: '123',
-                    rateID: '456',
+                    rateID: '123',
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
-                    formData: {
+                    formData: mockRateForm({
                         rateType: null,
                         rateCapitationType: null,
-                        rateDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'rate certification',
-                                s3URL: 's3://bucketname/key/rate',
-                                sha256: 'fakesha',
-                                name: 'rate certification',
-                                dateAdded: '2024-01-13T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
-                        supportingDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'rateSupporting1',
-                                s3URL: 's3://bucketname/key/ratesupporting1',
-                                sha256: 'fakesha',
-                                name: 'rateSupporting1',
-                                dateAdded: '2024-01-15T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'rateSupporting2',
-                                s3URL: 's3://bucketname/key/rateSupporting2',
-                                sha256: 'fakesha',
-                                name: 'rateSupporting2',
-                                dateAdded: '2024-01-13T00:00:00.000Z',
-                                downloadURL: s3DlUrl,
-                            },
-                        ],
                         rateDateStart: null,
                         rateDateEnd: null,
                         rateDateCertified: null,
                         amendmentEffectiveDateStart: null,
                         amendmentEffectiveDateEnd: null,
-                        deprecatedRateProgramIDs: [],
+                        actuaryCommunicationPreference: null,
+                        rateDocuments: [
+                            mockDocument({
+                                id: 'rate certification',
+                                s3URL: 's3://bucketname/key/rate',
+                                name: 'rate certification',
+                                dateAdded: '2024-01-13T00:00:00.000Z',
+                                downloadURL: s3DlUrl,
+                            }),
+                        ],
+                        supportingDocuments: [
+                            mockDocument({
+                                id: 'rateSupporting1',
+                                s3URL: 's3://bucketname/key/ratesupporting1',
+                                name: 'rateSupporting1',
+                                dateAdded: '2024-01-15T00:00:00.000Z',
+                                downloadURL: s3DlUrl,
+                            }),
+                            mockDocument({
+                                id: 'rateSupporting2',
+                                s3URL: 's3://bucketname/key/rateSupporting2',
+                                name: 'rateSupporting2',
+                                dateAdded: '2024-01-13T00:00:00.000Z',
+                                downloadURL: s3DlUrl,
+                            }),
+                        ],
                         rateProgramIDs: [],
                         consolidatedRateProgramIDs: [],
                         certifyingActuaryContacts: [
-                            {
-                                id: null,
-                                actuarialFirmOther: null,
+                            mockActuaryContact({
                                 actuarialFirm: null,
                                 name: '',
                                 givenName: '',
@@ -3265,12 +1787,10 @@ const mockEmptyDraftContractAndRate = (): Contract =>
                                 suffix: '',
                                 titleRole: '',
                                 email: '',
-                            },
+                            }),
                         ],
                         addtlActuaryContacts: [
-                            {
-                                id: null,
-                                actuarialFirmOther: null,
+                            mockActuaryContact({
                                 actuarialFirm: null,
                                 name: '',
                                 givenName: '',
@@ -3278,20 +1798,24 @@ const mockEmptyDraftContractAndRate = (): Contract =>
                                 suffix: '',
                                 titleRole: '',
                                 email: '',
-                            },
+                            }),
                         ],
-                        actuaryCommunicationPreference: null,
-                        packagesWithSharedRateCerts: [],
-                    },
+                    }),
                 },
             },
         ],
         withdrawnRates: [],
     })
 
-const mockWithdrawnRates = (parentContractID?: string): Rate[] => {
+const mockWithdrawnRates = (
+    parentContractID?: string
+): NonNullable<ContractWithQuestions['withdrawnRates']> => {
     return [
         {
+            initiallySubmittedAt: null,
+            reviewStatusActions: null,
+            __typename: 'Rate',
+            ratePosition: null,
             id: '1234',
             webURL: 'https://testmcreview.example/rates/1234',
             createdAt: '2021-01-01T00:00:00.000Z',
@@ -3306,19 +1830,25 @@ const mockWithdrawnRates = (parentContractID?: string): Rate[] => {
             revisions: [],
             packageSubmissions: [
                 {
+                    __typename: 'RatePackageSubmission',
                     cause: 'CONTRACT_SUBMISSION',
-                    submitInfo: {
+                    submitInfo: updateInfoMock({
                         updatedAt: '2021-01-01T00:00:00.000Z',
-                        updatedBy: {
+                        updatedBy: mockUpdatedBy({
                             email: 'testCMS@example.com',
                             familyName: 'Hotman',
                             givenName: 'Zuko',
                             role: 'CMS_USER',
-                        },
+                        }),
                         updatedReason: 'Withdrawn rate reason',
-                    },
+                    }),
                     contractRevisions: [],
                     rateRevision: {
+                        unlockInfo: null,
+                        submitInfo: null,
+                        documentZipPackages: null,
+                        __typename: 'RateRevision',
+                        ratePosition: null,
                         id: 'test-rate-revision-id',
                         rateID: '1234',
                         createdAt: '2021-01-01T00:00:00.000Z',
@@ -3333,6 +1863,10 @@ const mockWithdrawnRates = (parentContractID?: string): Rate[] => {
             ],
         },
         {
+            initiallySubmittedAt: null,
+            reviewStatusActions: null,
+            __typename: 'Rate',
+            ratePosition: null,
             id: '5678',
             webURL: 'https://testmcreview.example/rates/5678',
             createdAt: '2021-01-01T00:00:00.000Z',
@@ -3347,20 +1881,26 @@ const mockWithdrawnRates = (parentContractID?: string): Rate[] => {
             revisions: [],
             packageSubmissions: [
                 {
+                    __typename: 'RatePackageSubmission',
                     cause: 'CONTRACT_SUBMISSION',
-                    submitInfo: {
+                    submitInfo: updateInfoMock({
                         updatedAt: '2021-01-01T00:00:00.000Z',
-                        updatedBy: {
+                        updatedBy: mockUpdatedBy({
                             email: 'testCMS@example.com',
                             familyName: 'Hotman',
                             givenName: 'Zuko',
                             role: 'CMS_USER',
-                        },
+                        }),
                         updatedReason: 'Withdrawn rate reason',
-                    },
+                    }),
                     contractRevisions: [],
                     rateRevision: {
-                        id: 'test-rate-revision-id',
+                        unlockInfo: null,
+                        submitInfo: null,
+                        documentZipPackages: null,
+                        __typename: 'RateRevision',
+                        ratePosition: null,
+                        id: 'test-rate-revision-5678',
                         rateID: '5678',
                         createdAt: '2021-01-01T00:00:00.000Z',
                         updatedAt: '2021-01-01T00:00:00.000Z',
@@ -3376,26 +1916,30 @@ const mockWithdrawnRates = (parentContractID?: string): Rate[] => {
     ]
 }
 
+function mockEqroSubmission(
+    contractRevision: ContractRevision & {
+        submitInfo: UpdateInformationFieldsFragment
+    }
+): ContractWithQuestions['packageSubmissions'][number] {
+    // Only the full revision selects documentZipPackages.
+    const { documentZipPackages, ...submittedRevision } = contractRevision
+    return {
+        __typename: 'ContractPackageSubmission',
+        cause: 'CONTRACT_SUBMISSION',
+        submitInfo: contractRevision.submitInfo,
+        submittedRevisions: [submittedRevision],
+        contractRevision: { ...submittedRevision, documentZipPackages },
+        rateRevisions: [],
+    }
+}
+
 function mockEqroContractSubmittedUnderReview(
-    partial?: Partial<Contract>
-): Contract {
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
     const contractID = partial?.id ?? 'ad66b22d-3323-45f9-8129-4afd4f1da7da'
 
-    return {
-        __typename: 'Contract',
-        id: contractID,
-        status: 'SUBMITTED',
-        reviewStatus: 'UNDER_REVIEW',
-        consolidatedStatus: 'SUBMITTED',
-        createdAt: '2026-03-23T16:34:52.864Z',
-        updatedAt: '2026-03-23T16:34:52.864Z',
-        webURL: `http://localhost:3000/submissions/eqro/${contractID}`,
+    return mockContract({
         initiallySubmittedAt: '2026-03-23T16:35:27.729Z',
-        lastUpdatedForDisplay: '2026-03-23T16:35:27.793Z',
-        dateContractDocsExecuted: null,
-        stateCode: 'MN',
-        contractSubmissionType: 'EQRO',
-        mccrsID: null,
         reviewStatusActions: [
             {
                 __typename: 'ContractReviewStatusActions',
@@ -3407,260 +1951,72 @@ function mockEqroContractSubmittedUnderReview(
                 actionType: 'UNDER_REVIEW',
             },
         ],
-        state: mockMNState(),
-        stateNumber: 3,
-        draftRevision: null,
-        draftRates: null,
         withdrawnRates: [],
+        questions: mockContractQuestions(contractID),
+        id: contractID,
+        createdAt: '2026-03-23T16:34:52.864Z',
+        updatedAt: '2026-03-23T16:34:52.864Z',
+        webURL: `http://localhost:3000/submissions/eqro/${contractID}`,
+        lastUpdatedForDisplay: '2026-03-23T16:35:27.793Z',
+        contractSubmissionType: 'EQRO',
+        stateNumber: 3,
         packageSubmissions: [
-            {
-                __typename: 'ContractPackageSubmission',
-                cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+            mockEqroSubmission({
+                __typename: 'ContractRevision',
+                id: '0dbdd00b-a196-4ca0-a812-2526bf6a757b',
+                createdAt: '2026-03-23T16:34:52.864Z',
+                updatedAt: '2026-03-23T16:35:27.733Z',
+                contractID,
+                contractName: 'MCR-MN-0003-SNBC',
+                submitInfo: updateInfoMock({
                     updatedAt: '2026-03-23T16:35:27.729Z',
-                    updatedBy: {
-                        __typename: 'UpdatedBy',
+                    updatedBy: mockUpdatedBy({
                         email: 'aang@example.com',
-                        role: 'STATE_USER',
                         familyName: 'Avatar',
                         givenName: 'Aang',
-                    },
+                    }),
                     updatedReason: 'Initial submission',
-                },
-                submittedRevisions: [
+                }),
+                unlockInfo: null,
+                formData: mockEqroForm({
+                    populationCovered: 'MEDICAID_AND_CHIP',
+                    eqroProvisionChipEqrRelatedActivities: true,
+                    submissionDescription: 'Subject To Review submission',
+                    contractDocuments: [
+                        mockEqroDocument(
+                            'cb794cb3-fc1c-45f8-80e8-da8e4cb7148c',
+                            '2026-03-23T16:35:27.729Z'
+                        ),
+                    ],
+                    managedCareEntities: ['MCO', 'PIHP'],
+                }),
+                documentZipPackages: [
                     {
-                        __typename: 'ContractRevision',
-                        id: '0dbdd00b-a196-4ca0-a812-2526bf6a757b',
-                        createdAt: '2026-03-23T16:34:52.864Z',
-                        updatedAt: '2026-03-23T16:35:27.733Z',
-                        contractID,
-                        contractName: 'MCR-MN-0003-SNBC',
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2026-03-23T16:35:27.729Z',
-                            updatedBy: {
-                                __typename: 'UpdatedBy',
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Avatar',
-                                givenName: 'Aang',
-                            },
-                            updatedReason: 'Initial submission',
-                        },
-                        unlockInfo: null,
-                        formData: {
-                            __typename: 'ContractFormData',
-                            programIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            populationCovered: 'MEDICAID_AND_CHIP',
-                            submissionType: 'CONTRACT_ONLY',
-                            dsnpContract: null,
-                            riskBasedContract: null,
-                            submissionDescription:
-                                'Subject To Review submission',
-                            stateContacts: [
-                                {
-                                    __typename: 'StateContact',
-                                    name: 'anne smith',
-                                    givenName: 'anne',
-                                    familyName: 'smith',
-                                    suffix: '',
-                                    titleRole: 'tester',
-                                    email: 'anne@example.com',
-                                },
-                            ],
-                            supportingDocuments: [],
-                            contractType: 'BASE',
-                            contractExecutionStatus: 'EXECUTED',
-                            contractDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: 'cb794cb3-fc1c-45f8-80e8-da8e4cb7148c',
-                                    name: 'contract_document.docx',
-                                    s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                    sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                    dateAdded: '2026-03-23T16:35:27.729Z',
-                                    downloadURL:
-                                        'http://localhost:4566/fake-download-url',
-                                },
-                            ],
-                            contractDateStart: '2026-01-01',
-                            contractDateEnd: '2026-12-31',
-                            managedCareEntities: ['MCO', 'PIHP'],
-                            federalAuthorities: [],
-                            inLieuServicesAndSettings: null,
-                            modifiedBenefitsProvided: null,
-                            modifiedGeoAreaServed: null,
-                            modifiedMedicaidBeneficiaries: null,
-                            modifiedRiskSharingStrategy: null,
-                            modifiedIncentiveArrangements: null,
-                            modifiedWitholdAgreements: null,
-                            modifiedStateDirectedPayments: null,
-                            modifiedPassThroughPayments: null,
-                            modifiedPaymentsForMentalDiseaseInstitutions: null,
-                            modifiedMedicalLossRatioStandards: null,
-                            modifiedOtherFinancialPaymentIncentive: null,
-                            modifiedEnrollmentProcess: null,
-                            modifiedGrevienceAndAppeal: null,
-                            modifiedNetworkAdequacyStandards: null,
-                            modifiedLengthOfContract: null,
-                            modifiedNonRiskPaymentArrangements: null,
-                            statutoryRegulatoryAttestation: null,
-                            statutoryRegulatoryAttestationDescription: null,
-                            eqroNewContractor: true,
-                            eqroProvisionMcoNewOptionalActivity: true,
-                            eqroProvisionNewMcoEqrRelatedActivities: true,
-                            eqroProvisionChipEqrRelatedActivities: true,
-                            eqroProvisionMcoEqrOrRelatedActivities: null,
-                            ilosRateDateStart: null,
-                            ilosRateDateEnd: null,
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                        },
-                        documentZipPackages: [
-                            {
-                                __typename: 'DocumentZipPackage',
-                                id: '0a80bdef-c80a-4e1f-af77-f2cb8afcd3e0',
-                                s3URL: 's3://local-uploads/zips/contracts/0dbdd00b-a196-4ca0-a812-2526bf6a757b/contract-documents.zip',
-                                sha256: '27dec167a1764d7bdcad465f9b04e61c3a7253b879472332d3f92878d57c643b', // pragma: allowlist secret
-                                documentType: 'CONTRACT_DOCUMENTS',
-                                createdAt: '2026-03-23T16:35:27.853Z',
-                                downloadUrl:
-                                    'http://localhost:4566/fake-zip-download-url',
-                            },
-                        ],
+                        s3BucketName: null,
+                        s3Key: null,
+                        __typename: 'DocumentZipPackage',
+                        id: '0a80bdef-c80a-4e1f-af77-f2cb8afcd3e0',
+                        s3URL: 's3://local-uploads/zips/contracts/0dbdd00b-a196-4ca0-a812-2526bf6a757b/contract-documents.zip',
+                        sha256: '27dec167a1764d7bdcad465f9b04e61c3a7253b879472332d3f92878d57c643b', // pragma: allowlist secret
+                        documentType: 'CONTRACT_DOCUMENTS',
+                        createdAt: '2026-03-23T16:35:27.853Z',
+                        downloadUrl:
+                            'http://localhost:4566/fake-zip-download-url',
                     },
                 ],
-                contractRevision: {
-                    __typename: 'ContractRevision',
-                    id: '0dbdd00b-a196-4ca0-a812-2526bf6a757b',
-                    createdAt: '2026-03-23T16:34:52.864Z',
-                    updatedAt: '2026-03-23T16:35:27.733Z',
-                    contractID,
-                    contractName: 'MCR-MN-0003-SNBC',
-                    submitInfo: {
-                        __typename: 'UpdateInformation',
-                        updatedAt: '2026-03-23T16:35:27.729Z',
-                        updatedBy: {
-                            __typename: 'UpdatedBy',
-                            email: 'aang@example.com',
-                            role: 'STATE_USER',
-                            familyName: 'Avatar',
-                            givenName: 'Aang',
-                        },
-                        updatedReason: 'Initial submission',
-                    },
-                    unlockInfo: null,
-                    formData: {
-                        __typename: 'ContractFormData',
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID_AND_CHIP',
-                        submissionType: 'CONTRACT_ONLY',
-                        dsnpContract: null,
-                        riskBasedContract: null,
-                        submissionDescription: 'Subject To Review submission',
-                        stateContacts: [
-                            {
-                                __typename: 'StateContact',
-                                name: 'anne smith',
-                                givenName: 'anne',
-                                familyName: 'smith',
-                                suffix: '',
-                                titleRole: 'tester',
-                                email: 'anne@example.com',
-                            },
-                        ],
-                        supportingDocuments: [],
-                        contractType: 'BASE',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: 'cb794cb3-fc1c-45f8-80e8-da8e4cb7148c',
-                                name: 'contract_document.docx',
-                                s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                dateAdded: '2026-03-23T16:35:27.729Z',
-                                downloadURL:
-                                    'http://localhost:4566/fake-download-url',
-                            },
-                        ],
-                        contractDateStart: '2026-01-01',
-                        contractDateEnd: '2026-12-31',
-                        managedCareEntities: ['MCO', 'PIHP'],
-                        federalAuthorities: [],
-                        inLieuServicesAndSettings: null,
-                        modifiedBenefitsProvided: null,
-                        modifiedGeoAreaServed: null,
-                        modifiedMedicaidBeneficiaries: null,
-                        modifiedRiskSharingStrategy: null,
-                        modifiedIncentiveArrangements: null,
-                        modifiedWitholdAgreements: null,
-                        modifiedStateDirectedPayments: null,
-                        modifiedPassThroughPayments: null,
-                        modifiedPaymentsForMentalDiseaseInstitutions: null,
-                        modifiedMedicalLossRatioStandards: null,
-                        modifiedOtherFinancialPaymentIncentive: null,
-                        modifiedEnrollmentProcess: null,
-                        modifiedGrevienceAndAppeal: null,
-                        modifiedNetworkAdequacyStandards: null,
-                        modifiedLengthOfContract: null,
-                        modifiedNonRiskPaymentArrangements: null,
-                        statutoryRegulatoryAttestation: null,
-                        statutoryRegulatoryAttestationDescription: null,
-                        eqroNewContractor: true,
-                        eqroProvisionMcoNewOptionalActivity: true,
-                        eqroProvisionNewMcoEqrRelatedActivities: true,
-                        eqroProvisionChipEqrRelatedActivities: true,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
-                    documentZipPackages: [
-                        {
-                            __typename: 'DocumentZipPackage',
-                            id: '0a80bdef-c80a-4e1f-af77-f2cb8afcd3e0',
-                            s3URL: 's3://local-uploads/zips/contracts/0dbdd00b-a196-4ca0-a812-2526bf6a757b/contract-documents.zip',
-                            sha256: '27dec167a1764d7bdcad465f9b04e61c3a7253b879472332d3f92878d57c643b', // pragma: allowlist secret
-                            documentType: 'CONTRACT_DOCUMENTS',
-                            createdAt: '2026-03-23T16:35:27.853Z',
-                            downloadUrl:
-                                'http://localhost:4566/fake-zip-download-url',
-                        },
-                    ],
-                },
-                rateRevisions: [],
-            },
+            }),
         ],
-        questions: mockContractQuestions(contractID),
         ...partial,
-    }
+    })
 }
 
 function mockEqroContractSubmittedNotSubjectToReview(
-    partial?: Partial<Contract>
-): Contract {
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
     const contractID = partial?.id ?? 'ef95d436-36ed-474b-831d-95887e5aafbf'
 
-    return {
-        __typename: 'Contract',
-        id: contractID,
-        status: 'SUBMITTED',
-        reviewStatus: 'NOT_SUBJECT_TO_REVIEW',
-        consolidatedStatus: 'NOT_SUBJECT_TO_REVIEW',
-        createdAt: '2026-03-23T17:01:08.048Z',
-        updatedAt: '2026-03-23T17:01:08.048Z',
-        webURL: `http://localhost:3000/submissions/eqro/${contractID}`,
+    return mockContract({
         initiallySubmittedAt: '2026-03-23T17:01:31.902Z',
-        lastUpdatedForDisplay: '2026-03-23T17:01:31.968Z',
-        dateContractDocsExecuted: null,
-        stateCode: 'MN',
-        contractSubmissionType: 'EQRO',
-        mccrsID: null,
         reviewStatusActions: [
             {
                 __typename: 'ContractReviewStatusActions',
@@ -3672,261 +2028,67 @@ function mockEqroContractSubmittedNotSubjectToReview(
                 actionType: 'NOT_SUBJECT_TO_REVIEW',
             },
         ],
-        state: mockMNState(),
-        stateNumber: 1,
-        draftRevision: null,
-        draftRates: null,
         withdrawnRates: [],
-        packageSubmissions: [
-            {
-                __typename: 'ContractPackageSubmission',
-                cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
-                    updatedAt: '2026-03-23T17:01:31.902Z',
-                    updatedBy: {
-                        __typename: 'UpdatedBy',
-                        email: 'aang@example.com',
-                        role: 'STATE_USER',
-                        familyName: 'Avatar',
-                        givenName: 'Aang',
-                    },
-                    updatedReason: 'Initial submission',
-                },
-                submittedRevisions: [
-                    {
-                        __typename: 'ContractRevision',
-                        id: 'ceec98af-7808-4956-9e23-59a76314a308',
-                        createdAt: '2026-03-23T17:01:08.048Z',
-                        updatedAt: '2026-03-23T17:01:31.905Z',
-                        contractID,
-                        contractName: 'MCR-MN-0001-SNBC',
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2026-03-23T17:01:31.902Z',
-                            updatedBy: {
-                                __typename: 'UpdatedBy',
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Avatar',
-                                givenName: 'Aang',
-                            },
-                            updatedReason: 'Initial submission',
-                        },
-                        unlockInfo: null,
-                        formData: {
-                            __typename: 'ContractFormData',
-                            programIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            populationCovered: 'MEDICAID',
-                            submissionType: 'CONTRACT_ONLY',
-                            dsnpContract: null,
-                            riskBasedContract: null,
-                            submissionDescription:
-                                'Submission that will be not subject to review',
-                            stateContacts: [
-                                {
-                                    __typename: 'StateContact',
-                                    name: 'anne smith',
-                                    givenName: 'anne',
-                                    familyName: 'smith',
-                                    suffix: '',
-                                    titleRole: 'tester',
-                                    email: 'anne@example.com',
-                                },
-                            ],
-                            supportingDocuments: [],
-                            contractType: 'BASE',
-                            contractExecutionStatus: 'EXECUTED',
-                            contractDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: '57f32425-4bfd-4639-a290-e804cd4213fb',
-                                    name: 'contract_document.docx',
-                                    s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                    sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                    dateAdded: '2026-03-23T17:01:31.902Z',
-                                    downloadURL:
-                                        'http://localhost:4566/fake-download-url',
-                                },
-                            ],
-                            contractDateStart: '2026-01-01',
-                            contractDateEnd: '2026-12-31',
-                            managedCareEntities: ['PAHP'],
-                            federalAuthorities: [],
-                            inLieuServicesAndSettings: null,
-                            modifiedBenefitsProvided: null,
-                            modifiedGeoAreaServed: null,
-                            modifiedMedicaidBeneficiaries: null,
-                            modifiedRiskSharingStrategy: null,
-                            modifiedIncentiveArrangements: null,
-                            modifiedWitholdAgreements: null,
-                            modifiedStateDirectedPayments: null,
-                            modifiedPassThroughPayments: null,
-                            modifiedPaymentsForMentalDiseaseInstitutions: null,
-                            modifiedMedicalLossRatioStandards: null,
-                            modifiedOtherFinancialPaymentIncentive: null,
-                            modifiedEnrollmentProcess: null,
-                            modifiedGrevienceAndAppeal: null,
-                            modifiedNetworkAdequacyStandards: null,
-                            modifiedLengthOfContract: null,
-                            modifiedNonRiskPaymentArrangements: null,
-                            statutoryRegulatoryAttestation: null,
-                            statutoryRegulatoryAttestationDescription: null,
-                            eqroNewContractor: null,
-                            eqroProvisionMcoNewOptionalActivity: null,
-                            eqroProvisionNewMcoEqrRelatedActivities: null,
-                            eqroProvisionChipEqrRelatedActivities: null,
-                            eqroProvisionMcoEqrOrRelatedActivities: null,
-                            ilosRateDateStart: null,
-                            ilosRateDateEnd: null,
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                        },
-                        documentZipPackages: [
-                            {
-                                __typename: 'DocumentZipPackage',
-                                id: '67f89e06-0c48-41d0-933f-6568cc5fbdcf',
-                                s3URL: 's3://local-uploads/zips/contracts/ceec98af-7808-4956-9e23-59a76314a308/contract-documents.zip',
-                                sha256: '35cbb48907a7949c17342746913a63290431355b4dde8bd6be3171e8ea2d99be', // pragma: allowlist secret
-                                documentType: 'CONTRACT_DOCUMENTS',
-                                createdAt: '2026-03-23T17:01:32.033Z',
-                                downloadUrl:
-                                    'http://localhost:4566/fake-zip-download-url',
-                            },
-                        ],
-                    },
-                ],
-                contractRevision: {
-                    __typename: 'ContractRevision',
-                    id: 'ceec98af-7808-4956-9e23-59a76314a308',
-                    createdAt: '2026-03-23T17:01:08.048Z',
-                    updatedAt: '2026-03-23T17:01:31.905Z',
-                    contractID,
-                    contractName: 'MCR-MN-0001-SNBC',
-                    submitInfo: {
-                        __typename: 'UpdateInformation',
-                        updatedAt: '2026-03-23T17:01:31.902Z',
-                        updatedBy: {
-                            __typename: 'UpdatedBy',
-                            email: 'aang@example.com',
-                            role: 'STATE_USER',
-                            familyName: 'Avatar',
-                            givenName: 'Aang',
-                        },
-                        updatedReason: 'Initial submission',
-                    },
-                    unlockInfo: null,
-                    formData: {
-                        __typename: 'ContractFormData',
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_ONLY',
-                        dsnpContract: null,
-                        riskBasedContract: null,
-                        submissionDescription:
-                            'Submission that will be not subject to review',
-                        stateContacts: [
-                            {
-                                __typename: 'StateContact',
-                                name: 'anne smith',
-                                givenName: 'anne',
-                                familyName: 'smith',
-                                suffix: '',
-                                titleRole: 'tester',
-                                email: 'anne@example.com',
-                            },
-                        ],
-                        supportingDocuments: [],
-                        contractType: 'BASE',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: '57f32425-4bfd-4639-a290-e804cd4213fb',
-                                name: 'contract_document.docx',
-                                s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                dateAdded: '2026-03-23T17:01:31.902Z',
-                                downloadURL:
-                                    'http://localhost:4566/fake-download-url',
-                            },
-                        ],
-                        contractDateStart: '2026-01-01',
-                        contractDateEnd: '2026-12-31',
-                        managedCareEntities: ['PAHP'],
-                        federalAuthorities: [],
-                        inLieuServicesAndSettings: null,
-                        modifiedBenefitsProvided: null,
-                        modifiedGeoAreaServed: null,
-                        modifiedMedicaidBeneficiaries: null,
-                        modifiedRiskSharingStrategy: null,
-                        modifiedIncentiveArrangements: null,
-                        modifiedWitholdAgreements: null,
-                        modifiedStateDirectedPayments: null,
-                        modifiedPassThroughPayments: null,
-                        modifiedPaymentsForMentalDiseaseInstitutions: null,
-                        modifiedMedicalLossRatioStandards: null,
-                        modifiedOtherFinancialPaymentIncentive: null,
-                        modifiedEnrollmentProcess: null,
-                        modifiedGrevienceAndAppeal: null,
-                        modifiedNetworkAdequacyStandards: null,
-                        modifiedLengthOfContract: null,
-                        modifiedNonRiskPaymentArrangements: null,
-                        statutoryRegulatoryAttestation: null,
-                        statutoryRegulatoryAttestationDescription: null,
-                        eqroNewContractor: null,
-                        eqroProvisionMcoNewOptionalActivity: null,
-                        eqroProvisionNewMcoEqrRelatedActivities: null,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
-                    documentZipPackages: [
-                        {
-                            __typename: 'DocumentZipPackage',
-                            id: '67f89e06-0c48-41d0-933f-6568cc5fbdcf',
-                            s3URL: 's3://local-uploads/zips/contracts/ceec98af-7808-4956-9e23-59a76314a308/contract-documents.zip',
-                            sha256: '35cbb48907a7949c17342746913a63290431355b4dde8bd6be3171e8ea2d99be', // pragma: allowlist secret
-                            documentType: 'CONTRACT_DOCUMENTS',
-                            createdAt: '2026-03-23T17:01:32.033Z',
-                            downloadUrl:
-                                'http://localhost:4566/fake-zip-download-url',
-                        },
-                    ],
-                },
-                rateRevisions: [],
-            },
-        ],
         questions: mockContractQuestions(contractID),
-        ...partial,
-    }
-}
-
-function mockEqroContractResubmittedWithReviewStatusChange(
-    partial?: Partial<Contract>
-): Contract {
-    const contractID = partial?.id ?? 'ef95d436-36ed-474b-831d-95887e5aafbf'
-
-    return {
-        __typename: 'Contract',
         id: contractID,
-        status: 'RESUBMITTED',
-        reviewStatus: 'UNDER_REVIEW',
-        consolidatedStatus: 'RESUBMITTED',
+        reviewStatus: 'NOT_SUBJECT_TO_REVIEW',
+        consolidatedStatus: 'NOT_SUBJECT_TO_REVIEW',
         createdAt: '2026-03-23T17:01:08.048Z',
         updatedAt: '2026-03-23T17:01:08.048Z',
         webURL: `http://localhost:3000/submissions/eqro/${contractID}`,
-        initiallySubmittedAt: '2026-03-23T17:01:31.902Z',
-        lastUpdatedForDisplay: '2026-03-23T17:10:31.209Z',
-        dateContractDocsExecuted: null,
-        stateCode: 'MN',
+        lastUpdatedForDisplay: '2026-03-23T17:01:31.968Z',
         contractSubmissionType: 'EQRO',
-        mccrsID: null,
+        stateNumber: 1,
+        packageSubmissions: [
+            mockEqroSubmission({
+                __typename: 'ContractRevision',
+                id: 'ceec98af-7808-4956-9e23-59a76314a308',
+                createdAt: '2026-03-23T17:01:08.048Z',
+                updatedAt: '2026-03-23T17:01:31.905Z',
+                contractID,
+                contractName: 'MCR-MN-0001-SNBC',
+                submitInfo: updateInfoMock({
+                    updatedAt: '2026-03-23T17:01:31.902Z',
+                    updatedBy: mockUpdatedBy({
+                        email: 'aang@example.com',
+                        familyName: 'Avatar',
+                        givenName: 'Aang',
+                    }),
+                    updatedReason: 'Initial submission',
+                }),
+                unlockInfo: null,
+                formData: mockEqroForm({
+                    eqroNewContractor: null,
+                    eqroProvisionMcoNewOptionalActivity: null,
+                    eqroProvisionNewMcoEqrRelatedActivities: null,
+                }),
+                documentZipPackages: [
+                    {
+                        s3BucketName: null,
+                        s3Key: null,
+                        __typename: 'DocumentZipPackage',
+                        id: '67f89e06-0c48-41d0-933f-6568cc5fbdcf',
+                        s3URL: 's3://local-uploads/zips/contracts/ceec98af-7808-4956-9e23-59a76314a308/contract-documents.zip',
+                        sha256: '35cbb48907a7949c17342746913a63290431355b4dde8bd6be3171e8ea2d99be', // pragma: allowlist secret
+                        documentType: 'CONTRACT_DOCUMENTS',
+                        createdAt: '2026-03-23T17:01:32.033Z',
+                        downloadUrl:
+                            'http://localhost:4566/fake-zip-download-url',
+                    },
+                ],
+            }),
+        ],
+        ...partial,
+    })
+}
+
+function mockEqroContractResubmittedWithReviewStatusChange(
+    partial?: Partial<ContractWithQuestions>
+): ContractWithQuestions {
+    const contractID = partial?.id ?? 'ef95d436-36ed-474b-831d-95887e5aafbf'
+
+    return mockContract({
+        initiallySubmittedAt: '2026-03-23T17:01:31.902Z',
         reviewStatusActions: [
             {
                 __typename: 'ContractReviewStatusActions',
@@ -3947,489 +2109,110 @@ function mockEqroContractResubmittedWithReviewStatusChange(
                 actionType: 'NOT_SUBJECT_TO_REVIEW',
             },
         ],
-        state: mockMNState(),
-        stateNumber: 1,
-        draftRevision: null,
-        draftRates: null,
         withdrawnRates: [],
+        questions: mockContractQuestions(contractID),
+        id: contractID,
+        status: 'RESUBMITTED',
+        consolidatedStatus: 'RESUBMITTED',
+        createdAt: '2026-03-23T17:01:08.048Z',
+        updatedAt: '2026-03-23T17:01:08.048Z',
+        webURL: `http://localhost:3000/submissions/eqro/${contractID}`,
+        lastUpdatedForDisplay: '2026-03-23T17:10:31.209Z',
+        contractSubmissionType: 'EQRO',
+        stateNumber: 1,
         packageSubmissions: [
-            {
-                __typename: 'ContractPackageSubmission',
-                cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+            mockEqroSubmission({
+                __typename: 'ContractRevision',
+                id: '3b09d953-1256-4fb5-8406-20d0e007be17',
+                createdAt: '2026-03-23T17:09:40.003Z',
+                updatedAt: '2026-03-23T17:10:31.155Z',
+                contractID,
+                contractName: 'MCR-MN-0001-SNBC',
+                submitInfo: updateInfoMock({
                     updatedAt: '2026-03-23T17:10:31.154Z',
-                    updatedBy: {
-                        __typename: 'UpdatedBy',
+                    updatedBy: mockUpdatedBy({
                         email: 'aang@example.com',
-                        role: 'STATE_USER',
                         familyName: 'Avatar',
                         givenName: 'Aang',
-                    },
+                    }),
                     updatedReason:
                         'Resubmitting to test that the contract is now subject to review',
-                },
-                submittedRevisions: [
+                }),
+                unlockInfo: updateInfoMock({
+                    updatedAt: '2026-03-23T17:09:40.003Z',
+                    updatedBy: mockUpdatedBy({
+                        email: 'zuko@example.com',
+                        role: 'CMS_USER',
+                        familyName: 'Hotman',
+                        givenName: 'Zuko',
+                    }),
+                    updatedReason:
+                        'Unlocking submission to make it subject to review',
+                }),
+                formData: mockEqroForm({
+                    contractDocuments: [
+                        mockEqroDocument(
+                            '8da9610f-d5e7-446c-a8ee-4fe2897783ff',
+                            '2026-03-23T17:01:31.902Z'
+                        ),
+                    ],
+                    managedCareEntities: ['PAHP', 'MCO'],
+                }),
+                documentZipPackages: [
                     {
-                        __typename: 'ContractRevision',
-                        id: '3b09d953-1256-4fb5-8406-20d0e007be17',
-                        createdAt: '2026-03-23T17:09:40.003Z',
-                        updatedAt: '2026-03-23T17:10:31.155Z',
-                        contractID,
-                        contractName: 'MCR-MN-0001-SNBC',
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2026-03-23T17:10:31.154Z',
-                            updatedBy: {
-                                __typename: 'UpdatedBy',
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Avatar',
-                                givenName: 'Aang',
-                            },
-                            updatedReason:
-                                'Resubmitting to test that the contract is now subject to review',
-                        },
-                        unlockInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2026-03-23T17:09:40.003Z',
-                            updatedBy: {
-                                __typename: 'UpdatedBy',
-                                email: 'zuko@example.com',
-                                role: 'CMS_USER',
-                                familyName: 'Hotman',
-                                givenName: 'Zuko',
-                            },
-                            updatedReason:
-                                'Unlocking submission to make it subject to review',
-                        },
-                        formData: {
-                            __typename: 'ContractFormData',
-                            programIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            populationCovered: 'MEDICAID',
-                            submissionType: 'CONTRACT_ONLY',
-                            dsnpContract: null,
-                            riskBasedContract: null,
-                            submissionDescription:
-                                'Submission that will be not subject to review',
-                            stateContacts: [
-                                {
-                                    __typename: 'StateContact',
-                                    name: 'anne smith',
-                                    givenName: 'anne',
-                                    familyName: 'smith',
-                                    suffix: '',
-                                    titleRole: 'tester',
-                                    email: 'anne@example.com',
-                                },
-                            ],
-                            supportingDocuments: [],
-                            contractType: 'BASE',
-                            contractExecutionStatus: 'EXECUTED',
-                            contractDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: '8da9610f-d5e7-446c-a8ee-4fe2897783ff',
-                                    name: 'contract_document.docx',
-                                    s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                    sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                    dateAdded: '2026-03-23T17:01:31.902Z',
-                                    downloadURL:
-                                        'http://localhost:4566/fake-download-url',
-                                },
-                            ],
-                            contractDateStart: '2026-01-01',
-                            contractDateEnd: '2026-12-31',
-                            managedCareEntities: ['PAHP', 'MCO'],
-                            federalAuthorities: [],
-                            inLieuServicesAndSettings: null,
-                            modifiedBenefitsProvided: null,
-                            modifiedGeoAreaServed: null,
-                            modifiedMedicaidBeneficiaries: null,
-                            modifiedRiskSharingStrategy: null,
-                            modifiedIncentiveArrangements: null,
-                            modifiedWitholdAgreements: null,
-                            modifiedStateDirectedPayments: null,
-                            modifiedPassThroughPayments: null,
-                            modifiedPaymentsForMentalDiseaseInstitutions: null,
-                            modifiedMedicalLossRatioStandards: null,
-                            modifiedOtherFinancialPaymentIncentive: null,
-                            modifiedEnrollmentProcess: null,
-                            modifiedGrevienceAndAppeal: null,
-                            modifiedNetworkAdequacyStandards: null,
-                            modifiedLengthOfContract: null,
-                            modifiedNonRiskPaymentArrangements: null,
-                            statutoryRegulatoryAttestation: null,
-                            statutoryRegulatoryAttestationDescription: null,
-                            eqroNewContractor: true,
-                            eqroProvisionMcoNewOptionalActivity: true,
-                            eqroProvisionNewMcoEqrRelatedActivities: true,
-                            eqroProvisionChipEqrRelatedActivities: null,
-                            eqroProvisionMcoEqrOrRelatedActivities: null,
-                            ilosRateDateStart: null,
-                            ilosRateDateEnd: null,
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                        },
-                        documentZipPackages: [
-                            {
-                                __typename: 'DocumentZipPackage',
-                                id: 'afcf886c-260d-42b3-a289-e8086a3d6daf',
-                                s3URL: 's3://local-uploads/zips/contracts/3b09d953-1256-4fb5-8406-20d0e007be17/contract-documents.zip',
-                                sha256: '6210ed5430be21218af24cc2d9b808e2db52c7e65194adab766c44aab6499b53', // pragma: allowlist secret
-                                documentType: 'CONTRACT_DOCUMENTS',
-                                createdAt: '2026-03-23T17:10:31.269Z',
-                                downloadUrl:
-                                    'http://localhost:4566/fake-zip-download-url',
-                            },
-                        ],
+                        s3BucketName: null,
+                        s3Key: null,
+                        __typename: 'DocumentZipPackage',
+                        id: 'afcf886c-260d-42b3-a289-e8086a3d6daf',
+                        s3URL: 's3://local-uploads/zips/contracts/3b09d953-1256-4fb5-8406-20d0e007be17/contract-documents.zip',
+                        sha256: '6210ed5430be21218af24cc2d9b808e2db52c7e65194adab766c44aab6499b53', // pragma: allowlist secret
+                        documentType: 'CONTRACT_DOCUMENTS',
+                        createdAt: '2026-03-23T17:10:31.269Z',
+                        downloadUrl:
+                            'http://localhost:4566/fake-zip-download-url',
                     },
                 ],
-                contractRevision: {
-                    __typename: 'ContractRevision',
-                    id: '3b09d953-1256-4fb5-8406-20d0e007be17',
-                    createdAt: '2026-03-23T17:09:40.003Z',
-                    updatedAt: '2026-03-23T17:10:31.155Z',
-                    contractID,
-                    contractName: 'MCR-MN-0001-SNBC',
-                    submitInfo: {
-                        __typename: 'UpdateInformation',
-                        updatedAt: '2026-03-23T17:10:31.154Z',
-                        updatedBy: {
-                            __typename: 'UpdatedBy',
-                            email: 'aang@example.com',
-                            role: 'STATE_USER',
-                            familyName: 'Avatar',
-                            givenName: 'Aang',
-                        },
-                        updatedReason:
-                            'Resubmitting to test that the contract is now subject to review',
-                    },
-                    unlockInfo: {
-                        __typename: 'UpdateInformation',
-                        updatedAt: '2026-03-23T17:09:40.003Z',
-                        updatedBy: {
-                            __typename: 'UpdatedBy',
-                            email: 'zuko@example.com',
-                            role: 'CMS_USER',
-                            familyName: 'Hotman',
-                            givenName: 'Zuko',
-                        },
-                        updatedReason:
-                            'Unlocking submission to make it subject to review',
-                    },
-                    formData: {
-                        __typename: 'ContractFormData',
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_ONLY',
-                        dsnpContract: null,
-                        riskBasedContract: null,
-                        submissionDescription:
-                            'Submission that will be not subject to review',
-                        stateContacts: [
-                            {
-                                __typename: 'StateContact',
-                                name: 'anne smith',
-                                givenName: 'anne',
-                                familyName: 'smith',
-                                suffix: '',
-                                titleRole: 'tester',
-                                email: 'anne@example.com',
-                            },
-                        ],
-                        supportingDocuments: [],
-                        contractType: 'BASE',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: '8da9610f-d5e7-446c-a8ee-4fe2897783ff',
-                                name: 'contract_document.docx',
-                                s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                dateAdded: '2026-03-23T17:01:31.902Z',
-                                downloadURL:
-                                    'http://localhost:4566/fake-download-url',
-                            },
-                        ],
-                        contractDateStart: '2026-01-01',
-                        contractDateEnd: '2026-12-31',
-                        managedCareEntities: ['PAHP', 'MCO'],
-                        federalAuthorities: [],
-                        inLieuServicesAndSettings: null,
-                        modifiedBenefitsProvided: null,
-                        modifiedGeoAreaServed: null,
-                        modifiedMedicaidBeneficiaries: null,
-                        modifiedRiskSharingStrategy: null,
-                        modifiedIncentiveArrangements: null,
-                        modifiedWitholdAgreements: null,
-                        modifiedStateDirectedPayments: null,
-                        modifiedPassThroughPayments: null,
-                        modifiedPaymentsForMentalDiseaseInstitutions: null,
-                        modifiedMedicalLossRatioStandards: null,
-                        modifiedOtherFinancialPaymentIncentive: null,
-                        modifiedEnrollmentProcess: null,
-                        modifiedGrevienceAndAppeal: null,
-                        modifiedNetworkAdequacyStandards: null,
-                        modifiedLengthOfContract: null,
-                        modifiedNonRiskPaymentArrangements: null,
-                        statutoryRegulatoryAttestation: null,
-                        statutoryRegulatoryAttestationDescription: null,
-                        eqroNewContractor: true,
-                        eqroProvisionMcoNewOptionalActivity: true,
-                        eqroProvisionNewMcoEqrRelatedActivities: true,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
-                    documentZipPackages: [
-                        {
-                            __typename: 'DocumentZipPackage',
-                            id: 'afcf886c-260d-42b3-a289-e8086a3d6daf',
-                            s3URL: 's3://local-uploads/zips/contracts/3b09d953-1256-4fb5-8406-20d0e007be17/contract-documents.zip',
-                            sha256: '6210ed5430be21218af24cc2d9b808e2db52c7e65194adab766c44aab6499b53', // pragma: allowlist secret
-                            documentType: 'CONTRACT_DOCUMENTS',
-                            createdAt: '2026-03-23T17:10:31.269Z',
-                            downloadUrl:
-                                'http://localhost:4566/fake-zip-download-url',
-                        },
-                    ],
-                },
-                rateRevisions: [],
-            },
-            {
-                __typename: 'ContractPackageSubmission',
-                cause: 'CONTRACT_SUBMISSION',
-                submitInfo: {
-                    __typename: 'UpdateInformation',
+            }),
+            mockEqroSubmission({
+                __typename: 'ContractRevision',
+                id: 'ceec98af-7808-4956-9e23-59a76314a308',
+                createdAt: '2026-03-23T17:01:08.048Z',
+                updatedAt: '2026-03-23T17:01:31.905Z',
+                contractID,
+                contractName: 'MCR-MN-0001-SNBC',
+                submitInfo: updateInfoMock({
                     updatedAt: '2026-03-23T17:01:31.902Z',
-                    updatedBy: {
-                        __typename: 'UpdatedBy',
+                    updatedBy: mockUpdatedBy({
                         email: 'aang@example.com',
-                        role: 'STATE_USER',
                         familyName: 'Avatar',
                         givenName: 'Aang',
-                    },
+                    }),
                     updatedReason: 'Initial submission',
-                },
-                submittedRevisions: [
+                }),
+                unlockInfo: null,
+                formData: mockEqroForm({
+                    eqroNewContractor: null,
+                    eqroProvisionMcoNewOptionalActivity: null,
+                    eqroProvisionNewMcoEqrRelatedActivities: null,
+                }),
+                documentZipPackages: [
                     {
-                        __typename: 'ContractRevision',
-                        id: 'ceec98af-7808-4956-9e23-59a76314a308',
-                        createdAt: '2026-03-23T17:01:08.048Z',
-                        updatedAt: '2026-03-23T17:01:31.905Z',
-                        contractID,
-                        contractName: 'MCR-MN-0001-SNBC',
-                        submitInfo: {
-                            __typename: 'UpdateInformation',
-                            updatedAt: '2026-03-23T17:01:31.902Z',
-                            updatedBy: {
-                                __typename: 'UpdatedBy',
-                                email: 'aang@example.com',
-                                role: 'STATE_USER',
-                                familyName: 'Avatar',
-                                givenName: 'Aang',
-                            },
-                            updatedReason: 'Initial submission',
-                        },
-                        unlockInfo: null,
-                        formData: {
-                            __typename: 'ContractFormData',
-                            programIDs: [
-                                'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                            ],
-                            populationCovered: 'MEDICAID',
-                            submissionType: 'CONTRACT_ONLY',
-                            dsnpContract: null,
-                            riskBasedContract: null,
-                            submissionDescription:
-                                'Submission that will be not subject to review',
-                            stateContacts: [
-                                {
-                                    __typename: 'StateContact',
-                                    name: 'anne smith',
-                                    givenName: 'anne',
-                                    familyName: 'smith',
-                                    suffix: '',
-                                    titleRole: 'tester',
-                                    email: 'anne@example.com',
-                                },
-                            ],
-                            supportingDocuments: [],
-                            contractType: 'BASE',
-                            contractExecutionStatus: 'EXECUTED',
-                            contractDocuments: [
-                                {
-                                    __typename: 'GenericDocument',
-                                    id: '57f32425-4bfd-4639-a290-e804cd4213fb',
-                                    name: 'contract_document.docx',
-                                    s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                    sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                    dateAdded: '2026-03-23T17:01:31.902Z',
-                                    downloadURL:
-                                        'http://localhost:4566/fake-download-url',
-                                },
-                            ],
-                            contractDateStart: '2026-01-01',
-                            contractDateEnd: '2026-12-31',
-                            managedCareEntities: ['PAHP'],
-                            federalAuthorities: [],
-                            inLieuServicesAndSettings: null,
-                            modifiedBenefitsProvided: null,
-                            modifiedGeoAreaServed: null,
-                            modifiedMedicaidBeneficiaries: null,
-                            modifiedRiskSharingStrategy: null,
-                            modifiedIncentiveArrangements: null,
-                            modifiedWitholdAgreements: null,
-                            modifiedStateDirectedPayments: null,
-                            modifiedPassThroughPayments: null,
-                            modifiedPaymentsForMentalDiseaseInstitutions: null,
-                            modifiedMedicalLossRatioStandards: null,
-                            modifiedOtherFinancialPaymentIncentive: null,
-                            modifiedEnrollmentProcess: null,
-                            modifiedGrevienceAndAppeal: null,
-                            modifiedNetworkAdequacyStandards: null,
-                            modifiedLengthOfContract: null,
-                            modifiedNonRiskPaymentArrangements: null,
-                            statutoryRegulatoryAttestation: null,
-                            statutoryRegulatoryAttestationDescription: null,
-                            eqroNewContractor: null,
-                            eqroProvisionMcoNewOptionalActivity: null,
-                            eqroProvisionNewMcoEqrRelatedActivities: null,
-                            eqroProvisionChipEqrRelatedActivities: null,
-                            eqroProvisionMcoEqrOrRelatedActivities: null,
-                            ilosRateDateStart: null,
-                            ilosRateDateEnd: null,
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                        },
-                        documentZipPackages: [
-                            {
-                                __typename: 'DocumentZipPackage',
-                                id: '67f89e06-0c48-41d0-933f-6568cc5fbdcf',
-                                s3URL: 's3://local-uploads/zips/contracts/ceec98af-7808-4956-9e23-59a76314a308/contract-documents.zip',
-                                sha256: '35cbb48907a7949c17342746913a63290431355b4dde8bd6be3171e8ea2d99be', // pragma: allowlist secret
-                                documentType: 'CONTRACT_DOCUMENTS',
-                                createdAt: '2026-03-23T17:01:32.033Z',
-                                downloadUrl:
-                                    'http://localhost:4566/fake-zip-download-url',
-                            },
-                        ],
+                        s3BucketName: null,
+                        s3Key: null,
+                        __typename: 'DocumentZipPackage',
+                        id: '67f89e06-0c48-41d0-933f-6568cc5fbdcf',
+                        s3URL: 's3://local-uploads/zips/contracts/ceec98af-7808-4956-9e23-59a76314a308/contract-documents.zip',
+                        sha256: '35cbb48907a7949c17342746913a63290431355b4dde8bd6be3171e8ea2d99be', // pragma: allowlist secret
+                        documentType: 'CONTRACT_DOCUMENTS',
+                        createdAt: '2026-03-23T17:01:32.033Z',
+                        downloadUrl:
+                            'http://localhost:4566/fake-zip-download-url',
                     },
                 ],
-                contractRevision: {
-                    __typename: 'ContractRevision',
-                    id: 'ceec98af-7808-4956-9e23-59a76314a308',
-                    createdAt: '2026-03-23T17:01:08.048Z',
-                    updatedAt: '2026-03-23T17:01:31.905Z',
-                    contractID,
-                    contractName: 'MCR-MN-0001-SNBC',
-                    submitInfo: {
-                        __typename: 'UpdateInformation',
-                        updatedAt: '2026-03-23T17:01:31.902Z',
-                        updatedBy: {
-                            __typename: 'UpdatedBy',
-                            email: 'aang@example.com',
-                            role: 'STATE_USER',
-                            familyName: 'Avatar',
-                            givenName: 'Aang',
-                        },
-                        updatedReason: 'Initial submission',
-                    },
-                    unlockInfo: null,
-                    formData: {
-                        __typename: 'ContractFormData',
-                        programIDs: ['abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'],
-                        populationCovered: 'MEDICAID',
-                        submissionType: 'CONTRACT_ONLY',
-                        dsnpContract: null,
-                        riskBasedContract: null,
-                        submissionDescription:
-                            'Submission that will be not subject to review',
-                        stateContacts: [
-                            {
-                                __typename: 'StateContact',
-                                name: 'anne smith',
-                                givenName: 'anne',
-                                familyName: 'smith',
-                                suffix: '',
-                                titleRole: 'tester',
-                                email: 'anne@example.com',
-                            },
-                        ],
-                        supportingDocuments: [],
-                        contractType: 'BASE',
-                        contractExecutionStatus: 'EXECUTED',
-                        contractDocuments: [
-                            {
-                                __typename: 'GenericDocument',
-                                id: '57f32425-4bfd-4639-a290-e804cd4213fb',
-                                name: 'contract_document.docx',
-                                s3URL: 's3://local-uploads/TypeError: Failed to fetch/contract_document.docx',
-                                sha256: 'e6cc7c19ce9ab8f8d705fbe1bbf6978f5edbf5a32e08eeb7c4dd8920af204b3e', // pragma: allowlist secret
-                                dateAdded: '2026-03-23T17:01:31.902Z',
-                                downloadURL:
-                                    'http://localhost:4566/fake-download-url',
-                            },
-                        ],
-                        contractDateStart: '2026-01-01',
-                        contractDateEnd: '2026-12-31',
-                        managedCareEntities: ['PAHP'],
-                        federalAuthorities: [],
-                        inLieuServicesAndSettings: null,
-                        modifiedBenefitsProvided: null,
-                        modifiedGeoAreaServed: null,
-                        modifiedMedicaidBeneficiaries: null,
-                        modifiedRiskSharingStrategy: null,
-                        modifiedIncentiveArrangements: null,
-                        modifiedWitholdAgreements: null,
-                        modifiedStateDirectedPayments: null,
-                        modifiedPassThroughPayments: null,
-                        modifiedPaymentsForMentalDiseaseInstitutions: null,
-                        modifiedMedicalLossRatioStandards: null,
-                        modifiedOtherFinancialPaymentIncentive: null,
-                        modifiedEnrollmentProcess: null,
-                        modifiedGrevienceAndAppeal: null,
-                        modifiedNetworkAdequacyStandards: null,
-                        modifiedLengthOfContract: null,
-                        modifiedNonRiskPaymentArrangements: null,
-                        statutoryRegulatoryAttestation: null,
-                        statutoryRegulatoryAttestationDescription: null,
-                        eqroNewContractor: null,
-                        eqroProvisionMcoNewOptionalActivity: null,
-                        eqroProvisionNewMcoEqrRelatedActivities: null,
-                        eqroProvisionChipEqrRelatedActivities: null,
-                        eqroProvisionMcoEqrOrRelatedActivities: null,
-                        ilosRateDateStart: null,
-                        ilosRateDateEnd: null,
-                        ilosDocuments: [],
-                        ilosExternalRates: [],
-                    },
-                    documentZipPackages: [
-                        {
-                            __typename: 'DocumentZipPackage',
-                            id: '67f89e06-0c48-41d0-933f-6568cc5fbdcf',
-                            s3URL: 's3://local-uploads/zips/contracts/ceec98af-7808-4956-9e23-59a76314a308/contract-documents.zip',
-                            sha256: '35cbb48907a7949c17342746913a63290431355b4dde8bd6be3171e8ea2d99be', // pragma: allowlist secret
-                            documentType: 'CONTRACT_DOCUMENTS',
-                            createdAt: '2026-03-23T17:01:32.033Z',
-                            downloadUrl:
-                                'http://localhost:4566/fake-zip-download-url',
-                        },
-                    ],
-                },
-                rateRevisions: [],
-            },
+            }),
         ],
-        questions: mockContractQuestions(contractID),
         ...partial,
-    }
+    })
 }
 
 const mockContractStripped = (
@@ -4457,18 +2240,10 @@ const mockContractStripped = (
         createdAt: '2024-01-15T00:00:00.000Z',
         updatedAt: '2024-01-15T00:00:00.000Z',
         contractName: 'MCR-MN-0005-SNBC',
-        submitInfo: {
-            __typename: 'UpdateInformation',
+        submitInfo: updateInfoMock({
             updatedAt: '2024-01-15T00:00:00.000Z',
-            updatedBy: {
-                __typename: 'UpdatedBy',
-                email: 'example@state.com',
-                role: 'STATE_USER',
-                givenName: 'John',
-                familyName: 'Vila',
-            },
             updatedReason: 'Initial submission',
-        },
+        }),
         unlockInfo: null,
         formData: {
             __typename: 'ContractFormDataStripped',
@@ -4476,8 +2251,6 @@ const mockContractStripped = (
             populationCovered: 'MEDICAID',
             submissionType: 'CONTRACT_AND_RATES',
             contractType: 'BASE',
-            contractDateStart: '2024-01-01',
-            contractDateEnd: '2025-01-01',
             managedCareEntities: ['MCO'],
         },
     },
@@ -4497,18 +2270,10 @@ const mockEQROContractStripped = (
             createdAt: '2024-01-15T00:00:00.000Z',
             updatedAt: '2024-01-15T00:00:00.000Z',
             contractName: 'MCR-MN-0005-SNBC',
-            submitInfo: {
-                __typename: 'UpdateInformation',
+            submitInfo: updateInfoMock({
                 updatedAt: '2024-01-15T00:00:00.000Z',
-                updatedBy: {
-                    __typename: 'UpdatedBy',
-                    email: 'example@state.com',
-                    role: 'STATE_USER',
-                    givenName: 'John',
-                    familyName: 'Vila',
-                },
                 updatedReason: 'Initial EQRO submission',
-            },
+            }),
             unlockInfo: null,
             formData: {
                 __typename: 'ContractFormDataStripped',
@@ -4516,8 +2281,6 @@ const mockEQROContractStripped = (
                 populationCovered: 'MEDICAID_AND_CHIP',
                 submissionType: 'CONTRACT_ONLY',
                 contractType: 'BASE',
-                contractDateStart: '2024-01-01',
-                contractDateEnd: '2025-01-01',
                 managedCareEntities: ['MCO'],
             },
         },
@@ -4526,44 +2289,33 @@ const mockEQROContractStripped = (
 
 // A submitted ILOS submission as returned by indexIlosSubmissionsStripped.
 const mockILOSContractStripped = (
-    partial?: Partial<ContractStripped>
-): ContractStripped =>
-    mockContractStripped({
-        id: 'test-stripped-ilos-123',
-        contractSubmissionType: 'ILOS',
-        latestSubmittedRevision: {
-            __typename: 'ContractRevisionStripped',
-            id: 'test-stripped-ilos-revision-123',
-            contractID: 'test-stripped-ilos-123',
-            createdAt: '2024-01-15T00:00:00.000Z',
+    partial?: Partial<ILOSContractStripped>
+): ILOSContractStripped => ({
+    ...mockContractStripped(),
+    draftRevision: null,
+    id: 'test-stripped-ilos-123',
+    contractSubmissionType: 'ILOS',
+    latestSubmittedRevision: {
+        __typename: 'ContractRevisionStripped',
+        id: 'test-stripped-ilos-revision-123',
+        contractID: 'test-stripped-ilos-123',
+        createdAt: '2024-01-15T00:00:00.000Z',
+        updatedAt: '2024-01-15T00:00:00.000Z',
+        contractName: 'MCR-ILOS-MN-0005',
+        submitInfo: updateInfoMock({
             updatedAt: '2024-01-15T00:00:00.000Z',
-            contractName: 'MCR-ILOS-MN-0005',
-            submitInfo: {
-                __typename: 'UpdateInformation',
-                updatedAt: '2024-01-15T00:00:00.000Z',
-                updatedBy: {
-                    __typename: 'UpdatedBy',
-                    email: 'example@state.com',
-                    role: 'STATE_USER',
-                    givenName: 'John',
-                    familyName: 'Vila',
-                },
-                updatedReason: 'Initial ILOS submission',
-            },
-            unlockInfo: null,
-            formData: {
-                __typename: 'ContractFormDataStripped',
-                programIDs: ['d95394e5-44d1-45df-8151-1cc1ee66f100'],
-                populationCovered: null,
-                submissionType: 'CONTRACT_AND_RATES',
-                contractType: 'BASE',
-                managedCareEntities: [],
-                ilosRateDateStart: '2023-07-01T00:00:00.000Z',
-                ilosRateDateEnd: '2024-06-30T00:00:00.000Z',
-            },
+            updatedReason: 'Initial ILOS submission',
+        }),
+        unlockInfo: null,
+        formData: {
+            __typename: 'ContractFormDataStripped',
+            programIDs: ['d95394e5-44d1-45df-8151-1cc1ee66f100'],
+            ilosRateDateStart: '2023-07-01T00:00:00.000Z',
+            ilosRateDateEnd: '2024-06-30T00:00:00.000Z',
         },
-        ...partial,
-    })
+    },
+    ...partial,
+})
 
 const mockUnlockedContractStripped = (
     partial?: Partial<ContractStripped>
@@ -4581,26 +2333,22 @@ const mockUnlockedContractStripped = (
             updatedAt: '2024-02-01T00:00:00.000Z',
             contractName: 'MCR-MN-0005-SNBC',
             submitInfo: null,
-            unlockInfo: {
-                __typename: 'UpdateInformation',
+            unlockInfo: updateInfoMock({
                 updatedAt: '2024-02-01T00:00:00.000Z',
-                updatedBy: {
-                    __typename: 'UpdatedBy',
+                updatedBy: mockUpdatedBy({
                     email: 'cms@example.com',
                     role: 'CMS_USER',
                     givenName: 'Jane',
                     familyName: 'CMS',
-                },
+                }),
                 updatedReason: 'Unlocked for corrections',
-            },
+            }),
             formData: {
                 __typename: 'ContractFormDataStripped',
                 programIDs: ['d95394e5-44d1-45df-8151-1cc1ee66f100'],
                 populationCovered: 'MEDICAID',
                 submissionType: 'CONTRACT_AND_RATES',
                 contractType: 'BASE',
-                contractDateStart: '2024-01-01',
-                contractDateEnd: '2025-01-01',
                 managedCareEntities: ['MCO'],
             },
         },
@@ -4610,6 +2358,8 @@ const mockUnlockedContractStripped = (
 export {
     mockContractRevision,
     mockContractPackageDraft,
+    mockEQRODraftFormData,
+    mockEQROContractPackageDraft,
     mockEBContractPackageDraft,
     mockContractPackageSubmitted,
     mockContractWithLinkedRateSubmitted,
@@ -4621,6 +2371,7 @@ export {
     mockContractPackageUnlockedWithUnlockedType,
     mockRateRevision,
     mockContractPackageSubmittedWithQuestions,
+    mockContractPackageWithdrawn,
     mockContractPackageApproved,
     mockContractPackageApprovedWithQuestions,
     mockWithdrawnRates,

@@ -73,6 +73,8 @@ describe('revisionDiffHelpers', () => {
         // Create test contract data using API to mimic real data.
         const contract = await createAndSubmitTestContract(stateServer, 'FL', {
             ...baseFormData,
+            ilosRateDateStart: undefined,
+            ilosRateDateEnd: undefined,
             populationCovered: 'MEDICAID',
             dsnpContract: undefined,
             riskBasedContract: false,
@@ -677,6 +679,8 @@ describe('revisionDiffHelpers', () => {
 
         const contract = await createAndSubmitTestContract(stateServer, 'FL', {
             ...baseFormData,
+            ilosRateDateStart: undefined,
+            ilosRateDateEnd: undefined,
             programIDs: [statePrograms[0].id],
             contractDateStart: '2027-01-01',
             contractDateEnd: '2028-01-01',

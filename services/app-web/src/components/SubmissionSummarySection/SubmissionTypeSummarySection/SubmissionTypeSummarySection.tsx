@@ -144,8 +144,7 @@ export const SubmissionTypeSummarySection = ({
                         />
                     )}
                     {(contractFormData.riskBasedContract !== null ||
-                        (!isSubmitted &&
-                            contractFormData.riskBasedContract !== null)) && (
+                        (!isSubmitted && explainMissingData)) && (
                         <RiskBasedContractSummary
                             contractFormData={contractFormData}
                             explainMissingData={explainMissingData}

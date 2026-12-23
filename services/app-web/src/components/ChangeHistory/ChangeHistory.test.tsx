@@ -1,7 +1,12 @@
+import type { UndoUnlockPackagesFragmentFragment } from '../../gen/gqlClient'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChangeHistory } from './ChangeHistory'
 import {
+    mockDocument,
+    mockContractFormData,
+    mockUpdatedBy,
+    updateInfoMock,
     fetchCurrentUserMock,
     mockContractPackageSubmitted,
     mockContractPackageSubmittedWithRevisions,
@@ -23,7 +28,6 @@ import {
     RoutesRecord,
 } from '@mc-review/constants'
 import { Route, Routes } from 'react-router-dom'
-import { ContractUndoUnlockPackage } from '../../gen/gqlClient'
 
 const undoUnlockPackage = ({
     unlockedAt,
@@ -31,27 +35,28 @@ const undoUnlockPackage = ({
 }: {
     unlockedAt: Date
     undoneAt: Date
-}): ContractUndoUnlockPackage => {
-    const cmsUser = {
+}): UndoUnlockPackagesFragmentFragment => {
+    const cmsUser = mockUpdatedBy({
         email: 'zuko@example.com',
         role: 'CMS_USER',
         givenName: 'Zuko',
         familyName: 'Hotman',
-    }
+    })
     return {
         __typename: 'ContractUndoUnlockPackage',
-        undoUnlockInfo: {
+        undoUnlockInfo: updateInfoMock({
             updatedAt: undoneAt.toISOString(),
             updatedBy: cmsUser,
             updatedReason: 'Unlock was accidental',
-        },
+        }),
         draftContractRevisionSnapshot: {
+            __typename: 'UndoUnlockContractRevision',
             id: `discarded-revision-${undoneAt.toISOString()}`,
-            unlockInfo: {
+            unlockInfo: updateInfoMock({
                 updatedAt: unlockedAt.toISOString(),
                 updatedBy: cmsUser,
                 updatedReason: 'Unlocking for edits',
-            },
+            }),
         },
     }
 }
@@ -143,8 +148,10 @@ describe('Change History', () => {
                     cause: 'CONTRACT_SUBMISSION',
                     __typename: 'ContractPackageSubmission',
                     submitInfo: {
+                        __typename: 'UpdateInformation',
                         updatedAt: new Date('12/18/2023').toISOString(),
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'example@state.com',
                             role: 'STATE_USER',
                             givenName: 'John',
@@ -154,14 +161,18 @@ describe('Change History', () => {
                     },
                     submittedRevisions: [],
                     contractRevision: {
+                        __typename: 'ContractRevision',
+                        documentZipPackages: null,
                         contractName: 'MCR-MN-0005-SNBC',
                         createdAt: new Date('01/01/2024').toISOString(),
                         updatedAt: new Date('12/31/2024').toISOString(),
                         id: '123',
                         contractID: 'test-abc-123',
                         submitInfo: {
+                            __typename: 'UpdateInformation',
                             updatedAt: new Date('12/18/2023').toISOString(),
                             updatedBy: {
+                                __typename: 'UpdatedBy',
                                 email: 'example@state.com',
                                 role: 'STATE_USER',
                                 givenName: 'John',
@@ -170,8 +181,10 @@ describe('Change History', () => {
                             updatedReason: 'withdraw rate',
                         },
                         unlockInfo: {
+                            __typename: 'UpdateInformation',
                             updatedAt: new Date('12/18/2023').toISOString(),
                             updatedBy: {
+                                __typename: 'UpdatedBy',
                                 email: 'example@state.com',
                                 role: 'STATE_USER',
                                 givenName: 'John',
@@ -179,7 +192,7 @@ describe('Change History', () => {
                             },
                             updatedReason: 'withdraw rate',
                         },
-                        formData: {
+                        formData: mockContractFormData({
                             programIDs: [
                                 'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
                             ],
@@ -188,35 +201,32 @@ describe('Change History', () => {
                             riskBasedContract: true,
                             submissionDescription: 'A real submission',
                             supportingDocuments: [
-                                {
+                                mockDocument({
                                     s3URL: 's3://bucketname/key/contractsupporting1',
-                                    sha256: 'fakesha',
                                     name: 'contractSupporting1',
                                     dateAdded: new Date(
                                         '01/15/2024'
                                     ).toISOString(),
-                                },
-                                {
+                                }),
+                                mockDocument({
                                     s3URL: 's3://bucketname/key/contractSupporting2',
-                                    sha256: 'fakesha',
                                     name: 'contractSupporting2',
                                     dateAdded: new Date(
                                         '01/13/2024'
                                     ).toISOString(),
-                                },
+                                }),
                             ],
                             stateContacts: [],
                             contractType: 'AMENDMENT',
                             contractExecutionStatus: 'EXECUTED',
                             contractDocuments: [
-                                {
+                                mockDocument({
                                     s3URL: 's3://bucketname/key/contract',
-                                    sha256: 'fakesha',
                                     name: 'contract',
                                     dateAdded: new Date(
                                         '01/01/2024'
                                     ).toISOString(),
-                                },
+                                }),
                             ],
                             contractDateStart: new Date()
                                 .toISOString()
@@ -246,9 +256,7 @@ describe('Change History', () => {
                             statutoryRegulatoryAttestation: true,
                             statutoryRegulatoryAttestationDescription:
                                 'everything meets regulatory attestation',
-                            ilosDocuments: [],
-                            ilosExternalRates: [],
-                        },
+                        }),
                     },
                     rateRevisions: [],
                 },
@@ -451,6 +459,7 @@ describe('Change History', () => {
                         __typename: 'UpdateInformation',
                         updatedAt: '2024-02-02T17:45:39.173Z',
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'admin@example.com',
                             role: 'ADMIN_USER',
                             givenName: 'Admin',
@@ -464,6 +473,7 @@ describe('Change History', () => {
                             __typename: 'UpdateInformation',
                             updatedAt: '2024-01-25T21:13:56.174Z',
                             updatedBy: {
+                                __typename: 'UpdatedBy',
                                 email: 'admin@example.com',
                                 role: 'ADMIN_USER',
                                 givenName: 'Admin',
@@ -481,6 +491,7 @@ describe('Change History', () => {
                         __typename: 'UpdateInformation',
                         updatedAt: '2024-01-01T11:14:39.173Z',
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'example@state.com',
                             role: 'STATE_USER',
                             givenName: 'John',

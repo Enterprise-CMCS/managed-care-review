@@ -22,8 +22,7 @@ import { mockValidAdminUser, mockValidCMSUser } from './userGQLMock'
 
 const createContractQuestionSuccess = (
     question?:
-        | CreateContractQuestionInput
-        | Partial<CreateContractQuestionInput>
+        CreateContractQuestionInput | Partial<CreateContractQuestionInput>
 ): MockLink.MockedResponse<CreateContractQuestionMutation> => {
     const defaultQuestionInput: CreateContractQuestionInput = {
         // dueDate: '2100-11-11',
@@ -46,18 +45,25 @@ const createContractQuestionSuccess = (
         result: {
             data: {
                 createContractQuestion: {
+                    __typename: 'CreateContractQuestionPayload',
                     question: {
+                        __typename: 'ContractQuestion',
                         id: 'test123',
                         contractID: testInput.contractID,
                         createdAt: new Date().toISOString(),
                         addedBy: mockValidCMSUser(),
                         division: 'DMCO',
                         documents: testInput.documents.map((doc) => ({
+                            __typename: 'Document',
                             ...doc,
                             id: doc.name,
+                            downloadURL: doc.downloadURL ?? null,
+                            s3Key: null,
+                            s3BucketName: null,
                         })),
                         round: 1,
                         responses: [],
+                        actions: [],
                     },
                 },
             },
@@ -101,7 +107,9 @@ const createRateQuestionSuccess = (
         result: {
             data: {
                 createRateQuestion: {
+                    __typename: 'CreateRateQuestionPayload',
                     question: {
+                        __typename: 'RateQuestion',
                         id: 'test123',
                         createdAt: new Date().toISOString(),
                         rateID: testInput.rateID,
@@ -109,8 +117,12 @@ const createRateQuestionSuccess = (
                         division: 'DMCO',
                         round: 1,
                         documents: testInput.documents.map((doc) => ({
+                            __typename: 'Document',
                             ...doc,
                             id: doc.name,
+                            downloadURL: doc.downloadURL ?? null,
+                            s3Key: null,
+                            s3BucketName: null,
                         })),
                         responses: [],
                     },
@@ -171,6 +183,7 @@ const deleteContractQuestionMockSuccess = (
         result: {
             data: {
                 deleteContractQuestion: {
+                    __typename: 'DeleteContractQuestionPayload',
                     question: {
                         __typename: 'ContractQuestion',
                         id: input.questionID,
@@ -181,10 +194,13 @@ const deleteContractQuestionMockSuccess = (
                         round: 1,
                         documents: [
                             {
+                                __typename: 'Document',
                                 id: `${input.questionID}-document-1`,
                                 s3URL: `s3://bucketname/key/${input.questionID}-document-1`,
                                 name: `${input.questionID}-document-1`,
                                 downloadURL: 'https://example.com',
+                                s3BucketName: null,
+                                s3Key: null,
                             },
                         ],
                         responses: [],
@@ -240,6 +256,7 @@ const deleteContractQuestionResponseMockSuccess = (
         result: {
             data: {
                 deleteContractQuestionResponse: {
+                    __typename: 'DeleteContractQuestionResponsePayload',
                     question: {
                         __typename: 'ContractQuestion',
                         id: questionID,
@@ -250,10 +267,13 @@ const deleteContractQuestionResponseMockSuccess = (
                         round: 1,
                         documents: [
                             {
+                                __typename: 'Document',
                                 id: `${questionID}-document-1`,
                                 s3URL: `s3://bucketname/key/${questionID}-document-1`,
                                 name: `${questionID}-document-1`,
                                 downloadURL: 'https://example.com',
+                                s3BucketName: null,
+                                s3Key: null,
                             },
                         ],
                         // The deleted response is filtered out of subsequent reads.

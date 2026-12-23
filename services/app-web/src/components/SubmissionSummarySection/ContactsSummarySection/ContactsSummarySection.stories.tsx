@@ -35,24 +35,36 @@ const draft = mockContractPackageDraft({
         formData: mockContractFormData({
             stateContacts: [
                 {
+                    givenName: null,
+                    familyName: null,
+                    suffix: null,
                     __typename: 'StateContact',
                     name: 'State Contact 1',
                     titleRole: 'Test State Contact 1',
                     email: 'statecontact1@test.com',
                 },
                 {
+                    givenName: null,
+                    familyName: null,
+                    suffix: null,
                     __typename: 'StateContact',
                     name: 'State Contact 2',
                     titleRole: 'Test State Contact 2',
                     email: 'statecontact2@test.com',
                 },
                 {
+                    givenName: null,
+                    familyName: null,
+                    suffix: null,
                     __typename: 'StateContact',
                     name: 'State Contact 3',
                     titleRole: 'Test State Contact 3',
                     email: 'statecontact3@test.com',
                 },
                 {
+                    givenName: null,
+                    familyName: null,
+                    suffix: null,
                     __typename: 'StateContact',
                     name: 'State Contact 4',
                     titleRole: 'Test State Contact 4',
