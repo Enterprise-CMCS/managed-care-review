@@ -91,7 +91,7 @@
         "@trussworks/react-uswds": "^13.0.1",
         "@uswds/uswds": "~3.14.0",
         "@vitejs/plugin-react": "^6.3.1",
-        "amazon-cognito-identity-js": "^6.3.20",
+        "amazon-cognito-identity-js": "^10.0.4",
         "aws-amplify": "^5.3.42",
         "axios": "^1.22.0",
         "dayjs": "^1.11.23",
