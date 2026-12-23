@@ -32,7 +32,7 @@
         "@aws-sdk/lib-storage": "^3.1194.0",
         "@aws-sdk/s3-request-presigner": "^3.1194.0",
         "@graphql-typed-document-node/core": "^3.3.0",
-        "@launchdarkly/node-server-sdk": "9.18.0",
+        "@launchdarkly/node-server-sdk": "9.18.1",
         "@luckycatfactory/esbuild-graphql-loader": "^3.8.1",
         "@mc-review/common-code": "workspace:*",
         "@mc-review/constants": "workspace:*",
