@@ -20,7 +20,7 @@
         "aws-cdk": "^2.1151.0",
         "esbuild": "^0.28.2",
         "fs-extra": "^11.4.1",
-        "lint-staged": "^17.7.0",
+        "lint-staged": "^17.7.1",
         "prettier": "^3.10.3",
         "tsx": "^4.23.16",
         "typescript": "7.1.2"

@@ -213,8 +213,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       lint-staged:
-        specifier: ^17.7.0
-        version: 17.7.0
+        specifier: ^17.7.1
+        version: 17.7.1
       oxlint:
         specifier: 1.98.0
         version: 1.98.0(oxlint-tsgolint@7.1.2000)
@@ -262,8 +262,8 @@ importers:
         specifier: ^17.0.35
         version: 17.0.35
       lint-staged:
-        specifier: ^17.7.0
-        version: 17.7.0
+        specifier: ^17.7.1
+        version: 17.7.1
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -533,8 +533,8 @@ importers:
         specifier: ^3.2.1
         version: 3.2.1
       lint-staged:
-        specifier: ^17.7.0
-        version: 17.7.0
+        specifier: ^17.7.1
+        version: 17.7.1
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -587,8 +587,8 @@ importers:
         specifier: ^3.3.0
         version: 3.3.0(graphql@16.14.2)
       '@launchdarkly/node-server-sdk':
-        specifier: 9.18.0
-        version: 9.18.0(supports-color@5.5.0)
+        specifier: 9.18.1
+        version: 9.18.1(supports-color@5.5.0)
       '@luckycatfactory/esbuild-graphql-loader':
         specifier: ^3.8.1
         version: 3.8.1(esbuild@0.28.2)(graphql-tag@2.12.7(graphql@16.14.2))(graphql@16.14.2)
@@ -690,8 +690,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@types/aws-lambda':
-        specifier: ^8.10.165
-        version: 8.10.165
+        specifier: ^8.10.166
+        version: 8.10.166
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -720,8 +720,8 @@ importers:
         specifier: ^11.4.1
         version: 11.4.1
       lint-staged:
-        specifier: ^17.7.0
-        version: 17.7.0
+        specifier: ^17.7.1
+        version: 17.7.1
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
@@ -1010,8 +1010,8 @@ importers:
         specifier: ^2.2.1
         version: 2.2.1(launchdarkly-react-client-sdk@3.9.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       lint-staged:
-        specifier: ^17.7.0
-        version: 17.7.0
+        specifier: ^17.7.1
+        version: 17.7.1
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -1119,8 +1119,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       lint-staged:
-        specifier: ^17.7.0
-        version: 17.7.0
+        specifier: ^17.7.1
+        version: 17.7.1
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -1179,8 +1179,8 @@ importers:
         specifier: ^11.4.1
         version: 11.4.1
       lint-staged:
-        specifier: ^17.7.0
-        version: 17.7.0
+        specifier: ^17.7.1
+        version: 17.7.1
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -1194,8 +1194,8 @@ importers:
   services/local-dev-console:
     dependencies:
       '@launchdarkly/node-server-sdk':
-        specifier: 9.18.0
-        version: 9.18.0(supports-color@10.2.2)
+        specifier: 9.18.1
+        version: 9.18.1(supports-color@10.2.2)
       '@mc-review/common-code':
         specifier: workspace:*
         version: link:../../packages/common-code
@@ -3703,11 +3703,11 @@ packages:
   '@launchdarkly/js-sdk-common@2.34.0':
     resolution: {integrity: sha512-Up2h8ctiu9vMAR4xaoAr7S+xVaIT6vjIMiTg2424XCdwliTT6k08Swq1N3y6ttZG3NZ0gW2LDKsznN2Za3vB0g==}
 
-  '@launchdarkly/js-server-sdk-common@2.28.0':
-    resolution: {integrity: sha512-Ffe5/wRnCkA4cc/hQTjRfExRlgNMkC4x16V2xu54CCCQXS9vHzg9VgjehFDg+ZktvN3uLy6r8iqNf7uS7YiUDw==}
+  '@launchdarkly/js-server-sdk-common@2.28.1':
+    resolution: {integrity: sha512-PLFLGIYPiGG3RD6rhrC/ljuxGgxG4mjLCk5NnhHieZs0SlBRf1QtN54pfBtLSG2Nb/NhpO++yaOmlLgelCyw/Q==}
 
-  '@launchdarkly/node-server-sdk@9.18.0':
-    resolution: {integrity: sha512-F6+ILG5TCz+ntvnQfrW7nlbsN+/N8S38B5hCV+kgjkF4Xg+ypXO5u8rXO59nZSbr2d7miPyprRc36/1grjBpAw==}
+  '@launchdarkly/node-server-sdk@9.18.1':
+    resolution: {integrity: sha512-cmJ67JputOIrUizxq+mKmqmsJlHXumNyGnpwUYH9NdGKbrL5pvSGpdpiC3fjN7t0JC/no2W6IE1N1RBKA8Iu/Q==}
 
   '@lit-labs/ssr-dom-shim@1.6.0':
     resolution: {integrity: sha512-VHb0ALPMTlgKjM6yIxxoQNnpKyUKLD04VzeQdsiXkMqkvYlAHxq9glGLmgbb889/1GsohSOAjvQYoiBppXFqrQ==}
@@ -5574,8 +5574,8 @@ packages:
   '@types/aria-query@5.0.4':
     resolution: {integrity: sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==}
 
-  '@types/aws-lambda@8.10.165':
-    resolution: {integrity: sha512-zV/gCSRMFsLEmU/IjbDSP62ASJYKQx2CGR1nuwUFJapA3kDYdB1xQ9JUkUDo+N0Mx9j69qTJK6i41ZpGvILvQQ==}
+  '@types/aws-lambda@8.10.166':
+    resolution: {integrity: sha512-D0K6JnYd9O8ufmvN+bVyiPuTXjwA1ip57btiuKtLgccYKbmyV1vWJdS/h2vd2IEYddCaTXpb3sxOTya1PLYjgA==}
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -8565,8 +8565,8 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
-  lint-staged@17.7.0:
-    resolution: {integrity: sha512-Sd6NxkMgy7tSRicpCTSUWxnE6gIdAdaZvHGqo/AVlhkosx5YbN+TGAY5Vz8qMn/4KKTceXRQidrkYd6paMybRw==}
+  lint-staged@17.7.1:
+    resolution: {integrity: sha512-JdwpDBcnWeHQY1XLVQVErxcpt5ty2s0u4gAEQ36n8GuJIa32R6w9FDg6uRJlPHt9jPigKHpM/TQkpWqkTvxj5Q==}
     engines: {node: '>=22.22.1'}
     hasBin: true
 
@@ -8706,10 +8706,6 @@ packages:
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
-
-  lru-cache@6.0.0:
-    resolution: {integrity: sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==}
-    engines: {node: '>=10'}
 
   lru.min@1.1.4:
     resolution: {integrity: sha512-DqC6n3QQ77zdFpCMASA1a3Jlb64Hv2N2DciFGkO/4L9+q/IpIAuRlKOvCXabtRW6cQf8usbmM6BE/TOPysCdIA==}
@@ -9967,11 +9963,6 @@ packages:
     resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
     hasBin: true
 
-  semver@7.5.4:
-    resolution: {integrity: sha512-1bCSESV6Pv+i21Hvpxp3Dx+pSD8lIPt8uVjRrxAUt/nbswYc+tK6Y2btiULjd4+fnq15PX+nqQDC7Oft7WkwcA==}
-    engines: {node: '>=10'}
-    hasBin: true
-
   semver@7.7.4:
     resolution: {integrity: sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==}
     engines: {node: '>=10'}
@@ -9979,6 +9970,11 @@ packages:
 
   semver@7.8.5:
     resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+    engines: {node: '>=10'}
+    hasBin: true
+
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -10992,9 +10988,6 @@ packages:
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
 
-  yallist@4.0.0:
-    resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
-
   yaml@2.9.0:
     resolution: {integrity: sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA==}
     engines: {node: '>= 14.6'}
@@ -11236,7 +11229,7 @@ snapshots:
   '@as-integrations/aws-lambda@4.0.1(@apollo/server@5.5.3(graphql@16.14.2)(supports-color@5.5.0))':
     dependencies:
       '@apollo/server': 5.5.3(graphql@16.14.2)(supports-color@5.5.0)
-      '@types/aws-lambda': 8.10.165
+      '@types/aws-lambda': 8.10.166
 
   '@asamuzakjp/css-color@7.1.9':
     dependencies:
@@ -14945,23 +14938,23 @@ snapshots:
 
   '@launchdarkly/js-sdk-common@2.34.0': {}
 
-  '@launchdarkly/js-server-sdk-common@2.28.0':
+  '@launchdarkly/js-server-sdk-common@2.28.1':
     dependencies:
       '@launchdarkly/js-sdk-common': 2.34.0
-      semver: 7.5.4
+      semver: 7.8.6
 
-  '@launchdarkly/node-server-sdk@9.18.0(supports-color@10.2.2)':
+  '@launchdarkly/node-server-sdk@9.18.1(supports-color@10.2.2)':
     dependencies:
       '@launchdarkly/eventsource': 0.2.8
-      '@launchdarkly/js-server-sdk-common': 2.28.0
+      '@launchdarkly/js-server-sdk-common': 2.28.1
       https-proxy-agent: 7.0.6(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
-  '@launchdarkly/node-server-sdk@9.18.0(supports-color@5.5.0)':
+  '@launchdarkly/node-server-sdk@9.18.1(supports-color@5.5.0)':
     dependencies:
       '@launchdarkly/eventsource': 0.2.8
-      '@launchdarkly/js-server-sdk-common': 2.28.0
+      '@launchdarkly/js-server-sdk-common': 2.28.1
       https-proxy-agent: 7.0.6(supports-color@5.5.0)
     transitivePeerDependencies:
       - supports-color
@@ -15153,7 +15146,7 @@ snapshots:
       '@octokit/core': 7.0.8
       '@octokit/oauth-authorization-url': 8.0.0
       '@octokit/oauth-methods': 6.0.5
-      '@types/aws-lambda': 8.10.165
+      '@types/aws-lambda': 8.10.166
       universal-user-agent: 7.0.3
 
   '@octokit/oauth-authorization-url@8.0.0': {}
@@ -16037,7 +16030,7 @@ snapshots:
       hermes-profile-transformer: 0.0.6
       node-stream-zip: 1.16.0
       ora: 5.4.1
-      semver: 7.8.5
+      semver: 7.8.6
       strip-ansi: 5.2.0
       wcwidth: 1.0.1
       yaml: 2.9.0
@@ -16108,7 +16101,7 @@ snapshots:
       node-fetch: 2.7.0
       open: 6.4.0
       ora: 5.4.1
-      semver: 7.8.5
+      semver: 7.8.6
       shell-quote: 1.12.0
       sudo-prompt: 9.2.1
     transitivePeerDependencies:
@@ -16136,7 +16129,7 @@ snapshots:
       fs-extra: 8.1.0
       graceful-fs: 4.2.11
       prompts: 2.4.2
-      semver: 7.8.5
+      semver: 7.8.6
     transitivePeerDependencies:
       - bufferutil
       - encoding
@@ -16984,7 +16977,7 @@ snapshots:
 
   '@types/aria-query@5.0.4': {}
 
-  '@types/aws-lambda@8.10.165': {}
+  '@types/aws-lambda@8.10.166': {}
 
   '@types/babel__core@7.20.5':
     dependencies:
@@ -20231,7 +20224,7 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
-  lint-staged@17.7.0:
+  lint-staged@17.7.1:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0
@@ -20378,10 +20371,6 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
-
-  lru-cache@6.0.0:
-    dependencies:
-      yallist: 4.0.0
 
   lru.min@1.1.4: {}
 
@@ -21813,13 +21802,11 @@ snapshots:
 
   semver@6.3.1: {}
 
-  semver@7.5.4:
-    dependencies:
-      lru-cache: 6.0.0
-
   semver@7.7.4: {}
 
   semver@7.8.5: {}
+
+  semver@7.8.6: {}
 
   send@0.19.2(supports-color@10.2.2):
     dependencies:
@@ -22922,8 +22909,6 @@ snapshots:
   y18n@5.0.8: {}
 
   yallist@3.1.1: {}
-
-  yallist@4.0.0: {}
 
   yaml@2.9.0: {}
 

@@ -48,7 +48,7 @@
         "cypress": "^15.20.1",
         "cypress-axe": "^1.7.0",
         "husky": "^9.1.7",
-        "lint-staged": "^17.7.0",
+        "lint-staged": "^17.7.1",
         "prettier": "^3.10.3"
     },
     "dependencies": {
