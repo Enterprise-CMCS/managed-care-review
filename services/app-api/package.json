@@ -32,7 +32,7 @@
         "@aws-sdk/lib-storage": "^3.1194.0",
         "@aws-sdk/s3-request-presigner": "^3.1194.0",
         "@graphql-typed-document-node/core": "^3.3.0",
-        "@launchdarkly/node-server-sdk": "9.18.0",
+        "@launchdarkly/node-server-sdk": "9.18.1",
         "@luckycatfactory/esbuild-graphql-loader": "^3.8.1",
         "@mc-review/common-code": "workspace:*",
         "@mc-review/constants": "workspace:*",
@@ -68,7 +68,7 @@
         "zod": "^4.6.7"
     },
     "devDependencies": {
-        "@types/aws-lambda": "^8.10.165",
+        "@types/aws-lambda": "^8.10.166",
         "@types/express": "^5.0.6",
         "@types/fs-extra": "^11.0.4",
         "@types/jsonwebtoken": "^9.0.10",
@@ -78,7 +78,7 @@
         "@vitest/coverage-v8": "^5.1.2",
         "esbuild": "^0.28.2",
         "fs-extra": "^11.4.1",
-        "lint-staged": "^17.7.0",
+        "lint-staged": "^17.7.1",
         "nodemon": "^3.1.14",
         "prettier": "^3.10.3",
         "tsx": "^4.23.16",
