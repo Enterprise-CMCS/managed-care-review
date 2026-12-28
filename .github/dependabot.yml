@@ -15,6 +15,9 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: '@prisma/client'
         update-types: ['version-update:semver-major']
+      # v10 removes CognitoUser; Amplify 5 still pins v6. Drop when migrating off Amplify 5.
+      - dependency-name: 'amazon-cognito-identity-js'
+        update-types: ['version-update:semver-major']
     groups:
       aws-cdk:
         applies-to: version-updates
