@@ -48,7 +48,7 @@
         "cypress": "^15.20.1",
         "cypress-axe": "^1.7.0",
         "husky": "^9.1.7",
-        "lint-staged": "^17.7.0",
+        "lint-staged": "^17.7.1",
         "prettier": "^3.10.3"
     },
     "dependencies": {
@@ -60,7 +60,7 @@
         "@mc-review/constants": "workspace:*",
         "cypress-file-upload": "^5.0.8",
         "cypress-pipe": "^2.0.1",
-        "axios": "^1.22.0",
+        "axios": "^1.23.0",
         "graphql": "^16.14.2",
         "@aws-sdk/signature-v4": "^3.374.0",
         "@aws-sdk/client-cognito-identity-provider": "^3.1194.0",
