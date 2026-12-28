@@ -38,7 +38,7 @@
     "devDependencies": {
         "@octokit/action": "^8.0.4",
         "csv-parser": "^3.2.1",
-        "lint-staged": "^17.7.0",
+        "lint-staged": "^17.7.1",
         "tsx": "^4.23.16",
         "typescript": "7.1.2",
         "uuid": "^14.0.3"
