@@ -85,7 +85,7 @@ describe('AppRoutes and routing configuration', () => {
             })
         ).toHaveAttribute(
             'href',
-            '/resources/MC-Review-State-User-Manual-November-2026.pdf'
+            '/resources/MC-Review-State-User-Manual-December-2026.pdf'
         )
 
         expect(
