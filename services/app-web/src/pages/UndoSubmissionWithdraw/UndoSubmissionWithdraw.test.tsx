@@ -1,4 +1,5 @@
 import {
+    mockContractPackageWithdrawn,
     fetchContractMockSuccess,
     fetchContractWithQuestionsMockSuccess,
     fetchCurrentUserMock,
@@ -13,7 +14,7 @@ import { RoutesRecord } from '@mc-review/constants'
 import { SubmissionSummary } from '../SubmissionSummary'
 import { UndoSubmissionWithdraw } from './UndoSubmissionWithdraw'
 import { waitFor, screen } from '@testing-library/react'
-import { Contract } from '../../gen/gqlClient'
+
 import { Location, NavigateFunction, Route, Routes } from 'react-router-dom'
 
 describe('UndoSubmissionWithdraw', () => {
@@ -276,26 +277,7 @@ describe('UndoSubmissionWithdraw', () => {
             id: 'test-abc-123',
             contractSubmissionType: 'HEALTH_PLAN',
         })
-        const withdrawnContract: Contract = {
-            ...contract,
-            reviewStatus: 'WITHDRAWN',
-            consolidatedStatus: 'WITHDRAWN',
-            status: 'RESUBMITTED',
-            reviewStatusActions: [
-                {
-                    contractID: contract.id,
-                    updatedAt: new Date().toISOString(),
-                    updatedBy: {
-                        role: 'CMS_USER',
-                        givenName: 'bob',
-                        familyName: 'ddmas',
-                        email: 'bob@dmas.mn.gov',
-                    },
-                    actionType: 'WITHDRAW',
-                    updatedReason: 'a valid note',
-                },
-            ],
-        }
+        const withdrawnContract = mockContractPackageWithdrawn(contract)
         const { user } = renderWithProviders(
             <Routes>
                 <Route element={<SubmissionSideNav />}>

@@ -10,7 +10,10 @@ import type {
     ContractSubmissionType,
     CreateContractInput,
 } from '../../gen/gqlServer'
-import { CreateContractDocument } from '../../gen/gqlClient'
+import {
+    CreateContractDocument,
+    type CreateContractMutationVariables,
+} from '../../gen/gqlClient'
 import { testCMSUser } from '../../testHelpers/userHelpers'
 import type { Context } from '../../handlers/apollo_gql'
 import type { Store } from '../../postgres'
@@ -67,7 +70,7 @@ describe('createContract', () => {
     it('creates an ILOS submission with ILOS fields and no health plan fields', async () => {
         const server = await constructTestPostgresServer()
 
-        const input: CreateContractInput = {
+        const input: CreateContractMutationVariables['input'] = {
             programIDs: ['5c10fe9f-bec9-416f-a20c-718b152ad633'],
             submissionType: 'CONTRACT_AND_RATES',
             submissionDescription: 'An ILOS Actuarial Report',
@@ -118,7 +121,7 @@ describe('createContract', () => {
     it('returns an error naming every missing ILOS field on create', async () => {
         const server = await constructTestPostgresServer()
 
-        const input: CreateContractInput = {
+        const input: CreateContractMutationVariables['input'] = {
             programIDs: ['5c10fe9f-bec9-416f-a20c-718b152ad633'],
             submissionType: 'CONTRACT_AND_RATES',
             submissionDescription: 'An ILOS Actuarial Report',

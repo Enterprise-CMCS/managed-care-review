@@ -1,5 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import {
+    draftRateDataMock,
+    mockRateForm,
+    mockActuaryContact,
+    mockDocument,
     mockContractPackageDraft,
     mockContractPackageSubmitted,
     mockMNState,
@@ -15,7 +19,7 @@ import {
 } from '@mc-review/mocks'
 import { renderWithProviders } from '../../../../testHelpers'
 import { RateDetailsSummarySection } from './RateDetailsSummarySection'
-import { Rate } from '../../../../gen/gqlClient'
+
 import { ActuaryCommunicationRecord } from '@mc-review/submissions'
 import * as usePreviousSubmission from '../../../../hooks/usePreviousSubmission'
 
@@ -23,128 +27,68 @@ describe('RateDetailsSummarySection', () => {
     const draftContract = mockContractPackageDraft()
     const submittedContract = mockContractPackageSubmitted()
     const statePrograms = mockMNState().programs
-    const makeMockRateInfos = (): Rate[] => {
-        return [
-            {
-                id: '1234',
-                webURL: 'https://testmcreview.example/rates/1234',
-                createdAt: new Date('01/01/2021').toISOString(),
-                updatedAt: new Date('01/01/2021').toISOString(),
-                status: 'DRAFT',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'DRAFT',
-                state: mockMNState(),
-                stateCode: 'MN',
-                stateNumber: 5,
-                parentContractID: 'test-abc-123',
-                revisions: [],
-                draftRevision: {
-                    id: '1234',
-                    rateID: '5678',
-                    createdAt: new Date('01/01/2021').toISOString(),
-                    updatedAt: new Date('01/01/2021').toISOString(),
-                    formData: {
-                        rateType: 'NEW',
-                        rateCapitationType: 'RATE_CELL',
-                        rateDocuments: [
-                            {
-                                s3URL: 's3://foo/bar/rate',
-                                name: 'rate docs test 1',
-                                sha256: 'fakesha',
-                                dateAdded: new Date().toISOString(),
-                            },
-                        ],
-                        supportingDocuments: [],
-                        rateDateStart: '2021-01-01',
-                        rateDateEnd: '2021-12-31',
-                        rateDateCertified: '2020-12-31',
-                        amendmentEffectiveDateStart: '2021-01-01',
-                        amendmentEffectiveDateEnd: '2021-12-31',
-                        rateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                        ],
-                        deprecatedRateProgramIDs: [],
-                        consolidatedRateProgramIDs: [
-                            'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce',
-                        ],
-                        certifyingActuaryContacts: [
-                            {
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Jimmy Jimerson',
-                                titleRole: 'Certifying Actuary',
-                                email: 'jj.actuary@test.com',
-                            },
-                        ],
-                        addtlActuaryContacts: [
-                            {
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Additional actuary',
-                                titleRole: 'Test Actuary Contact 1',
-                                email: 'additionalactuarycontact1@test.com',
-                            },
-                        ],
-                        actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
-                        packagesWithSharedRateCerts: [],
-                    },
-                },
-            },
-            {
-                id: '5678',
-                webURL: 'https://testmcreview.example/rates/5678',
-                createdAt: new Date('01/01/2021').toISOString(),
-                updatedAt: new Date('01/01/2021').toISOString(),
-                status: 'DRAFT',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'DRAFT',
-                state: mockMNState(),
-                stateCode: 'MN',
-                stateNumber: 5,
-                parentContractID: 'test-abc-123',
-                revisions: [],
-                draftRevision: {
-                    id: '1234',
-                    rateID: '5678',
-                    createdAt: new Date('01/01/2021').toISOString(),
-                    updatedAt: new Date('01/01/2021').toISOString(),
-                    formData: {
-                        rateType: 'AMENDMENT',
-                        rateCapitationType: 'RATE_CELL',
-                        rateDocuments: [
-                            {
-                                s3URL: 's3://foo/bar/rate',
-                                name: 'rate docs test 2',
-                                sha256: 'fakesha',
-                                dateAdded: new Date().toISOString(),
-                            },
-                        ],
-                        supportingDocuments: [],
-                        rateDateStart: '2021-01-01',
-                        rateDateEnd: '2021-12-31',
-                        rateDateCertified: '2020-12-31',
-                        amendmentEffectiveDateStart: '2021-01-01',
-                        amendmentEffectiveDateEnd: '2021-12-31',
-                        rateProgramIDs: [
-                            'd95394e5-44d1-45df-8151-1cc1ee66f100',
-                        ],
-                        deprecatedRateProgramIDs: [],
-                        consolidatedRateProgramIDs: [
-                            'd95394e5-44d1-45df-8151-1cc1ee66f100',
-                        ],
-                        certifyingActuaryContacts: [
-                            {
-                                actuarialFirm: 'DELOITTE',
-                                name: 'Timmy Timerson',
-                                titleRole: 'Certifying Actuary',
-                                email: 'tt.actuary@test.com',
-                            },
-                        ],
-                        addtlActuaryContacts: [],
-                        actuaryCommunicationPreference: 'OACT_TO_STATE',
-                        packagesWithSharedRateCerts: [],
-                    },
-                },
-            },
-        ]
+    const makeDraftWithTwoRates = () => {
+        const snbc = 'abbdf9b0-c49e-4c4c-bb6f-040cb7b51cce'
+        const pmap = 'd95394e5-44d1-45df-8151-1cc1ee66f100'
+        return mockContractPackageDraft({
+            draftRates: [
+                draftRateDataMock(
+                    { id: '1234', parentContractID: 'test-abc-123' },
+                    {
+                        rateID: '1234',
+                        formData: mockRateForm({
+                            rateType: 'NEW',
+                            rateProgramIDs: [snbc],
+                            consolidatedRateProgramIDs: [snbc],
+                            rateDocuments: [
+                                mockDocument({
+                                    s3URL: 's3://foo/bar/rate',
+                                    name: 'rate docs test 1',
+                                }),
+                            ],
+                            certifyingActuaryContacts: [
+                                mockActuaryContact({
+                                    name: 'Jimmy Jimerson',
+                                    email: 'jj.actuary@test.com',
+                                }),
+                            ],
+                            addtlActuaryContacts: [
+                                mockActuaryContact({
+                                    name: 'Additional actuary',
+                                    email: 'additionalactuarycontact1@test.com',
+                                }),
+                            ],
+                            actuaryCommunicationPreference: 'OACT_TO_ACTUARY',
+                        }),
+                    }
+                ),
+                draftRateDataMock(
+                    { id: '5678', parentContractID: 'test-abc-123' },
+                    {
+                        rateID: '5678',
+                        formData: mockRateForm({
+                            rateType: 'AMENDMENT',
+                            rateProgramIDs: [pmap],
+                            consolidatedRateProgramIDs: [pmap],
+                            rateDocuments: [
+                                mockDocument({
+                                    s3URL: 's3://foo/bar/rate',
+                                    name: 'rate docs test 2',
+                                }),
+                            ],
+                            certifyingActuaryContacts: [
+                                mockActuaryContact({
+                                    name: 'Timmy Timerson',
+                                    email: 'tt.actuary@test.com',
+                                }),
+                            ],
+                            addtlActuaryContacts: [],
+                            actuaryCommunicationPreference: 'OACT_TO_STATE',
+                        }),
+                    }
+                ),
+            ],
+        })
     }
 
     const apolloProviderCMSUser = {
@@ -438,20 +382,18 @@ describe('RateDetailsSummarySection', () => {
 
     it('does not render explain missing data text for a linked rate', async () => {
         const statePrograms = mockMNState().programs
-        const contract = mockContractWithLinkedRateDraft()
-        contract.draftRates![0].revisions[0].formData.rateDateStart = null
-        contract.draftRates![0].revisions[0].formData.rateDateEnd = null
-        contract.draftRates![0].revisions[0].formData.rateDateCertified = null
-        contract.draftRates![0].revisions[0].formData.rateCapitationType = null
-        contract.draftRates![0].revisions[0].formData.amendmentEffectiveDateEnd =
-            null
-        contract.draftRates![0].revisions[0].formData.amendmentEffectiveDateStart =
-            null
-        contract.draftRates![0].revisions[0].formData.rateCapitationType = null
-        contract.draftRates![0].revisions[0].formData.certifyingActuaryContacts =
-            []
-        contract.draftRates![0].revisions[0].formData.actuaryCommunicationPreference =
-            null
+        const contract = mockContractWithLinkedRateDraft({
+            submittedRateForm: {
+                rateDateStart: null,
+                rateDateEnd: null,
+                rateDateCertified: null,
+                rateCapitationType: null,
+                amendmentEffectiveDateEnd: null,
+                amendmentEffectiveDateStart: null,
+                certifyingActuaryContacts: [],
+                actuaryCommunicationPreference: null,
+            },
+        })
 
         await waitFor(() => {
             renderWithProviders(
@@ -474,12 +416,12 @@ describe('RateDetailsSummarySection', () => {
 
     it('renders the deprecated rate programs when no rate programs present on last submitted version of rate shown to state user editing draft contract with linked rates', async () => {
         const statePrograms = mockMNState().programs
-        const contract = mockContractWithLinkedRateDraft()
-        // manually fixup last submitted revision of that linked late so getVisibleLatest function works as expected
-        //  we only ever reference the last submitted for linked rates in contract form UI -  all this has to change when we do rate history
-        contract.draftRates![0].revisions[0].formData.deprecatedRateProgramIDs =
-            [statePrograms[0].id]
-        contract.draftRates![0].revisions[0].formData.rateProgramIDs = []
+        const contract = mockContractWithLinkedRateDraft({
+            submittedRateForm: {
+                deprecatedRateProgramIDs: [statePrograms[0].id],
+                rateProgramIDs: [],
+            },
+        })
 
         await waitFor(() => {
             renderWithProviders(
@@ -548,26 +490,23 @@ describe('RateDetailsSummarySection', () => {
             const contractWithRateDocsFormData = {
                 ...draftContract.draftRates[0].draftRevision.formData,
                 rateDocuments: [
-                    {
+                    mockDocument({
                         s3URL: 's3://foo/bar/rate',
                         name: 'rate docs test 1',
-                        sha256: 'fakesha',
                         dateAdded: new Date().toISOString(),
-                    },
+                    }),
                 ],
                 supportingDocuments: [
-                    {
+                    mockDocument({
                         s3URL: 's3://foo/bar/test-2',
                         name: 'supporting docs test 2',
-                        sha256: 'fakesha',
                         dateAdded: new Date().toISOString(),
-                    },
-                    {
+                    }),
+                    mockDocument({
                         s3URL: 's3://foo/bar/test-3',
                         name: 'supporting docs test 3',
-                        sha256: 'fakesha',
                         dateAdded: new Date().toISOString(),
-                    },
+                    }),
                 ],
             }
             const contractWithRateDocs = {
@@ -638,12 +577,11 @@ describe('RateDetailsSummarySection', () => {
             const contractWithRateDocsFormData = {
                 ...draftContract.draftRates[0].draftRevision.formData,
                 rateDocuments: [
-                    {
+                    mockDocument({
                         s3URL: 's3://foo/bar/rate',
                         name: 'rate docs test 1',
-                        sha256: 'fakesha',
                         dateAdded: new Date().toISOString(),
-                    },
+                    }),
                 ],
                 supportingDocuments: [],
             }
@@ -789,8 +727,7 @@ describe('RateDetailsSummarySection', () => {
     })
 
     it('renders multiple rate certifications with program names', async () => {
-        const draftContract = mockContractPackageDraft()
-        draftContract.draftRates = makeMockRateInfos()
+        const draftContract = makeDraftWithTwoRates()
         renderWithProviders(
             <RateDetailsSummarySection
                 contract={draftContract}
@@ -811,8 +748,7 @@ describe('RateDetailsSummarySection', () => {
     })
 
     it('renders multiple rate certifications with rate type', async () => {
-        const draftContract = mockContractPackageDraft()
-        draftContract.draftRates = makeMockRateInfos()
+        const draftContract = makeDraftWithTwoRates()
 
         renderWithProviders(
             <RateDetailsSummarySection
@@ -834,8 +770,7 @@ describe('RateDetailsSummarySection', () => {
     })
 
     it('renders multiple rate certifications with documents', async () => {
-        const draftSubmission = mockContractPackageDraft()
-        draftSubmission.draftRates = makeMockRateInfos()
+        const draftSubmission = makeDraftWithTwoRates()
         renderWithProviders(
             <RateDetailsSummarySection
                 contract={draftSubmission}
@@ -866,8 +801,7 @@ describe('RateDetailsSummarySection', () => {
     })
 
     it('renders multiple rate certifications with certifying actuaries and actuary communication preference', async () => {
-        const draftContract = mockContractPackageDraft()
-        draftContract.draftRates = makeMockRateInfos()
+        const draftContract = makeDraftWithTwoRates()
         renderWithProviders(
             <RateDetailsSummarySection
                 contract={draftContract}
@@ -940,10 +874,14 @@ describe('RateDetailsSummarySection', () => {
         submittedContract.packageSubmissions[0].rateRevisions[0].formData.packagesWithSharedRateCerts =
             [
                 {
+                    __typename: 'PackageWithSameRate',
+                    packageStatus: null,
                     packageId: '333b4225-5b49-4e82-aa71-be0d33d7418d',
                     packageName: 'MCR-MN-0001-SNBC',
                 },
                 {
+                    __typename: 'PackageWithSameRate',
+                    packageStatus: null,
                     packageId: '21467dba-6ae8-11ed-a1eb-0242ac120002',
                     packageName: 'MCR-MN-0002-PMAP',
                 },
@@ -1034,10 +972,14 @@ describe('RateDetailsSummarySection', () => {
             draftContract.draftRates[0].draftRevision.formData.packagesWithSharedRateCerts =
                 [
                     {
+                        __typename: 'PackageWithSameRate',
+                        packageStatus: null,
                         packageId: '333b4225-5b49-4e82-aa71-be0d33d7418d',
                         packageName: 'MCR-MN-0001-SNBC',
                     },
                     {
+                        __typename: 'PackageWithSameRate',
+                        packageStatus: null,
                         packageId: '21467dba-6ae8-11ed-a1eb-0242ac120002',
                         packageName: 'MCR-MN-0002-PMAP',
                     },
@@ -1104,10 +1046,15 @@ describe('RateDetailsSummarySection', () => {
     })
 
     it('displays missing info text for state users on unlocked submissions when Rate Medicaid populations not populated on historic submission with dsnp contract', async () => {
-        const draftContract = mockContractPackageDraft()
-        draftContract.draftRevision!.formData.dsnpContract = true
-        draftContract.draftRates![0].draftRevision!.formData.rateMedicaidPopulations =
-            []
+        const draftContract = mockContractPackageDraft({
+            formData: { dsnpContract: true },
+            draftRates: [
+                draftRateDataMock(
+                    { parentContractID: 'test-abc-123' },
+                    { formData: mockRateForm({ rateMedicaidPopulations: [] }) }
+                ),
+            ],
+        })
 
         renderWithProviders(
             <RateDetailsSummarySection
@@ -1377,6 +1324,9 @@ describe('RateDetailsSummarySection', () => {
             contract.packageSubmissions[0].rateRevisions[0].documentZipPackages =
                 [
                     {
+                        __typename: 'DocumentZipPackage',
+                        s3BucketName: null,
+                        s3Key: null,
                         id: 'zip-package-123',
                         s3URL: 's3://bucket-name/zips/rates/key/contract-documents.zip',
                         sha256: 'sha123',

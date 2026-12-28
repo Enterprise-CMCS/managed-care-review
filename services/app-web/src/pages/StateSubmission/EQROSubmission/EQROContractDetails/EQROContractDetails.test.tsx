@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom'
 import { RoutesRecord } from '@mc-review/constants'
 
 import {
+    mockDocument,
     fetchCurrentUserMock,
     fetchContractMockSuccess,
     mockContractPackageUnlockedWithUnlockedType,
@@ -1728,11 +1729,10 @@ describe('EQROContractDetails', () => {
         it('when existing file is removed, does not trigger missing documents alert on click but still saves the in progress draft', async () => {
             const draftContract = mockContractPackageUnlockedWithUnlockedType()
             draftContract.draftRevision.formData.contractDocuments = [
-                {
+                mockDocument({
                     name: 'aasdf3423af',
-                    sha256: 'fakesha',
                     s3URL: 's3://bucketname/key/fileName',
-                },
+                }),
             ]
             draftContract.draftRevision.formData.contractType = 'BASE'
             draftContract.draftRevision.formData.managedCareEntities = ['MCO']

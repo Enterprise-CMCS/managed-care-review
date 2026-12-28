@@ -300,7 +300,7 @@ describe('SubmissionSummary', () => {
                     contractSubmissionType: 'HEALTH_PLAN',
                 })
                 contract.packageSubmissions[0].contractRevision.documentZipPackages =
-                    undefined
+                    null
                 renderWithProviders(
                     <Routes>
                         <Route element={<SubmissionSideNav />}>
@@ -494,10 +494,10 @@ describe('SubmissionSummary', () => {
                         mockContractPackageUnlockedWithUnlockedType({
                             id: 'test-abc-123',
                             contractSubmissionType: 'HEALTH_PLAN',
+                            formData: {
+                                submissionDescription: 'NEW_DESCRIPTION',
+                            },
                         })
-
-                    contract.draftRevision!.formData.submissionDescription =
-                        'NEW_DESCRIPTION'
                     contract.packageSubmissions[0].contractRevision.formData.submissionDescription =
                         'OLD_DESCRIPTION'
 
@@ -1128,10 +1128,13 @@ describe('SubmissionSummary', () => {
                             contractSubmissionType: 'HEALTH_PLAN',
                             reviewStatusActions: [
                                 {
+                                    __typename: 'ContractReviewStatusActions',
+                                    dateApprovalReleasedToState: null,
                                     actionType: 'MARK_AS_APPROVED',
                                     contractID: 'test-abc-123',
                                     updatedAt: new Date().toISOString(),
                                     updatedBy: {
+                                        __typename: 'UpdatedBy',
                                         email: 'cmsapprover@example.com',
                                         familyName: 'Smith',
                                         givenName: 'John',
@@ -1752,10 +1755,13 @@ describe('SubmissionSummary', () => {
                         consolidatedStatus: 'RESUBMITTED',
                         reviewStatusActions: [
                             {
+                                __typename: 'ContractReviewStatusActions',
+                                dateApprovalReleasedToState: null,
                                 actionType: 'UNDER_REVIEW',
                                 contractID: 'test-abc-123',
                                 updatedAt: new Date().toISOString(),
                                 updatedBy: {
+                                    __typename: 'UpdatedBy',
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
                                     givenName: 'John',
@@ -1764,10 +1770,13 @@ describe('SubmissionSummary', () => {
                                 updatedReason: 'Some undo reason',
                             },
                             {
+                                __typename: 'ContractReviewStatusActions',
+                                dateApprovalReleasedToState: null,
                                 actionType: 'WITHDRAW',
                                 contractID: 'test-abc-123',
                                 updatedAt: new Date().toISOString(),
                                 updatedBy: {
+                                    __typename: 'UpdatedBy',
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
                                     givenName: 'John',
@@ -2342,10 +2351,13 @@ describe('SubmissionSummary', () => {
                     consolidatedStatus: 'APPROVED',
                     reviewStatusActions: [
                         {
+                            __typename: 'ContractReviewStatusActions',
+                            dateApprovalReleasedToState: null,
                             actionType: 'MARK_AS_APPROVED',
                             contractID: 'test-abc-123',
                             updatedAt: new Date().toISOString(),
                             updatedBy: {
+                                __typename: 'UpdatedBy',
                                 email: 'cmsapprover@example.com',
                                 familyName: 'Smith',
                                 givenName: 'John',
@@ -2535,10 +2547,13 @@ describe('SubmissionSummary', () => {
                         consolidatedStatus: 'APPROVED',
                         reviewStatusActions: [
                             {
+                                __typename: 'ContractReviewStatusActions',
+                                dateApprovalReleasedToState: null,
                                 actionType: 'MARK_AS_APPROVED',
                                 contractID: 'test-abc-123',
                                 updatedAt: new Date().toISOString(),
                                 updatedBy: {
+                                    __typename: 'UpdatedBy',
                                     email: 'cmsapprover@example.com',
                                     familyName: 'Smith',
                                     givenName: 'John',
@@ -2725,6 +2740,9 @@ describe('SubmissionSummary', () => {
             contract.packageSubmissions[0].contractRevision.formData.stateContacts =
                 [
                     {
+                        givenName: null,
+                        familyName: null,
+                        suffix: null,
                         __typename: 'StateContact',
                         name: 'Test Person',
                         titleRole: 'Title',

@@ -4,8 +4,7 @@
     "main": "build/index.js",
     "types": "build/index.d.ts",
     "scripts": {
-        "build": "tsc && pnpm copy-gen-code",
-        "copy-gen-code": "mkdir -p build/gen && cp -r src/gen/* build/gen/ && find build/gen -name '*.ts' -delete"
+        "build": "tsc"
     },
     "dependencies": {
         "@mc-review/dates": "workspace:*",

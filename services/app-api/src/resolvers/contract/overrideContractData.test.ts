@@ -13,7 +13,7 @@ import { testAdminUser, testCMSUser } from '../../testHelpers/userHelpers'
 import { testLDService } from '../../testHelpers/launchDarklyHelpers'
 import { OverrideContractDataDocument } from '../../gen/gqlClient'
 import { assertAnErrorCode } from '../../testHelpers'
-import type { GenericDocument } from '../../gen/gqlServer'
+import type { GenericDocument } from '../../gen/gqlClient'
 import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
 
 describe('overrideContractData resolver', () => {
@@ -250,7 +250,7 @@ describe('overrideContractData resolver', () => {
             contractID: submittedContract.id,
             description: 'Override initiallySubmittedAt',
             overrides: {
-                initiallySubmittedAt: overrideDate,
+                initiallySubmittedAt: new Date(overrideDate),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })
@@ -275,7 +275,7 @@ describe('overrideContractData resolver', () => {
             contractID: submittedContract.id,
             description: 'Override initiallySubmittedAt',
             overrides: {
-                initiallySubmittedAt: overrideDate,
+                initiallySubmittedAt: new Date(overrideDate),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })
@@ -382,7 +382,7 @@ describe('overrideContractData resolver', () => {
                             documentOp: 'OVERRIDE',
                             documentID: targetDoc.id,
                             documentSha256: targetDoc.sha256,
-                            dateAdded: overrideDate,
+                            dateAdded: new Date(overrideDate),
                             dateAddedOp: 'OVERRIDE',
                         },
                     ],
@@ -397,10 +397,7 @@ describe('overrideContractData resolver', () => {
             (doc: GenericDocument) => doc.id === targetDoc.id
         )
 
-        expect(returnedDoc).toBeDefined()
-        expect(new Date(returnedDoc!.dateAdded!).toISOString()).toBe(
-            overrideDate
-        )
+        expect(returnedDoc).toMatchObject({ dateAdded: new Date(overrideDate) })
     })
 
     it('clears resolver-created scalar and document overrides back to base data', async () => {
@@ -436,8 +433,8 @@ describe('overrideContractData resolver', () => {
             submittedContract.packageSubmissions[0].contractRevision
         const baseContractDocs = baseRevision.formData.contractDocuments
         const baseSupportingDocs = baseRevision.formData.supportingDocuments
-        const baseContractDocA = baseContractDocs[0]
-        const baseContractDocB = baseContractDocs[1] ?? baseContractDocs[0]
+        expect(baseContractDocs).toHaveLength(2)
+        const [baseContractDocA, baseContractDocB] = baseContractDocs
         const baseSupportingDoc = baseSupportingDocs[0]
         const addedContractDocSha = 'resolver-added-contract-doc-sha'
         const addedSupportingDocSha = 'resolver-added-supporting-doc-sha'
@@ -456,7 +453,7 @@ describe('overrideContractData resolver', () => {
                             documentOp: 'OVERRIDE',
                             documentID: baseContractDocA.id,
                             documentSha256: baseContractDocA.sha256,
-                            dateAdded: aOverrideDate,
+                            dateAdded: new Date(aOverrideDate),
                             dateAddedOp: 'OVERRIDE',
                         },
                         {
@@ -494,7 +491,7 @@ describe('overrideContractData resolver', () => {
                             documentOp: 'OVERRIDE',
                             documentID: baseContractDocB.id,
                             documentSha256: baseContractDocB.sha256,
-                            dateAdded: bOverrideDate,
+                            dateAdded: new Date(bOverrideDate),
                             dateAddedOp: 'OVERRIDE',
                         },
                     ],
@@ -508,20 +505,18 @@ describe('overrideContractData resolver', () => {
         const overriddenSupportingDocs = overriddenFormData.supportingDocuments
         expect(overriddenFormData?.contractType).toBe('AMENDMENT')
         expect(overriddenContractDocs).toHaveLength(baseContractDocs.length + 1)
-        expect(
-            new Date(
-                overriddenContractDocs.find(
-                    (doc: GenericDocument) => doc.id === baseContractDocA.id
-                )!.dateAdded!
-            ).toISOString()
-        ).toBe(aOverrideDate)
-        expect(
-            new Date(
-                overriddenContractDocs.find(
-                    (doc: GenericDocument) => doc.id === baseContractDocB.id
-                )!.dateAdded!
-            ).toISOString()
-        ).toBe(bOverrideDate)
+        expect(overriddenContractDocs).toContainEqual(
+            expect.objectContaining({
+                id: baseContractDocA.id,
+                dateAdded: new Date(aOverrideDate),
+            })
+        )
+        expect(overriddenContractDocs).toContainEqual(
+            expect.objectContaining({
+                id: baseContractDocB.id,
+                dateAdded: new Date(bOverrideDate),
+            })
+        )
         expect(
             overriddenContractDocs.some(
                 (doc: GenericDocument) => doc.sha256 === addedContractDocSha
@@ -597,12 +592,14 @@ describe('overrideContractData resolver', () => {
             (doc: GenericDocument) => doc.id === baseSupportingDoc.id
         )
 
-        expect(new Date(clearedContractDocA!.dateAdded).toISOString()).toBe(
-            new Date(baseContractDocA.dateAdded).toISOString()
-        )
-        expect(new Date(clearedContractDocB!.dateAdded).toISOString()).toBe(
-            new Date(baseContractDocB.dateAdded).toISOString()
-        )
+        expect(baseContractDocA.dateAdded).toBeInstanceOf(Date)
+        expect(clearedContractDocA).toMatchObject({
+            dateAdded: baseContractDocA.dateAdded,
+        })
+        expect(baseContractDocB.dateAdded).toBeInstanceOf(Date)
+        expect(clearedContractDocB).toMatchObject({
+            dateAdded: baseContractDocB.dateAdded,
+        })
         expect(clearedSupportingDoc).toEqual(
             expect.objectContaining({
                 id: baseSupportingDoc.id,

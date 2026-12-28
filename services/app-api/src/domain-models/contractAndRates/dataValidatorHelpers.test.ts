@@ -20,10 +20,8 @@ import {
     mockDraftILOSContract,
     must,
 } from '../../testHelpers'
-import type {
-    ContractDraftRevisionFormDataInput,
-    ContractFormData,
-} from '../../gen/gqlClient'
+import type { ContractDraftRevisionFormDataInput } from '../../gen/gqlServer'
+import type { ContractFormData } from '../../gen/gqlClient'
 import { sharedTestPrismaClient } from '../../testHelpers/storeHelpers'
 import { NewPostgresStore } from '../../postgres'
 import type { ContractType } from './contractTypes'
@@ -53,6 +51,8 @@ describe('Health plan parsing and validation', () => {
             const stateCode = 'KY'
             const formData = {
                 ...mockGqlContractDraftRevisionFormDataInput(stateCode),
+                ilosRateDateStart: undefined,
+                ilosRateDateEnd: undefined,
                 contractDateStart: new Date(2025, 5, 1),
                 contractDateEnd: new Date(2026, 4, 30),
                 statutoryRegulatoryAttestation: true,
@@ -94,6 +94,8 @@ describe('Health plan parsing and validation', () => {
             const stateCode = 'KY'
             const formData = {
                 ...mockGqlContractDraftRevisionFormDataInput(stateCode),
+                ilosRateDateStart: undefined,
+                ilosRateDateEnd: undefined,
                 stateContacts: [
                     {
                         name: 'Bill',
@@ -180,8 +182,10 @@ describe('Health plan parsing and validation', () => {
             const stateCode = 'KY'
             const formData: ContractDraftRevisionFormDataInput = {
                 ...mockGqlContractDraftRevisionFormDataInput(stateCode),
-                contractDateStart: '2025-06-01',
-                contractDateEnd: '2026-05-30',
+                ilosRateDateStart: undefined,
+                ilosRateDateEnd: undefined,
+                contractDateStart: new Date('2025-06-01'),
+                contractDateEnd: new Date('2026-05-30'),
                 statutoryRegulatoryAttestation: false,
                 statutoryRegulatoryAttestationDescription: undefined,
                 stateContacts: [
@@ -1368,16 +1372,8 @@ describe('EQRO parsing and validation', () => {
             const base = baseCurrentFormData()
             const formData: ContractDraftRevisionFormDataInput = {
                 ...base,
-                contractDateStart: '2025-06-01',
-                contractDateEnd: '2026-05-30',
-                contractDocuments: base.contractDocuments.map((doc) => ({
-                    ...doc,
-                    dateAdded: doc.dateAdded?.toISOString(),
-                })),
-                supportingDocuments: base.supportingDocuments.map((doc) => ({
-                    ...doc,
-                    dateAdded: doc.dateAdded?.toISOString(),
-                })),
+                contractDateStart: new Date('2025-06-01'),
+                contractDateEnd: new Date('2026-05-30'),
                 stateContacts: [
                     {
                         name: 'Bill',

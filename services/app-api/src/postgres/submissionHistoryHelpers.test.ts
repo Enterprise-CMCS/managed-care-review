@@ -896,7 +896,7 @@ describe('buildRateSubmissionHistory', () => {
             rateID,
             description: 'Override rate initially submitted at',
             overrides: {
-                initiallySubmittedAt: '2020-01-15T00:00:00.000Z',
+                initiallySubmittedAt: new Date('2020-01-15T00:00:00.000Z'),
                 initiallySubmittedAtOp: 'OVERRIDE',
             },
         })

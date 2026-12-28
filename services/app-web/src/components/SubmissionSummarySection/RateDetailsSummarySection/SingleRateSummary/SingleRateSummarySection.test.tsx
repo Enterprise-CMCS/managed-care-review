@@ -11,7 +11,6 @@ import {
 } from '@mc-review/mocks'
 import { screen, within } from '@testing-library/react'
 import { rateWithHistoryMock } from '@mc-review/mocks'
-import type { Contract } from '../../../../gen/gqlClient'
 
 describe('SingleRateSummarySection', () => {
     it('can render rate details without errors', async () => {
@@ -167,13 +166,6 @@ describe('SingleRateSummarySection', () => {
     })
 
     it('renders contract actions correctly after rate withdraw', async () => {
-        const rateData = rateWithHistoryMock()
-        const parentContractRev =
-            rateData.packageSubmissions?.[2].contractRevisions[0]
-        if (!parentContractRev) {
-            throw new Error('no parent')
-        }
-
         const withdrawnContractOne = mockContractPackageSubmittedWithRevisions({
             id: 'c-01',
         })
@@ -191,13 +183,17 @@ describe('SingleRateSummarySection', () => {
             withdrawnContractTwo.packageSubmissions[0].contractRevision
                 .contractName
 
-        const withdrawnFromContracts = [
-            withdrawnContractOne,
-            withdrawnContractTwo as Contract,
-        ]
-
-        // add in contracts this rate was withdrawn from
-        rateData.withdrawnFromContracts = withdrawnFromContracts
+        const rateData = rateWithHistoryMock({
+            withdrawnFromContracts: [
+                withdrawnContractOne,
+                { ...withdrawnContractTwo, __typename: 'Contract' },
+            ],
+        })
+        const parentContractRev =
+            rateData.packageSubmissions?.[2].contractRevisions[0]
+        if (!parentContractRev) {
+            throw new Error('no parent')
+        }
 
         renderWithProviders(
             <SingleRateSummarySection
@@ -269,7 +265,7 @@ describe('SingleRateSummarySection', () => {
         it('should not display missing field text to CMS users', async () => {
             const rateData = mockEmptyRateData()
             rateData!.packageSubmissions![0].rateRevision.documentZipPackages =
-                undefined
+                null
 
             renderWithProviders(
                 <SingleRateSummarySection
@@ -302,7 +298,7 @@ describe('SingleRateSummarySection', () => {
         it('should display missing field text to state users', async () => {
             const rateData = mockEmptyRateData()
             rateData!.packageSubmissions![0].rateRevision.documentZipPackages =
-                undefined
+                null
 
             if (
                 !rateData.packageSubmissions ||

@@ -69,7 +69,12 @@ type CreateContractResultFn = Mock<
 >
 
 const createContractSuccess: ApolloLink.Result<CreateContractMutation> = {
-    data: { createContract: { contract: ilosDraft } },
+    data: {
+        createContract: {
+            __typename: 'CreateContractPayload',
+            contract: ilosDraft,
+        },
+    },
 }
 
 const createContractFailure: ApolloLink.Result<CreateContractMutation> = {
@@ -78,7 +83,12 @@ const createContractFailure: ApolloLink.Result<CreateContractMutation> = {
 
 const updateContractSuccess: ApolloLink.Result<UpdateContractDraftRevisionMutation> =
     {
-        data: { updateContractDraftRevision: { contract: ilosDraft } },
+        data: {
+            updateContractDraftRevision: {
+                __typename: 'UpdateContractDraftRevisionPayload',
+                contract: ilosDraft,
+            },
+        },
     }
 
 const updateContractMock = {

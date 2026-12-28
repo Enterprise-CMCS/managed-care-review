@@ -16,7 +16,6 @@ import { RateSummary } from '../RateSummary'
 import { RateWithdraw } from './RateWithdraw'
 import { waitFor, screen } from '@testing-library/react'
 import { RateSummarySideNav } from '../SubmissionSideNav/RateSummarySideNav'
-import { Rate } from '../../gen/gqlClient'
 
 describe('RateWithdraw', () => {
     it('can withdraw a rate', async () => {
@@ -27,7 +26,7 @@ describe('RateWithdraw', () => {
             id: 'test-rate-123',
             parentContractID: 'test-contract-123',
         })
-        const withdrawnRate: Rate = {
+        const withdrawnRate: typeof rate = {
             ...rate,
             reviewStatus: 'WITHDRAWN',
             consolidatedStatus: 'WITHDRAWN',

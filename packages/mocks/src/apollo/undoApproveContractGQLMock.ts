@@ -1,16 +1,19 @@
 import { MockLink } from '@apollo/client/testing'
 import {
-    Contract,
     UndoApproveContractDocument,
     UndoApproveContractMutation,
 } from '../gen/gqlClient'
-import { mockContractPackageSubmittedWithQuestions } from './contractPackageDataMock'
+
+import {
+    type ContractWithQuestions,
+    mockContractPackageSubmittedWithQuestions,
+} from './contractPackageDataMock'
 import { GraphQLError } from 'graphql/error'
 
 const undoApproveContractMockSuccess = (
     params: {
         contractID?: string
-        contractData?: Partial<Contract>
+        contractData?: Partial<ContractWithQuestions>
         updatedReason?: string
     } = {}
 ): MockLink.MockedResponse<UndoApproveContractMutation> => {
@@ -45,6 +48,7 @@ const undoApproveContractMockSuccess = (
         result: {
             data: {
                 undoApproveContract: {
+                    __typename: 'UndoApproveContractPayload',
                     contract,
                 },
             },

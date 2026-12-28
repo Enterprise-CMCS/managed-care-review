@@ -4,8 +4,7 @@ import { useS3 } from '../contexts/S3Context'
 import { BucketShortName } from '../s3'
 
 type ParsedDocumentWithLinkType =
-    | ({ url: string | null } & Document)
-    | GenericDocument
+    ({ url: string | null } & Document) | GenericDocument
 
 const useDocument = () => {
     const { getKey, getURL } = useS3()

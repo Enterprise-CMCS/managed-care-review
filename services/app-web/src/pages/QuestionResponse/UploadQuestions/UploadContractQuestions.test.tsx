@@ -18,6 +18,7 @@ import {
     iterableCmsUsersMockData,
     fetchContractWithQuestionsMockSuccess,
     mockContractPackageSubmittedWithQuestions,
+    mockContractPackageDraft,
 } from '@mc-review/mocks'
 import {
     createContractQuestionNetworkFailure,
@@ -772,7 +773,7 @@ describe('UploadContractQuestions', () => {
             })
             describe('errors', () => {
                 it('shows generic error if submission is a draft', async () => {
-                    const contract = mockContractPackageSubmittedWithQuestions()
+                    const contract = mockContractPackageDraft()
                     renderWithProviders(
                         <Routes>
                             <Route element={<SubmissionSideNav />}>

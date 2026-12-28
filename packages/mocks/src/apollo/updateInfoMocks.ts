@@ -1,24 +1,31 @@
-import { UpdateInformation } from '../gen/gqlClient'
+import type { UpdateInformationFieldsFragment } from '../gen/gqlClient'
 
-function updateInfoMock(
-    updatedAt?: Date,
-    updatedReason?: string
-): UpdateInformation {
-    const upAt = updatedAt
-        ? updatedAt.toISOString()
-        : '2023-01-01T16:54:39.173Z'
+type UpdatedBy = UpdateInformationFieldsFragment['updatedBy']
+
+export function mockUpdatedBy(overrides: Partial<UpdatedBy> = {}): UpdatedBy {
     return {
-        __typename: 'UpdateInformation',
-        updatedAt: upAt,
-        updatedBy: {
-            __typename: 'UpdatedBy',
-            givenName: 'Aang',
-            familyName: 'Hotman',
-            role: 'STATE_USER',
-            email: 'example@state.com',
-        },
-        updatedReason: updatedReason || 'initial submission',
+        __typename: 'UpdatedBy',
+        email: 'example@state.com',
+        role: 'STATE_USER',
+        givenName: 'John',
+        familyName: 'Vila',
+        ...overrides,
     }
 }
 
-export { updateInfoMock }
+export function updateInfoMock({
+    updatedAt,
+    updatedReason,
+    updatedBy = mockUpdatedBy(),
+}: {
+    updatedAt: string
+    updatedReason: string
+    updatedBy?: UpdatedBy
+}): UpdateInformationFieldsFragment {
+    return {
+        __typename: 'UpdateInformation',
+        updatedAt,
+        updatedBy,
+        updatedReason,
+    }
+}

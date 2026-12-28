@@ -50,6 +50,8 @@ describe('SubmissionTypeSummarySection', () => {
 
     it('can render submitted package without errors', async () => {
         const stateSubmission = mockContractPackageSubmitted()
+        stateSubmission.packageSubmissions[0].contractRevision.formData.riskBasedContract =
+            null
         renderWithProviders(
             <SubmissionTypeSummarySection
                 contract={stateSubmission}
@@ -75,6 +77,11 @@ describe('SubmissionTypeSummarySection', () => {
             })
         ).toBeInTheDocument()
         expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
+        expect(
+            screen.queryByRole('definition', {
+                name: /Is this a risk based contract/,
+            })
+        ).toBeNull()
         // We should never display missing field text on submission summary for submitted packages
         expect(
             screen.queryByText(/You must provide this information/)
@@ -132,10 +139,9 @@ describe('SubmissionTypeSummarySection', () => {
     })
 
     it('renders missing field message for population coverage question when expected', () => {
-        const draftContract = mockContractPackageDraft()
-        if (!draftContract.draftRevision)
-            throw Error('Unexpected error: no draftRevision')
-        draftContract.draftRevision.formData.populationCovered = undefined
+        const draftContract = mockContractPackageDraft({
+            formData: { populationCovered: null },
+        })
         renderWithProviders(
             <SubmissionTypeSummarySection
                 contract={draftContract}
@@ -160,10 +166,9 @@ describe('SubmissionTypeSummarySection', () => {
     })
 
     it('renders missing field message for risk based contract when expected', async () => {
-        const draftContract = mockContractPackageDraft()
-        if (!draftContract.draftRevision)
-            throw Error('Unexpected error: no draftRevision')
-        draftContract.draftRevision.formData.riskBasedContract = undefined
+        const draftContract = mockContractPackageDraft({
+            formData: { riskBasedContract: null },
+        })
         renderWithProviders(
             <SubmissionTypeSummarySection
                 contract={draftContract}
@@ -388,22 +393,21 @@ describe('SubmissionTypeSummarySection', () => {
     })
 
     it('renders program name with (retired) suffix for deprecated programs', async () => {
-        const draftContract = mockContractPackageDraft()
         const deprecatedProgramId = 'deprecated-program-id'
+        const draftContract = mockContractPackageDraft({
+            formData: { programIDs: [deprecatedProgramId] },
+        })
 
         // Add a deprecated program to the state programs list
         draftContract.state.programs.push({
+            __typename: 'Program',
+            deprecatedByProgramId: null,
             id: deprecatedProgramId,
             fullName: 'Old Program Full Name',
             name: 'Old Program',
             isRateProgram: false,
             isDeprecated: true,
         })
-
-        // Set the contract's programIDs to include the deprecated program
-        if (!draftContract.draftRevision)
-            throw Error('Unexpected error: no draftRevision')
-        draftContract.draftRevision.formData.programIDs = [deprecatedProgramId]
 
         renderWithProviders(
             <SubmissionTypeSummarySection

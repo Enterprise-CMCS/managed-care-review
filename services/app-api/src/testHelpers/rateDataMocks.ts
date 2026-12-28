@@ -7,7 +7,7 @@ import type {
 import type { StateCodeType } from '@mc-review/submissions'
 import { findStatePrograms } from '../postgres'
 import { must } from './assertionHelpers'
-import type { RateFormDataInput } from '../gen/gqlServer'
+import type { RateFormDataInput } from '../gen/gqlClient'
 
 const defaultRateData = () => ({
     id: '24fb2a5f-6d0d-4e26-9906-4de28927c882',

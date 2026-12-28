@@ -5,12 +5,15 @@ import { featureFlags } from '@mc-review/common-code'
 import {
     fetchContractWithQuestionsMockSuccess,
     fetchCurrentUserMock,
+    type ContractWithQuestions,
+    type ContractFormData,
+    mockDocument,
     mockContractFormData,
     mockContractPackageDraft,
     mockContractPackageSubmitted,
     mockValidCMSUser,
 } from '@mc-review/mocks'
-import { Contract, ContractFormData, User } from '../../../gen/gqlClient'
+import type { User } from '../../../gen/gqlClient'
 import { renderWithProviders } from '../../../testHelpers'
 import { SubmissionSideNav } from '../../SubmissionSideNav'
 import { SubmissionSummaryRoutes } from '../SubmissionSummaryRoutes'
@@ -31,14 +34,13 @@ const mockILOSFormData = (
         ilosRateDateStart: '2024-01-01',
         ilosRateDateEnd: '2024-12-31',
         ilosDocuments: [
-            {
-                __typename: 'GenericDocument',
+            mockDocument({
                 id: 'ilos-doc-1',
                 name: 'ilos-cost-report.pdf',
                 s3URL: 's3://bucketname/key/ilos-cost-report.pdf',
                 sha256: 'fakesha',
                 dateAdded: '2024-11-27',
-            },
+            }),
         ],
         ilosExternalRates: [],
         dsnpContract: null,
@@ -47,10 +49,10 @@ const mockILOSFormData = (
 
 // A submitted ILOS report. With no linked rates, the state gave an external rate control name.
 const mockSubmittedILOS = (
-    contractOverrides: Partial<Contract> = {},
+    contractOverrides: Partial<ContractWithQuestions> = {},
     formDataOverrides?: Partial<ContractFormData>,
     withLinkedRates = true
-): Contract => {
+): ContractWithQuestions => {
     const contract = mockContractPackageSubmitted({
         id: CONTRACT_ID,
         contractSubmissionType: 'ILOS',
@@ -72,7 +74,7 @@ const renderSummary = ({
     ilosFlag = true,
     onLocation,
 }: {
-    contract?: Contract
+    contract?: ContractWithQuestions
     user?: User
     route?: string
     ilosFlag?: boolean

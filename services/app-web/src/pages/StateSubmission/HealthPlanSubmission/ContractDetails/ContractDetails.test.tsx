@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom'
 import { RoutesRecord } from '@mc-review/constants'
 
 import {
+    mockDocument,
     fetchCurrentUserMock,
     fetchContractMockSuccess,
     mockContractPackageUnlockedWithUnlockedType,
@@ -230,8 +231,9 @@ describe('ContractDetails', () => {
 
     describe('Federal authorities', () => {
         it('displays correct form fields for federal authorities with medicaid contract', async () => {
-            const draftContract = mockContractPackageUnlockedWithUnlockedType()
-            draftContract.draftRevision!.formData.populationCovered = 'MEDICAID'
+            const draftContract = mockContractPackageUnlockedWithUnlockedType({
+                formData: { populationCovered: 'MEDICAID' },
+            })
 
             renderWithProviders(
                 <Routes>
@@ -277,8 +279,9 @@ describe('ContractDetails', () => {
         })
 
         it('displays correct form fields for federal authorities with CHIP only contract', async () => {
-            const draftContract = mockContractPackageUnlockedWithUnlockedType()
-            draftContract.draftRevision!.formData.populationCovered = 'CHIP'
+            const draftContract = mockContractPackageUnlockedWithUnlockedType({
+                formData: { populationCovered: 'CHIP' },
+            })
 
             renderWithProviders(
                 <Routes>
@@ -323,8 +326,9 @@ describe('ContractDetails', () => {
         })
 
         it('renders d-snp field when specific federal authorities are selected', async () => {
-            const draftContract = mockContractPackageUnlockedWithUnlockedType()
-            draftContract.draftRevision!.formData.populationCovered = 'MEDICAID'
+            const draftContract = mockContractPackageUnlockedWithUnlockedType({
+                formData: { populationCovered: 'MEDICAID' },
+            })
 
             renderWithProviders(
                 <Routes>
@@ -378,12 +382,13 @@ describe('ContractDetails', () => {
         })
 
         it('does not render d-snp field for CHIP-only contracts when chip automation is enabled', async () => {
-            const draftContract = mockContractPackageUnlockedWithUnlockedType()
-            draftContract.draftRevision!.formData.populationCovered = 'CHIP'
-            draftContract.draftRevision!.formData.federalAuthorities = [
-                'STATE_PLAN',
-            ]
-            draftContract.draftRevision!.formData.dsnpContract = true
+            const draftContract = mockContractPackageUnlockedWithUnlockedType({
+                formData: {
+                    populationCovered: 'CHIP',
+                    federalAuthorities: ['STATE_PLAN'],
+                    dsnpContract: true,
+                },
+            })
 
             renderWithProviders(
                 <Routes>
@@ -1395,11 +1400,10 @@ describe('ContractDetails', () => {
         it('when existing file is removed, does not trigger missing documents alert on click but still saves the in progress draft', async () => {
             const draftContract = mockContractPackageUnlockedWithUnlockedType()
             draftContract.draftRevision.formData.contractDocuments = [
-                {
+                mockDocument({
                     name: 'aasdf3423af',
-                    sha256: 'fakesha',
                     s3URL: 's3://bucketname/key/fileName',
-                },
+                }),
             ]
 
             renderWithProviders(
@@ -1740,9 +1744,9 @@ describe('ContractDetails', () => {
         it('errors when continuing without answering 438 attestation question', async () => {
             const draftContract = mockContractPackageUnlockedWithUnlockedType()
             draftContract.draftRevision.formData.statutoryRegulatoryAttestation =
-                undefined
+                null
             draftContract.draftRevision.formData.statutoryRegulatoryAttestationDescription =
-                undefined
+                null
             draftContract.draftRevision.formData.contractDateStart =
                 '2023-11-12'
             draftContract.draftRevision.formData.contractDateEnd = '2024-11-12'
@@ -1824,9 +1828,9 @@ describe('ContractDetails', () => {
         it('errors when continuing without description for 438 non-compliance', async () => {
             const draftContract = mockContractPackageUnlockedWithUnlockedType()
             draftContract.draftRevision.formData.statutoryRegulatoryAttestation =
-                undefined
+                null
             draftContract.draftRevision.formData.statutoryRegulatoryAttestationDescription =
-                undefined
+                null
             draftContract.draftRevision.formData.contractDateStart =
                 '2023-11-12'
             draftContract.draftRevision.formData.contractDateEnd = '2024-11-12'

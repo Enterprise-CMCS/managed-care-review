@@ -1,113 +1,92 @@
 import { MockLink } from '@apollo/client/testing'
 import { ServerError } from '@apollo/client'
 import {
-    CmsUser,
+    type AdminUserFragmentFragment as AdminUser,
+    type BusinessUserFragmentFragment as BusinessOwnerUser,
+    type CmsApproverUserFragmentFragment as CmsApproverUser,
+    type CmsUserFragmentFragment as CmsUser,
+    type HelpdeskUserFragmentFragment as HelpdeskUser,
+    type StateUserFragmentFragment as StateUser,
     FetchCurrentUserDocument,
     FetchCurrentUserQuery,
-    User as UserType,
-    AdminUser,
     IndexUsersDocument,
     IndexUsersQuery,
-    StateUser,
-    HelpdeskUser,
-    CmsApproverUser,
-    BusinessOwnerUser,
-    IndexUsersPayload,
-    UserEdge,
     UpdateStateAssignmentsByStateMutation,
     UpdateStateAssignmentsByStateDocument,
     UpdateStateAssignmentsByStateMutationVariables,
+    type User as UserType,
 } from '../gen/gqlClient'
 
 import { userResponse } from './userResponseFixtures'
 import { mockMNState } from './stateMock'
 import { GraphQLError } from 'graphql/index'
 function mockValidUser(userData?: Partial<StateUser>): StateUser {
-    return Object.assign(
-        {},
-        {
-            __typename: 'StateUser' as const,
-            id: 'foo-id',
-            state: mockMNState(),
-            role: 'STATE_USER',
-            givenName: 'bob',
-            familyName: 'ddmas',
-            email: 'bob@dmas.mn.gov',
-        },
-        userData
-    )
+    return {
+        __typename: 'StateUser',
+        id: 'foo-id',
+        state: mockMNState(),
+        role: 'STATE_USER',
+        givenName: 'bob',
+        familyName: 'ddmas',
+        email: 'bob@dmas.mn.gov',
+        ...userData,
+    }
 }
 
-const mockValidStateUser = (userData?: Partial<StateUser>): StateUser => {
-    return mockValidUser(userData)
-}
+const mockValidStateUser = mockValidUser
 
 function mockValidCMSUser(userData?: Partial<CmsUser>): CmsUser {
-    return Object.assign(
-        {},
-        {
-            __typename: 'CMSUser' as const,
-            id: 'bar-id',
-            role: 'CMS_USER',
-            givenName: 'bob',
-            familyName: 'ddmas',
-            email: 'bob@dmas.mn.gov',
-            divisionAssignment: 'DMCO',
-            stateAssignments: [],
-        },
-        userData
-    )
+    return {
+        __typename: 'CMSUser',
+        id: 'bar-id',
+        role: 'CMS_USER',
+        givenName: 'bob',
+        familyName: 'ddmas',
+        email: 'bob@dmas.mn.gov',
+        divisionAssignment: 'DMCO',
+        stateAssignments: [],
+        ...userData,
+    }
 }
 
 function mockValidCMSApproverUser(
     userData?: Partial<CmsApproverUser>
 ): CmsApproverUser {
-    return Object.assign(
-        {},
-        {
-            __typename: 'CMSApproverUser' as const,
-            id: 'bar-id',
-            role: 'CMS_APPROVER_USER',
-            givenName: 'bob',
-            familyName: 'ddmas',
-            email: 'bob@dmas.mn.gov',
-            divisionAssignment: 'DMCO',
-            stateAssignments: [],
-            ...userData,
-        },
-        userData
-    )
+    return {
+        __typename: 'CMSApproverUser',
+        id: 'bar-id',
+        role: 'CMS_APPROVER_USER',
+        givenName: 'bob',
+        familyName: 'ddmas',
+        email: 'bob@dmas.mn.gov',
+        divisionAssignment: 'DMCO',
+        stateAssignments: [],
+        ...userData,
+    }
 }
 
 function mockValidAdminUser(userData?: Partial<AdminUser>): AdminUser {
-    return Object.assign(
-        {},
-        {
-            __typename: 'AdminUser' as const,
-            id: 'bar-id',
-            role: 'ADMIN_USER',
-            givenName: 'bobadmin',
-            familyName: 'ddmas',
-            email: 'bobadmin@dmas.mn.gov',
-        },
-        userData
-    )
+    return {
+        __typename: 'AdminUser',
+        id: 'bar-id',
+        role: 'ADMIN_USER',
+        givenName: 'bobadmin',
+        familyName: 'ddmas',
+        email: 'bobadmin@dmas.mn.gov',
+        ...userData,
+    }
 }
 
 function mockValidHelpDeskUser(userData?: Partial<HelpdeskUser>): HelpdeskUser {
-    return Object.assign(
-        {},
-        {
-            __typename: 'HelpdeskUser' as const,
-            id: 'bar-id',
-            role: 'HELPDESK_USER',
-            givenName: 'bob',
-            familyName: 'ddmas',
-            email: 'bob@dmas.mn.gov',
-            ...userData,
-        },
-        userData
-    )
+    return {
+        __typename: 'HelpdeskUser',
+        id: 'bar-id',
+        role: 'HELPDESK_USER',
+        givenName: 'bob',
+        familyName: 'ddmas',
+        email: 'bob@dmas.mn.gov',
+        ...userData,
+    }
 }
 
 function mockValidBusinessOwnerUser(
@@ -165,10 +144,7 @@ const indexUsersQueryMock = (
     users?: UserType[]
 ): MockLink.MockedResponse<IndexUsersQuery> => {
     const indexUsers = {
-        ...({ __typename: 'IndexUsersPayload' } satisfies Pick<
-            IndexUsersPayload,
-            '__typename'
-        >),
+        __typename: 'IndexUsersPayload',
         totalCount: users?.length ?? 1,
         edges: (
             users ?? [
@@ -181,10 +157,7 @@ const indexUsersQueryMock = (
                 }),
             ]
         ).map((user) => ({
-            ...({ __typename: 'UserEdge' } satisfies Pick<
-                UserEdge,
-                '__typename'
-            >),
+            __typename: 'UserEdge' as const,
             node: userResponse(user),
         })),
     } satisfies IndexUsersQuery['indexUsers']
@@ -195,7 +168,7 @@ const indexUsersQueryMock = (
         },
         result: {
             data: {
-                indexUsers: indexUsers,
+                indexUsers,
             },
         },
     }
@@ -245,6 +218,7 @@ function updateStateAssignmentsMutationMockSuccess(
         result: {
             data: {
                 updateStateAssignmentsByState: {
+                    __typename: 'UpdateStateAssignmentsByStatePayload',
                     stateCode,
                     assignedUsers: userIDs.map((id) => ({
                         __typename: 'CMSUser',

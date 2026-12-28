@@ -5,11 +5,13 @@ import { RoutesRecord } from '@mc-review/constants'
 import {
     fetchContractMockSuccess,
     fetchCurrentUserMock,
+    type ContractWithQuestions,
+    type ContractFormData,
+    mockDocument,
     mockContractFormData,
     mockContractPackageDraft,
     submitContractMockSuccess,
 } from '@mc-review/mocks'
-import { Contract, ContractFormData, Rate } from '../../../../gen/gqlClient'
 import { renderWithProviders } from '../../../../testHelpers'
 import { ILOSReviewSubmit } from './ILOSReviewSubmit'
 
@@ -29,14 +31,13 @@ const mockILOSFormData = (
         ilosRateDateStart: '2024-01-01',
         ilosRateDateEnd: '2024-12-31',
         ilosDocuments: [
-            {
-                __typename: 'GenericDocument',
+            mockDocument({
                 id: 'ilos-doc-1',
                 name: 'ilos-cost-report.pdf',
                 s3URL: 's3://bucketname/key/ilos-cost-report.pdf',
                 sha256: 'fakesha',
                 dateAdded: '2026-11-30T00:00:00.000Z',
-            },
+            }),
         ],
         ilosExternalRates: [],
         // The ILOS form never asks the D-SNP question
@@ -45,7 +46,8 @@ const mockILOSFormData = (
     })
 
 // A submitted rate from another submission, associated with the ILOS submission
-const mockLinkedRate = (): Rate => {
+type DraftRate = NonNullable<ContractWithQuestions['draftRates']>[number]
+const mockLinkedRate = (): DraftRate => {
     const childRate = mockContractPackageDraft().draftRates![0]
     const revision = childRate.draftRevision!
     return {
@@ -72,9 +74,9 @@ const mockLinkedRate = (): Rate => {
 }
 
 const mockILOSContract = (
-    contractOverrides: Partial<Contract> = {},
+    contractOverrides: Partial<ContractWithQuestions> = {},
     formDataOverrides?: Partial<ContractFormData>
-): Contract => {
+): ContractWithQuestions => {
     const contract = mockContractPackageDraft({
         id: CONTRACT_ID,
         contractSubmissionType: 'ILOS',
@@ -90,7 +92,7 @@ const renderPage = ({
     extraMocks = [],
     onLocation,
 }: {
-    contract?: Contract
+    contract?: ContractWithQuestions
     extraMocks?: ReturnType<typeof submitContractMockSuccess>[]
     onLocation?: (location: Location) => Location
 } = {}) =>
@@ -211,14 +213,13 @@ describe('ILOSReviewSubmit', () => {
                 {},
                 {
                     ilosDocuments: [
-                        {
-                            __typename: 'GenericDocument',
+                        mockDocument({
                             id: 'ilos-doc-1',
                             name: 'ilos-cost-report.pdf',
                             s3URL: 's3://bucketname/key/ilos-cost-report.pdf',
                             sha256: 'fakesha',
                             dateAdded: null,
-                        },
+                        }),
                     ],
                 }
             ),

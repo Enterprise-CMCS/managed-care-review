@@ -1,10 +1,11 @@
 import {
-    Rate,
+    type RateFieldsFragmentFragment,
     WithdrawRateDocument,
     UndoWithdrawnRateDocument,
     WithdrawRateMutation,
     UndoWithdrawnRateMutation,
 } from '../gen/gqlClient'
+
 import { MockLink } from '@apollo/client/testing'
 import { GraphQLError } from 'graphql/index'
 import { mockRateSubmittedWithQuestions } from './rateDataMock'
@@ -12,7 +13,7 @@ import { mockRateSubmittedWithQuestions } from './rateDataMock'
 const withdrawRateMockSuccess = (
     params: {
         rateID?: string
-        rateData?: Partial<Rate>
+        rateData?: Partial<RateFieldsFragmentFragment>
         updatedReason?: string
     } = {}
 ): MockLink.MockedResponse<WithdrawRateMutation> => {
@@ -58,6 +59,7 @@ const withdrawRateMockSuccess = (
         result: {
             data: {
                 withdrawRate: {
+                    __typename: 'WithdrawRatePayload',
                     rate,
                 },
             },
@@ -68,7 +70,7 @@ const withdrawRateMockSuccess = (
 const undoWithdrawRateMockSuccess = (
     params: {
         rateID?: string
-        rateData?: Partial<Rate>
+        rateData?: Partial<RateFieldsFragmentFragment>
         updatedReason?: string
     } = {}
 ): MockLink.MockedResponse<UndoWithdrawnRateMutation> => {
@@ -128,6 +130,7 @@ const undoWithdrawRateMockSuccess = (
         result: {
             data: {
                 undoWithdrawRate: {
+                    __typename: 'UndoWithdrawRatePayload',
                     rate,
                 },
             },
@@ -164,30 +167,31 @@ const undoWithdrawRateMockFailure =
         }
     }
 
-const withdrawRateMockFailure = (): MockLink.MockedResponse<WithdrawRateMutation> => {
-    const graphQLError = new GraphQLError('Issue withdrawing rate', {
-        extensions: {
-            code: 'NOT_FOUND',
-            cause: 'DB_ERROR',
-        },
-    })
+const withdrawRateMockFailure =
+    (): MockLink.MockedResponse<WithdrawRateMutation> => {
+        const graphQLError = new GraphQLError('Issue withdrawing rate', {
+            extensions: {
+                code: 'NOT_FOUND',
+                cause: 'DB_ERROR',
+            },
+        })
 
-    return {
-        request: {
-            query: WithdrawRateDocument,
-            variables: {
-                input: {
-                    rateID: 'test-abc-123',
-                    updatedReason: 'withdraw rate',
+        return {
+            request: {
+                query: WithdrawRateDocument,
+                variables: {
+                    input: {
+                        rateID: 'test-abc-123',
+                        updatedReason: 'withdraw rate',
+                    },
                 },
             },
-        },
-        result: {
-            data: null,
-            errors: [graphQLError],
-        },
+            result: {
+                data: null,
+                errors: [graphQLError],
+            },
+        }
     }
-}
 
 export {
     withdrawRateMockFailure,

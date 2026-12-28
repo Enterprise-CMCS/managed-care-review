@@ -1,5 +1,8 @@
 import { renderWithProviders } from '../../testHelpers'
 import {
+    type ContractWithQuestions,
+    approveContractMockFailure,
+    approveContractMockSuccess,
     fetchContractMockSuccess,
     fetchContractWithQuestionsMockSuccess,
     fetchCurrentUserMock,
@@ -11,41 +14,38 @@ import { SubmissionSideNav } from '../SubmissionSideNav'
 import { RoutesRecord } from '@mc-review/constants'
 import { SubmissionSummary } from '../SubmissionSummary'
 import { ReleasedToState } from './ReleasedToState'
-import {
-    approveContractMockFailure,
-    approveContractMockSuccess,
-} from '@mc-review/mocks'
-import { Contract } from '../../gen/gqlClient'
+
 import { waitFor, screen } from '@testing-library/react'
 import { formatUserInputDate } from '@mc-review/dates'
 import { Location, NavigateFunction, Route, Routes } from 'react-router-dom'
 
+function resubmittedContract() {
+    return mockContractPackageSubmittedWithQuestions('test-abc-123', {
+        status: 'RESUBMITTED',
+        consolidatedStatus: 'RESUBMITTED',
+        reviewStatusActions: [],
+    })
+}
+
 describe('ReleasedToState', () => {
     it('can submit to mark submission as released to state', async () => {
-        const contract = mockContractPackageSubmittedWithQuestions(
-            'test-abc-123',
-            {
-                status: 'RESUBMITTED',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'RESUBMITTED',
-                reviewStatusActions: [],
-                contractSubmissionType: 'HEALTH_PLAN',
-            }
-        )
+        const contract = resubmittedContract()
 
-        const approvedContract: Contract = {
+        const approvedContract: ContractWithQuestions = {
             ...contract,
             status: 'RESUBMITTED',
             reviewStatus: 'APPROVED',
             consolidatedStatus: 'APPROVED',
             reviewStatusActions: [
                 {
+                    __typename: 'ContractReviewStatusActions',
                     actionType: 'MARK_AS_APPROVED',
                     contractID: 'test-abc-123',
                     dateApprovalReleasedToState:
-                        formatUserInputDate('11/11/2024'),
+                        formatUserInputDate('11/11/2024') ?? null,
                     updatedAt: new Date().toISOString(),
                     updatedBy: {
+                        __typename: 'UpdatedBy',
                         email: 'cmsapprover@example.com',
                         familyName: 'Smith',
                         givenName: 'John',
@@ -134,16 +134,7 @@ describe('ReleasedToState', () => {
         let testNavigate: NavigateFunction
         let testLocation: Location
 
-        const contract = mockContractPackageSubmittedWithQuestions(
-            'test-abc-123',
-            {
-                status: 'RESUBMITTED',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'RESUBMITTED',
-                reviewStatusActions: [],
-                contractSubmissionType: 'HEALTH_PLAN',
-            }
-        )
+        const contract = resubmittedContract()
 
         renderWithProviders(
             <Routes>
@@ -210,16 +201,7 @@ describe('ReleasedToState', () => {
     })
 
     it('renders generic API error on failed approval', async () => {
-        const contract = mockContractPackageSubmittedWithQuestions(
-            'test-abc-123',
-            {
-                status: 'RESUBMITTED',
-                contractSubmissionType: 'HEALTH_PLAN',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'RESUBMITTED',
-                reviewStatusActions: [],
-            }
-        )
+        const contract = resubmittedContract()
         const { user } = renderWithProviders(
             <Routes>
                 <Route element={<SubmissionSideNav />}>
@@ -280,16 +262,7 @@ describe('ReleasedToState', () => {
     })
 
     it('renders form validation error when required date release field is missing', async () => {
-        const contract = mockContractPackageSubmittedWithQuestions(
-            'test-abc-123',
-            {
-                status: 'RESUBMITTED',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'RESUBMITTED',
-                reviewStatusActions: [],
-                contractSubmissionType: 'HEALTH_PLAN',
-            }
-        )
+        const contract = resubmittedContract()
         const { user } = renderWithProviders(
             <Routes>
                 <Route element={<SubmissionSideNav />}>
@@ -349,16 +322,7 @@ describe('ReleasedToState', () => {
     })
 
     it('renders form validation error when required date release field is a future date', async () => {
-        const contract = mockContractPackageSubmittedWithQuestions(
-            'test-abc-123',
-            {
-                status: 'RESUBMITTED',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'RESUBMITTED',
-                reviewStatusActions: [],
-                contractSubmissionType: 'HEALTH_PLAN',
-            }
-        )
+        const contract = resubmittedContract()
         const { user } = renderWithProviders(
             <Routes>
                 <Route element={<SubmissionSideNav />}>
@@ -421,16 +385,7 @@ describe('ReleasedToState', () => {
     })
 
     it('renders form validation error when required date release field is not in dd/mm/yyyy format', async () => {
-        const contract = mockContractPackageSubmittedWithQuestions(
-            'test-abc-123',
-            {
-                status: 'RESUBMITTED',
-                reviewStatus: 'UNDER_REVIEW',
-                consolidatedStatus: 'RESUBMITTED',
-                reviewStatusActions: [],
-                contractSubmissionType: 'HEALTH_PLAN',
-            }
-        )
+        const contract = resubmittedContract()
         const { user } = renderWithProviders(
             <Routes>
                 <Route element={<SubmissionSideNav />}>
@@ -495,16 +450,7 @@ describe('ReleasedToState', () => {
 
     describe('Admin user', () => {
         it('renders the reason textarea and CMS user does not', async () => {
-            const contract = mockContractPackageSubmittedWithQuestions(
-                'test-abc-123',
-                {
-                    status: 'RESUBMITTED',
-                    reviewStatus: 'UNDER_REVIEW',
-                    consolidatedStatus: 'RESUBMITTED',
-                    reviewStatusActions: [],
-                    contractSubmissionType: 'HEALTH_PLAN',
-                }
-            )
+            const contract = resubmittedContract()
 
             const { unmount } = renderWithProviders(
                 <Routes>
@@ -577,16 +523,7 @@ describe('ReleasedToState', () => {
         })
 
         it('shows required-reason validation error and lists both errors in the error summary', async () => {
-            const contract = mockContractPackageSubmittedWithQuestions(
-                'test-abc-123',
-                {
-                    status: 'RESUBMITTED',
-                    reviewStatus: 'UNDER_REVIEW',
-                    consolidatedStatus: 'RESUBMITTED',
-                    reviewStatusActions: [],
-                    contractSubmissionType: 'HEALTH_PLAN',
-                }
-            )
+            const contract = resubmittedContract()
 
             const { user } = renderWithProviders(
                 <Routes>
@@ -638,30 +575,23 @@ describe('ReleasedToState', () => {
         })
 
         it('submits with updatedReason in the mutation payload', async () => {
-            const contract = mockContractPackageSubmittedWithQuestions(
-                'test-abc-123',
-                {
-                    status: 'RESUBMITTED',
-                    reviewStatus: 'UNDER_REVIEW',
-                    consolidatedStatus: 'RESUBMITTED',
-                    reviewStatusActions: [],
-                    contractSubmissionType: 'HEALTH_PLAN',
-                }
-            )
+            const contract = resubmittedContract()
 
-            const approvedContract: Contract = {
+            const approvedContract: ContractWithQuestions = {
                 ...contract,
                 status: 'RESUBMITTED',
                 reviewStatus: 'APPROVED',
                 consolidatedStatus: 'APPROVED',
                 reviewStatusActions: [
                     {
+                        __typename: 'ContractReviewStatusActions',
                         actionType: 'MARK_AS_APPROVED',
                         contractID: 'test-abc-123',
                         dateApprovalReleasedToState:
-                            formatUserInputDate('11/11/2024'),
+                            formatUserInputDate('11/11/2024') ?? null,
                         updatedAt: new Date().toISOString(),
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'admin@example.com',
                             familyName: 'Admin',
                             givenName: 'Tester',

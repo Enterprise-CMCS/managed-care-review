@@ -30,10 +30,6 @@ const draftILOS = () =>
             formData: {
                 __typename: 'ContractFormDataStripped',
                 programIDs: [],
-                populationCovered: null,
-                submissionType: 'CONTRACT_AND_RATES',
-                contractType: 'BASE',
-                managedCareEntities: [],
                 ilosRateDateStart: '2025-01-01',
                 ilosRateDateEnd: '2025-12-31',
             },

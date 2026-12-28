@@ -201,7 +201,7 @@ describe('fetchContract', () => {
                             documentOp: 'OVERRIDE',
                             documentID: targetRateDoc.id,
                             documentSha256: targetRateDoc.sha256,
-                            dateAdded: overrideDate,
+                            dateAdded: new Date(overrideDate),
                             dateAddedOp: 'OVERRIDE',
                         },
                     ],
@@ -223,9 +223,7 @@ describe('fetchContract', () => {
             )
 
         expect(fetchedRateDoc).toBeDefined()
-        expect(new Date(fetchedRateDoc!.dateAdded).toISOString()).toBe(
-            overrideDate
-        )
+        expect(fetchedRateDoc?.dateAdded?.toISOString()).toBe(overrideDate)
     })
 
     it('gets the right contract name', async () => {

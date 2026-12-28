@@ -131,9 +131,16 @@ describe('RateEdit', () => {
             expect(
                 screen.getAllByText('You must upload a rate certification')
             ).toHaveLength(2)
-            expect(screen.getAllByTestId('error-summary-message')).toHaveLength(
-                3
-            )
+            expect(
+                screen
+                    .getAllByTestId('error-summary-message')
+                    .map((error) => error.textContent)
+                    .sort()
+            ).toEqual([
+                'You must provide a first name',
+                'You must provide a last name',
+                'You must upload a rate certification',
+            ])
             // check that linked rates errors do not appear
             expect(
                 screen.queryAllByText('You must select a rate certification')

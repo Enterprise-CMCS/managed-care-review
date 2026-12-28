@@ -2,9 +2,12 @@ import { MockLink } from '@apollo/client/testing'
 import {
     ApproveContractDocument,
     ApproveContractMutation,
-    Contract,
 } from '../gen/gqlClient'
-import { mockContractPackageSubmittedWithQuestions } from './contractPackageDataMock'
+
+import {
+    type ContractWithQuestions,
+    mockContractPackageSubmittedWithQuestions,
+} from './contractPackageDataMock'
 import { GraphQLError } from 'graphql/index'
 import {
     GRAPHQL_ERROR_CAUSE_MESSAGES,
@@ -16,7 +19,7 @@ import { formatUserInputDate } from '@mc-review/dates'
 const approveContractMockSuccess = (
     params: {
         contractID?: string
-        contractData?: Partial<Contract>
+        contractData?: Partial<ContractWithQuestions>
         dateApprovalReleasedToState?: string
         updatedReason?: string
     } = {}
@@ -67,6 +70,7 @@ const approveContractMockSuccess = (
         result: {
             data: {
                 approveContract: {
+                    __typename: 'ApproveContractPayload',
                     contract,
                 },
             },

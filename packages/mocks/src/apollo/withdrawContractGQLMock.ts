@@ -1,18 +1,21 @@
 import { MockLink } from '@apollo/client/testing'
 import {
-    Contract,
     UndoWithdrawContractDocument,
     UndoWithdrawContractMutation,
     WithdrawContractDocument,
     WithdrawContractMutation,
 } from '../gen/gqlClient'
-import { mockContractPackageSubmittedWithQuestions } from './contractPackageDataMock'
+
+import {
+    type ContractWithQuestions,
+    mockContractPackageSubmittedWithQuestions,
+} from './contractPackageDataMock'
 import { GraphQLError } from 'graphql/error'
 
 const withdrawContractMockSuccess = (
     params: {
         contractID?: string
-        contractData?: Partial<Contract>
+        contractData?: Partial<ContractWithQuestions>
         updatedReason?: string
     } = {}
 ): MockLink.MockedResponse<WithdrawContractMutation> => {
@@ -44,6 +47,7 @@ const withdrawContractMockSuccess = (
         result: {
             data: {
                 withdrawContract: {
+                    __typename: 'WithdrawContractPayload',
                     contract,
                 },
             },
@@ -80,7 +84,7 @@ const withdrawContractMockFailure =
 const undoWithdrawContractMockSuccess = (
     params: {
         contractID?: string
-        contractData?: Partial<Contract>
+        contractData?: Partial<ContractWithQuestions>
         updatedReason?: string
     } = {}
 ): MockLink.MockedResponse<UndoWithdrawContractMutation> => {
@@ -113,6 +117,7 @@ const undoWithdrawContractMockSuccess = (
         result: {
             data: {
                 undoWithdrawContract: {
+                    __typename: 'UndoWithdrawContractPayload',
                     contract,
                 },
             },

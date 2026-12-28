@@ -1,9 +1,5 @@
 import { screen, waitFor } from '@testing-library/react'
-import {
-    renderWithProviders,
-    testS3Client,
-    userClickByRole,
-} from '../../testHelpers'
+import { renderWithProviders, userClickByRole } from '../../testHelpers'
 import {
     fetchCurrentUserMock,
     fetchRateWithQuestionsMockSuccess,
@@ -108,6 +104,8 @@ describe('RateSummary', () => {
                                     withdrawnFromContracts: [contract],
                                     reviewStatusActions: [
                                         {
+                                            __typename:
+                                                'RateReviewStatusActions',
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
                                             updatedAt:
@@ -115,6 +113,7 @@ describe('RateSummary', () => {
                                             updatedReason:
                                                 'Withdraw only the rate',
                                             updatedBy: {
+                                                __typename: 'UpdatedBy',
                                                 email: 'someone@example.com',
                                                 familyName: 'one',
                                                 givenName: 'some',
@@ -158,11 +157,14 @@ describe('RateSummary', () => {
 
                 withdrawnContract.reviewStatusActions = [
                     {
+                        __typename: 'ContractReviewStatusActions',
+                        dateApprovalReleasedToState: null,
                         contractID: withdrawnContract.id,
                         actionType: 'WITHDRAW',
                         updatedAt: '2024-01-01T00:00:00.000Z',
                         updatedReason: 'Withdraw whole submission',
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'someone@example.com',
                             familyName: 'one',
                             givenName: 'some',
@@ -191,6 +193,8 @@ describe('RateSummary', () => {
                                     withdrawnFromContracts: [],
                                     reviewStatusActions: [
                                         {
+                                            __typename:
+                                                'RateReviewStatusActions',
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
                                             updatedAt:
@@ -198,6 +202,7 @@ describe('RateSummary', () => {
                                             updatedReason:
                                                 'Withdraw whole submission',
                                             updatedBy: {
+                                                __typename: 'UpdatedBy',
                                                 email: 'someone@example.com',
                                                 familyName: 'one',
                                                 givenName: 'some',
@@ -236,18 +241,7 @@ describe('RateSummary', () => {
                 ).toBeInTheDocument()
             })
 
-            it('renders document download warning banner when download fails', async () => {
-                const s3Provider = {
-                    ...testS3Client(),
-                    getBulkDlURL: async (
-                        keys: string[],
-                        fileName: string
-                    ): Promise<string | Error> => {
-                        return new Error(
-                            'Error: getBulkDlURL encountered an error'
-                        )
-                    },
-                }
+            it('renders the document download warning when the ZIP is unavailable', async () => {
                 renderWithProviders(wrapInRoutes(<RateSummary />), {
                     apolloProvider: {
                         mocks: [
@@ -256,6 +250,10 @@ describe('RateSummary', () => {
                                 statusCode: 200,
                             }),
                             fetchRateWithQuestionsMockSuccess({
+                                rateRev: {
+                                    id: 'revision-without-download',
+                                    documentZipPackages: null,
+                                },
                                 rate: {
                                     id: '7a',
                                     parentContractID: contract.id,
@@ -267,7 +265,6 @@ describe('RateSummary', () => {
                     routerProvider: {
                         route: '/rates/7a',
                     },
-                    s3Provider,
                 })
 
                 await waitFor(() => {
@@ -437,11 +434,13 @@ describe('RateSummary', () => {
                 ]
                 rate.reviewStatusActions = [
                     {
+                        __typename: 'RateReviewStatusActions',
                         rateID: '7a',
                         actionType: 'WITHDRAW',
                         updatedAt: '2024-01-01T00:00:00.000Z',
                         updatedReason: 'Withdraw only the rate',
                         updatedBy: {
+                            __typename: 'UpdatedBy',
                             email: 'someone@example.com',
                             familyName: 'one',
                             givenName: 'some',
@@ -504,6 +503,8 @@ describe('RateSummary', () => {
                                     withdrawnFromContracts: [contract],
                                     reviewStatusActions: [
                                         {
+                                            __typename:
+                                                'RateReviewStatusActions',
                                             rateID: '1337',
                                             actionType: 'WITHDRAW',
                                             updatedAt:
@@ -511,6 +512,7 @@ describe('RateSummary', () => {
                                             updatedReason:
                                                 'Withdraw only the rate',
                                             updatedBy: {
+                                                __typename: 'UpdatedBy',
                                                 email: 'someone@example.com',
                                                 familyName: 'one',
                                                 givenName: 'some',
@@ -898,9 +900,12 @@ describe('RateSummary', () => {
 
             contract.reviewStatusActions = [
                 {
+                    __typename: 'ContractReviewStatusActions',
+                    dateApprovalReleasedToState: null,
                     contractID: contract.id,
                     updatedReason: 'Approved submission',
                     updatedBy: {
+                        __typename: 'UpdatedBy',
                         email: 'someone@example.com',
                         familyName: 'one',
                         givenName: 'some',
@@ -1045,11 +1050,13 @@ describe('RateSummary', () => {
                                 withdrawnFromContracts: [contract],
                                 reviewStatusActions: [
                                     {
+                                        __typename: 'RateReviewStatusActions',
                                         rateID: '1337',
                                         actionType: 'WITHDRAW',
                                         updatedAt: new Date().toISOString(),
                                         updatedReason: 'Independent withdraw',
                                         updatedBy: {
+                                            __typename: 'UpdatedBy',
                                             email: 'someone@example.com',
                                             familyName: 'one',
                                             givenName: 'some',
@@ -1143,11 +1150,14 @@ describe('RateSummary', () => {
 
             contract.reviewStatusActions = [
                 {
+                    __typename: 'ContractReviewStatusActions',
+                    dateApprovalReleasedToState: null,
                     contractID: contract.id,
                     actionType: 'WITHDRAW',
                     updatedAt: new Date().toISOString(),
                     updatedReason: 'Contract withdraw',
                     updatedBy: {
+                        __typename: 'UpdatedBy',
                         email: 'someone@example.com',
                         familyName: 'one',
                         givenName: 'some',
@@ -1175,11 +1185,13 @@ describe('RateSummary', () => {
                                 withdrawnFromContracts: [contract],
                                 reviewStatusActions: [
                                     {
+                                        __typename: 'RateReviewStatusActions',
                                         rateID: '1337',
                                         actionType: 'WITHDRAW',
                                         updatedAt: new Date().toISOString(),
                                         updatedReason: 'Independent withdraw',
                                         updatedBy: {
+                                            __typename: 'UpdatedBy',
                                             email: 'someone@example.com',
                                             familyName: 'one',
                                             givenName: 'some',

@@ -28,7 +28,7 @@ import {
     fetchRateWithQuestionsMockSuccess,
 } from '@mc-review/mocks'
 import { featureFlags } from '@mc-review/common-code'
-import { RateRevision } from '../../gen/gqlClient'
+import type { RateRevisionFragmentFragment as RateRevision } from '../../gen/gqlClient'
 import React from 'react'
 
 const CommonRoutes = () => (
