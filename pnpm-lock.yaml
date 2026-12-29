@@ -1031,8 +1031,8 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
       vite-plugin-graphql-loader:
-        specifier: ^5.1.1
-        version: 5.1.1(graphql@16.14.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))
+        specifier: ^6.0.0
+        version: 6.0.0(graphql@16.14.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))
       vite-plugin-static-copy:
         specifier: ^4.1.1
         version: 4.1.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))
@@ -8743,9 +8743,6 @@ packages:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
 
-  magic-string@0.30.21:
-    resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
-
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
@@ -10744,11 +10741,11 @@ packages:
     resolution: {integrity: sha512-ZZKSmDAEFOijERBLkmYfJ+vmk3w+7hOLYDNkRCuRuMJGEmqYNCNLyBBFwWKVMhfwaEF3WOd0Zlw86U/WC/+nYw==}
     engines: {'0': node >=0.6.0}
 
-  vite-plugin-graphql-loader@5.1.1:
-    resolution: {integrity: sha512-J39frk9lGvq8LU3BEkNqeULl8J9Iw2JjRdZdG9ZArvJzR9n+0FrVYN1GDX466AczYHOi05ZgXGEGwPJgr/ZqTQ==}
+  vite-plugin-graphql-loader@6.0.0:
+    resolution: {integrity: sha512-hXgvx+1e2QNBEw2PXGTdohZo8oYknFm1daShWy9Ha9yT1z474/ugoFnzAVQPrJ4O6qL+V263n3mh+PTo4TYSDQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
-      graphql: ^16.0.0
+      graphql: ^16.0.0 || ^17.0.0
       vite: '>=7.3.2'
 
   vite-plugin-static-copy@4.1.1:
@@ -20345,10 +20342,6 @@ snapshots:
 
   lz-string@1.5.0: {}
 
-  magic-string@0.30.21:
-    dependencies:
-      '@jridgewell/sourcemap-codec': 1.6.0
-
   magic-string@1.4.5:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -22576,11 +22569,10 @@ snapshots:
       core-util-is: 1.0.2
       extsprintf: 1.3.0
 
-  vite-plugin-graphql-loader@5.1.1(graphql@16.14.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0)):
+  vite-plugin-graphql-loader@6.0.0(graphql@16.14.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0)):
     dependencies:
       graphql: 16.14.2
-      graphql-tag: 2.12.6(graphql@16.14.2)
-      magic-string: 0.30.21
+      magic-string: 1.4.5
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0)
 
   vite-plugin-static-copy@4.1.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0)):
