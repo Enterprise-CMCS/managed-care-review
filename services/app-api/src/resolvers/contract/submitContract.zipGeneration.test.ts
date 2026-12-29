@@ -1,6 +1,7 @@
 import { createAndSubmitTestContractWithRate } from '../../testHelpers/gqlContractHelpers'
 import { constructTestPostgresServer } from '../../testHelpers/gqlHelpers'
 import { testStateUser } from '../../testHelpers/userHelpers'
+import { testEmailer } from '../../testHelpers/emailerHelpers'
 import { testS3Client } from '../../testHelpers'
 import {
     documentZipService,
@@ -105,7 +106,14 @@ describe('Contract Submission Zip Generation Integration', () => {
             mockGenerateDocumentZip
         )
 
+        const emailer = testEmailer()
+        const events: string[] = []
+        vi.mocked(emailer.sendEmail).mockImplementation(async () => {
+            await Promise.resolve()
+            events.push('sent')
+        })
         const stateServer = await constructTestPostgresServer({
+            emailer,
             context: { user: stateUser },
             s3Client: mockS3,
             store: postgresStore,
@@ -113,9 +121,10 @@ describe('Contract Submission Zip Generation Integration', () => {
         })
 
         // Mock zip generation to fail
-        mockGenerateDocumentZip.mockResolvedValue(
-            new Error('Mock zip generation failure')
-        )
+        mockGenerateDocumentZip.mockImplementation(async () => {
+            events.push('zip')
+            return new Error('Mock zip generation failure')
+        })
 
         const submittedContract =
             await createAndSubmitTestContractWithRate(stateServer)
@@ -126,8 +135,8 @@ describe('Contract Submission Zip Generation Integration', () => {
 
         const packageSubmission = submittedContract.packageSubmissions[0]
 
-        // Verify zip generation was attempted but failed
-        expect(mockGenerateDocumentZip).toHaveBeenCalled()
+        // A runtime exit during the first ZIP must not prevent either send.
+        expect(events).toEqual(['sent', 'sent', 'zip', 'zip'])
 
         // Verify NO zip packages were created due to failure
         expect(
