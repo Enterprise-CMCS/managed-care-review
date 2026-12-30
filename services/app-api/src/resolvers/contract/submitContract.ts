@@ -1,6 +1,7 @@
 import type { Emailer } from '../../emailer'
 import {
     defaultFeatureFlags,
+    type FeatureFlagSettings,
     type LDService,
 } from '../../launchDarkly/launchDarkly'
 import type { Store } from '../../postgres'
@@ -519,180 +520,25 @@ export function submitContract(
                     })
                 }
 
-                // Generate zips!
-                const contractZipRes =
-                    await documentZip.createContractZips(submitContractResult)
-                if (contractZipRes instanceof Error) {
-                    const errMessage = `Failed to zip files for contract revision with ID: ${contractRevisionID}: ${contractZipRes.message}`
-                    logResolverError('submitContract', errMessage, context)
-                    recordResolverError(span, errMessage)
-                }
-
-                const rateZipRes =
-                    await documentZip.createRateZips(submitContractResult)
-                if (rateZipRes instanceof Array) {
-                    const errorMessage = `Failed to zip files for ${rateZipRes.length} rate revision(s) on contract ${contractRevisionID}`
-                    logResolverError('submitContract', errorMessage, context)
-                    recordResolverError(span, errorMessage)
-
-                    rateZipRes.forEach((error, index) => {
-                        logResolverError(
-                            'submitContract',
-                            `Rate zip error ${index + 1}: ${error.message}`,
-                            context
-                        )
+                // Finish notifications before ZIP work can terminate the Lambda.
+                // Still generate ZIPs when email is skipped or throws.
+                try {
+                    await sendSubmissionEmails({
+                        contract: submitContractResult,
+                        store,
+                        emailer,
+                        updateInfo,
+                        featureFlags,
+                        context,
+                        span,
                     })
-                }
-
-                // EB emails are not built yet (MCR-6586 to MCR-6590).
-                if (contractSubmissionType === 'ENROLLMENT_BROKER') {
-                    console.info({
-                        message:
-                            'submitContract - skipped emails for ENROLLMENT_BROKER submission',
-                        operation: 'submitContract',
-                        contractID: submitContractResult.id,
-                    })
-                    logResolverSuccess('submitContract', context)
-                    return { contract: submitContractResult }
-                }
-
-                // Send emails!
-                const status = submitContractResult.status
-
-                const stateAnalystsEmails = await getStateAnalystsEmails(
-                    submitContractResult,
-                    store,
-                    context
-                )
-
-                // Get submitter email from every contract submitted revision.
-                const submitterEmails = contractSubmitters(submitContractResult)
-
-                const statePrograms = getStatePrograms(
-                    submitContractResult.stateCode,
-                    store,
-                    context
-                )
-
-                let cmsContractEmailResult
-                let stateContractEmailResult
-
-                if (status === 'RESUBMITTED') {
-                    let revisionChanges
-
-                    // Revision history diffs are only enabled for Health plan submissions
-                    if (
-                        featureFlags['revision-history-enhancements'] &&
-                        contractSubmissionType === 'HEALTH_PLAN'
-                    ) {
-                        const revisionDiff =
-                            await store.findRevisionDiffByContractID({
-                                contractID: submitContractResult.id,
-                            })
-
-                        if (revisionDiff instanceof Error) {
-                            logResolverError(
-                                'submitContract - revision diff lookup failed',
-                                revisionDiff,
-                                context
-                            )
-                            recordResolverError(span, revisionDiff)
-                        } else {
-                            revisionChanges = buildResubmitRevisionChanges(
-                                submitContractResult,
-                                revisionDiff,
-                                statePrograms
-                            )
-                        }
-                    }
-
-                    cmsContractEmailResult =
-                        contractSubmissionType === 'EQRO'
-                            ? await emailer.sendResubmittedEQROCMSEmail(
-                                  submitContractResult,
-                                  updateInfo,
-                                  statePrograms
-                              )
-                            : await emailer.sendResubmittedCMSEmail(
-                                  submitContractResult,
-                                  updateInfo,
-                                  stateAnalystsEmails,
-                                  statePrograms,
-                                  revisionChanges
-                              )
-                    stateContractEmailResult =
-                        contractSubmissionType === 'EQRO'
-                            ? await emailer.sendResubmittedEQROStateEmail(
-                                  submitContractResult,
-                                  updateInfo,
-                                  submitterEmails,
-                                  statePrograms
-                              )
-                            : await emailer.sendResubmittedStateEmail(
-                                  submitContractResult,
-                                  updateInfo,
-                                  submitterEmails,
-                                  statePrograms
-                              )
-                } else if (status === 'SUBMITTED') {
-                    contractSubmissionType === 'EQRO'
-                        ? await emailer.sendCMSNewEQROContract(
-                              submitContractResult,
-                              statePrograms
-                          )
-                        : contractSubmissionType === 'ILOS'
-                          ? await emailer.sendCMSNewILOSSubmission(
-                                submitContractResult,
-                                stateAnalystsEmails,
-                                statePrograms
-                            )
-                          : await emailer.sendCMSNewContract(
-                                submitContractResult,
-                                stateAnalystsEmails,
-                                statePrograms
-                            )
-                    contractSubmissionType === 'EQRO'
-                        ? await emailer.sendStateNewEQROContract(
-                              submitContractResult,
-                              submitterEmails,
-                              statePrograms
-                          )
-                        : contractSubmissionType === 'ILOS'
-                          ? await emailer.sendStateNewILOSSubmission(
-                                submitContractResult,
-                                submitterEmails,
-                                statePrograms
-                            )
-                          : await emailer.sendStateNewContract(
-                                submitContractResult,
-                                submitterEmails,
-                                statePrograms
-                            )
-                }
-
-                if (
-                    cmsContractEmailResult instanceof Error ||
-                    stateContractEmailResult instanceof Error
-                ) {
-                    if (cmsContractEmailResult instanceof Error) {
-                        logResolverError(
-                            'submitContract - CMS email failed',
-                            cmsContractEmailResult,
-                            context
-                        )
-                    }
-                    if (stateContractEmailResult instanceof Error) {
-                        logResolverError(
-                            'submitContract - state email failed',
-                            stateContractEmailResult,
-                            context
-                        )
-                    }
-                    throw new GraphQLError('Email failed', {
-                        extensions: {
-                            code: 'INTERNAL_SERVER_ERROR',
-                            cause: 'EMAIL_ERROR',
-                        },
+                } finally {
+                    await generateSubmissionZips({
+                        contract: submitContractResult,
+                        contractRevisionID,
+                        documentZip,
+                        context,
+                        span,
                     })
                 }
 
@@ -700,5 +546,201 @@ export function submitContract(
                 return { contract: submitContractResult }
             }
         )
+    }
+}
+
+async function sendSubmissionEmails({
+    contract,
+    store,
+    emailer,
+    updateInfo,
+    featureFlags,
+    context,
+    span,
+}: {
+    contract: ContractType
+    store: Store
+    emailer: Emailer
+    updateInfo: UpdateInfoType
+    featureFlags: FeatureFlagSettings
+    context: Context
+    span: Context['span']
+}): Promise<void> {
+    const { contractSubmissionType, status } = contract
+
+    // EB emails are not built yet (MCR-6586 to MCR-6590).
+    if (contractSubmissionType === 'ENROLLMENT_BROKER') {
+        console.info({
+            message:
+                'submitContract - skipped emails for ENROLLMENT_BROKER submission',
+            operation: 'submitContract',
+            contractID: contract.id,
+        })
+        return
+    }
+
+    const stateAnalystsEmails = await getStateAnalystsEmails(
+        contract,
+        store,
+        context
+    )
+
+    // Get submitter email from every contract submitted revision.
+    const submitterEmails = contractSubmitters(contract)
+
+    const statePrograms = getStatePrograms(contract.stateCode, store, context)
+
+    let cmsContractEmailResult
+    let stateContractEmailResult
+
+    if (status === 'RESUBMITTED') {
+        let revisionChanges
+
+        // Revision history diffs are only enabled for Health plan submissions
+        if (
+            featureFlags['revision-history-enhancements'] &&
+            contractSubmissionType === 'HEALTH_PLAN'
+        ) {
+            const revisionDiff = await store.findRevisionDiffByContractID({
+                contractID: contract.id,
+            })
+
+            if (revisionDiff instanceof Error) {
+                logResolverError(
+                    'submitContract - revision diff lookup failed',
+                    revisionDiff,
+                    context
+                )
+                recordResolverError(span, revisionDiff)
+            } else {
+                revisionChanges = buildResubmitRevisionChanges(
+                    contract,
+                    revisionDiff,
+                    statePrograms
+                )
+            }
+        }
+
+        cmsContractEmailResult =
+            contractSubmissionType === 'EQRO'
+                ? await emailer.sendResubmittedEQROCMSEmail(
+                      contract,
+                      updateInfo,
+                      statePrograms
+                  )
+                : await emailer.sendResubmittedCMSEmail(
+                      contract,
+                      updateInfo,
+                      stateAnalystsEmails,
+                      statePrograms,
+                      revisionChanges
+                  )
+        stateContractEmailResult =
+            contractSubmissionType === 'EQRO'
+                ? await emailer.sendResubmittedEQROStateEmail(
+                      contract,
+                      updateInfo,
+                      submitterEmails,
+                      statePrograms
+                  )
+                : await emailer.sendResubmittedStateEmail(
+                      contract,
+                      updateInfo,
+                      submitterEmails,
+                      statePrograms
+                  )
+    } else if (status === 'SUBMITTED') {
+        contractSubmissionType === 'EQRO'
+            ? await emailer.sendCMSNewEQROContract(contract, statePrograms)
+            : contractSubmissionType === 'ILOS'
+              ? await emailer.sendCMSNewILOSSubmission(
+                    contract,
+                    stateAnalystsEmails,
+                    statePrograms
+                )
+              : await emailer.sendCMSNewContract(
+                    contract,
+                    stateAnalystsEmails,
+                    statePrograms
+                )
+        contractSubmissionType === 'EQRO'
+            ? await emailer.sendStateNewEQROContract(
+                  contract,
+                  submitterEmails,
+                  statePrograms
+              )
+            : contractSubmissionType === 'ILOS'
+              ? await emailer.sendStateNewILOSSubmission(
+                    contract,
+                    submitterEmails,
+                    statePrograms
+                )
+              : await emailer.sendStateNewContract(
+                    contract,
+                    submitterEmails,
+                    statePrograms
+                )
+    }
+
+    if (
+        cmsContractEmailResult instanceof Error ||
+        stateContractEmailResult instanceof Error
+    ) {
+        if (cmsContractEmailResult instanceof Error) {
+            logResolverError(
+                'submitContract - CMS email failed',
+                cmsContractEmailResult,
+                context
+            )
+        }
+        if (stateContractEmailResult instanceof Error) {
+            logResolverError(
+                'submitContract - state email failed',
+                stateContractEmailResult,
+                context
+            )
+        }
+        throw new GraphQLError('Email failed', {
+            extensions: {
+                code: 'INTERNAL_SERVER_ERROR',
+                cause: 'EMAIL_ERROR',
+            },
+        })
+    }
+}
+
+async function generateSubmissionZips({
+    contract,
+    contractRevisionID,
+    documentZip,
+    context,
+    span,
+}: {
+    contract: ContractType
+    contractRevisionID: string
+    documentZip: DocumentZipService
+    context: Context
+    span: Context['span']
+}): Promise<void> {
+    const contractZipRes = await documentZip.createContractZips(contract)
+    if (contractZipRes instanceof Error) {
+        const errMessage = `Failed to zip files for contract revision with ID: ${contractRevisionID}: ${contractZipRes.message}`
+        logResolverError('submitContract', errMessage, context)
+        recordResolverError(span, errMessage)
+    }
+
+    const rateZipRes = await documentZip.createRateZips(contract)
+    if (rateZipRes instanceof Array) {
+        const errorMessage = `Failed to zip files for ${rateZipRes.length} rate revision(s) on contract ${contractRevisionID}`
+        logResolverError('submitContract', errorMessage, context)
+        recordResolverError(span, errorMessage)
+
+        rateZipRes.forEach((error, index) => {
+            logResolverError(
+                'submitContract',
+                `Rate zip error ${index + 1}: ${error.message}`,
+                context
+            )
+        })
     }
 }
