@@ -111,7 +111,7 @@
         "react-router-dom": "^7.15.1",
         "react-select": "^5.10.2",
         "rxjs": "^7.8.1",
-        "sass": "^1.108.2",
+        "sass": "^2.3.0",
         "use-deep-compare-effect": "^1.8.1",
         "uuid": "^14.0.3",
         "vite": "^8.4.6",
