@@ -1,11 +1,21 @@
 import React, { useEffect } from 'react'
 import { GridContainer } from '@trussworks/react-uswds'
+import { useLDClient } from 'launchdarkly-react-client-sdk'
+import { featureFlags } from '@mc-review/common-code'
 import { usePage } from '../../contexts/PageContext'
 import styles from './Training.module.scss'
 
 export const Training = (): React.ReactElement => {
     const { updateActiveMainContent } = usePage()
     const activeMainContentId = 'resourcesTrainingMainContent'
+    const ldClient = useLDClient()
+    const showProcurementAttestation = ldClient?.variation(
+        featureFlags.PROCUREMENT_ATTESTATION.flag,
+        featureFlags.PROCUREMENT_ATTESTATION.defaultValue
+    )
+    const stateUserManualHref = showProcurementAttestation
+        ? '/resources/MC-Review-State-User-Manual-January-2027.pdf'
+        : '/resources/MC-Review-State-User-Manual-December-2026.pdf'
 
     useEffect(() => {
         updateActiveMainContent(activeMainContentId)
@@ -23,7 +33,7 @@ export const Training = (): React.ReactElement => {
                 <ul className={styles.resourceList}>
                     <li>
                         <a
-                            href="/resources/MC-Review-State-User-Manual-December-2026.pdf"
+                            href={stateUserManualHref}
                             target="_blank"
                             rel="noreferrer"
                             aria-label="State user manual (opens in new window)"

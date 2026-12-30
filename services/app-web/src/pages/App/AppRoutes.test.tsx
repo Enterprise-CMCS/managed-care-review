@@ -561,6 +561,35 @@ describe('AppRoutes and routing configuration', () => {
     })
 
     describe('/resources/training', () => {
+        it('links to the January 2027 state user manual when procurement-attestation flag is on', async () => {
+            renderWithProviders(<AppRoutes authMode={'AWS_COGNITO'} />, {
+                routerProvider: { route: '/resources/training' },
+                apolloProvider: {
+                    mocks: [
+                        fetchCurrentUserMock({
+                            statusCode: 200,
+                        }),
+                    ],
+                },
+                featureFlags: {
+                    'session-expiring-modal': false,
+                    'resources-nav-pages': true,
+                    'procurement-attestation': true,
+                },
+            })
+
+            await waitFor(() => {
+                expect(
+                    screen.getByRole('link', {
+                        name: /State user manual \(opens in new window\)/i,
+                    })
+                ).toHaveAttribute(
+                    'href',
+                    '/resources/MC-Review-State-User-Manual-January-2027.pdf'
+                )
+            })
+        })
+
         it('can be accessed by state user', async () => {
             renderWithProviders(<AppRoutes authMode={'AWS_COGNITO'} />, {
                 routerProvider: { route: '/resources/training' },
