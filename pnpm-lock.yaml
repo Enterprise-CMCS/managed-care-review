@@ -240,8 +240,8 @@ importers:
         specifier: '>=1.15.2'
         version: 1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       node-ssh:
-        specifier: ^13.2.1
-        version: 13.2.1
+        specifier: ^14.0.0
+        version: 14.0.0(@types/ssh2@1.15.6)
       prompts:
         specifier: ^2.4.2
         version: 2.4.2
@@ -9108,9 +9108,14 @@ packages:
     resolution: {integrity: sha512-wRNIrw4DmVLKQlbgOMdkMx27Wrpzes2hh5Jtbi2bjPd+4wJstWIqP5A+lscnqbm0xxmT5Bpg8Lec5ItEBwx6BQ==}
     engines: {node: '>=18'}
 
-  node-ssh@13.2.1:
-    resolution: {integrity: sha512-rfl4GWMygQfzlExPkQ2LWyya5n2jOBm5vhEnup+4mdw7tQhNpJWbP5ldr09Jfj93k5SfY5lxcn8od5qrQ/6mBg==}
-    engines: {node: '>= 10'}
+  node-ssh@14.0.0:
+    resolution: {integrity: sha512-sjEEj7/kEUKSXT9mJ8u21GUQZj0d+MQIc4kjsKMzgUsxubZKpOn0ca9tzb7z50vNAfTMRt916Nf9dtbL4nI2rg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@types/ssh2': ^1.11.2
+    peerDependenciesMeta:
+      '@types/ssh2':
+        optional: true
 
   node-stream-zip@1.16.0:
     resolution: {integrity: sha512-ObaRrRoR8T68wF6suxHd7R4XQNamij6ZQHrwG7Dx1D2zeHcDNLsIOBcWrIwtDm7AsCXBguaPHgXhcjxDa2szrg==}
@@ -10163,8 +10168,8 @@ packages:
     resolution: {integrity: sha512-qC9iz2FlN7DQl3+wjwn3802RTyjCx7sDvfQEXchwa6CWOx07/WVfh91gBmQ9fahw8snwGEWU3xGzOt4tFyHLxg==}
     engines: {node: '>= 0.6'}
 
-  ssh2@1.16.0:
-    resolution: {integrity: sha512-r1X4KsBGedJqo7h8F5c4Ybpcr5RjyP+aWIG007uBPRjmdQWfEiVLzSK71Zji1B9sKxwaCvD8y8cwSkYrlLiRRg==}
+  ssh2@1.17.0:
+    resolution: {integrity: sha512-wPldCk3asibAjQ/kziWQQt1Wh3PgDFpC0XpwclzKcdT1vql6KeYxf5LIt4nlFkUeR8WuphYMKqUA56X4rjbfgQ==}
     engines: {node: '>=10.16.0'}
 
   sshpk@1.18.0:
@@ -20724,14 +20729,14 @@ snapshots:
 
   node-releases@2.0.51: {}
 
-  node-ssh@13.2.1:
+  node-ssh@14.0.0(@types/ssh2@1.15.6):
     dependencies:
-      is-stream: 2.0.1
-      make-dir: 3.1.0
       sb-promise-queue: 2.1.1
       sb-scandir: 3.1.1
       shell-escape: 0.2.0
-      ssh2: 1.16.0
+      ssh2: 1.17.0
+    optionalDependencies:
+      '@types/ssh2': 1.15.6
 
   node-stream-zip@1.16.0: {}
 
@@ -21995,7 +22000,7 @@ snapshots:
 
   sqlstring@2.3.3: {}
 
-  ssh2@1.16.0:
+  ssh2@1.17.0:
     dependencies:
       asn1: 0.2.6
       bcrypt-pbkdf: 1.0.2
