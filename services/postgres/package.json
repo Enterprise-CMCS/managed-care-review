@@ -10,14 +10,14 @@
         "test:once": "vitest run tests"
     },
     "devDependencies": {
-        "@aws-sdk/types": "^3.975.2",
+        "@aws-sdk/types": "^3.975.3",
         "@types/pg": "^8.23.1",
         "typescript": "7.1.2",
         "vitest": "^5.1.2"
     },
     "dependencies": {
-        "@aws-sdk/client-cloudformation": "^3.1197.0",
-        "@aws-sdk/client-secrets-manager": "^3.1197.0",
+        "@aws-sdk/client-cloudformation": "^3.1198.0",
+        "@aws-sdk/client-secrets-manager": "^3.1198.0",
         "pg": "^8.23.1"
     }
 }
